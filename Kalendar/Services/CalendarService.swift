@@ -7,18 +7,51 @@ import EventKit
 import Observation
 import SwiftUI
 
+struct CalendarSourceGroup: Identifiable {
+    let id: String
+    let title: String
+    let calendars: [EKCalendar]
+}
+
+enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
+    case sixMonths = "±6 Months"
+    case oneYear = "±1 Year"
+    case twoYears = "±2 Years"
+
+    var id: String { rawValue }
+
+    func dateRange(around referenceDate: Date = .now, calendar: Calendar = .current) -> (start: Date, end: Date) {
+        let monthsOffset: Int
+        switch self {
+        case .sixMonths: monthsOffset = 6
+        case .oneYear: monthsOffset = 12
+        case .twoYears: monthsOffset = 24
+        }
+
+        let start = calendar.date(byAdding: .month, value: -monthsOffset, to: referenceDate) ?? referenceDate
+        let end = calendar.date(byAdding: .month, value: monthsOffset, to: referenceDate) ?? referenceDate
+        return (start, end)
+    }
+}
+
 @Observable
 final class CalendarService {
     private let eventStore = EKEventStore()
+    private let userDefaults: UserDefaults
+    private let disabledCalendarsKey = "disabledCalendarIdentifiers"
     @ObservationIgnored private nonisolated(unsafe) var storeChangedObserver: NSObjectProtocol?
 
     private(set) var authorizationStatus: EKAuthorizationStatus
     private(set) var storeChangeToken = UUID()
+    private(set) var disabledCalendarIdentifiers: Set<String>
 
     var onStoreChanged: (() -> Void)?
 
-    init() {
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
         self.authorizationStatus = EKEventStore.authorizationStatus(for: .event)
+        let savedDisabled = userDefaults.stringArray(forKey: disabledCalendarsKey) ?? []
+        self.disabledCalendarIdentifiers = Set(savedDisabled)
         observeEventStoreChanges()
     }
 
@@ -56,14 +89,42 @@ final class CalendarService {
         }
     }
 
-    // MARK: - Calendars
+    // MARK: - Calendars & Filtering
 
-    var writableCalendars: [EKCalendar] {
+    var allCalendars: [EKCalendar] {
         guard hasReadAccess else { return [] }
         return eventStore
             .calendars(for: .event)
-            .filter(\.allowsContentModifications)
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    var calendarGroups: [CalendarSourceGroup] {
+        let grouped = Dictionary(grouping: allCalendars) { calendar in
+            calendar.source?.sourceIdentifier ?? "unknown"
+        }
+
+        return grouped
+            .map { sourceID, calendars in
+                let sourceTitle = calendars.first?.source?.title
+                let displayTitle = (sourceTitle?.isEmpty == false) ? sourceTitle! : "Other"
+                return CalendarSourceGroup(
+                    id: sourceID,
+                    title: displayTitle,
+                    calendars: calendars.sorted {
+                        $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+                    }
+                )
+            }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    var enabledCalendars: [EKCalendar] {
+        allCalendars.filter { !disabledCalendarIdentifiers.contains($0.calendarIdentifier) }
+    }
+
+    var writableCalendars: [EKCalendar] {
+        guard hasReadAccess else { return [] }
+        return allCalendars.filter(\.allowsContentModifications)
     }
 
     var defaultCalendar: EKCalendar? {
@@ -71,22 +132,86 @@ final class CalendarService {
         return eventStore.defaultCalendarForNewEvents ?? writableCalendars.first
     }
 
-    // MARK: - Fetching
+    func isCalendarEnabled(_ calendarIdentifier: String) -> Bool {
+        !disabledCalendarIdentifiers.contains(calendarIdentifier)
+    }
+
+    func setCalendar(_ calendarIdentifier: String, enabled: Bool) {
+        if enabled {
+            disabledCalendarIdentifiers.remove(calendarIdentifier)
+        } else {
+            disabledCalendarIdentifiers.insert(calendarIdentifier)
+        }
+        persistDisabledCalendars()
+        onStoreChanged?()
+    }
+
+    func setAllCalendars(enabled: Bool) {
+        if enabled {
+            disabledCalendarIdentifiers.removeAll()
+        } else {
+            disabledCalendarIdentifiers = Set(allCalendars.map(\.calendarIdentifier))
+        }
+        persistDisabledCalendars()
+        onStoreChanged?()
+    }
+
+    private func persistDisabledCalendars() {
+        userDefaults.set(Array(disabledCalendarIdentifiers).sorted(), forKey: disabledCalendarsKey)
+    }
+
+    // MARK: - Fetching & Search
 
     func fetchEvents(from startDate: Date, to endDate: Date) -> [CalendarEvent] {
         guard hasReadAccess, startDate < endDate else {
             return []
         }
 
+        let activeCalendars = enabledCalendars
+        guard !activeCalendars.isEmpty else {
+            return []
+        }
+
         let predicate = eventStore.predicateForEvents(
             withStart: startDate,
             end: endDate,
-            calendars: nil
+            calendars: activeCalendars
         )
 
         return eventStore
             .events(matching: predicate)
             .map(CalendarEvent.init(ekEvent:))
+    }
+
+    func searchEvents(
+        matching query: String,
+        from startDate: Date,
+        to endDate: Date
+    ) -> [CalendarEvent] {
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuery.isEmpty else {
+            return []
+        }
+
+        return fetchEvents(from: startDate, to: endDate)
+            .filter { event in
+                if event.title.localizedCaseInsensitiveContains(trimmedQuery) {
+                    return true
+                }
+                if let location = event.location, location.localizedCaseInsensitiveContains(trimmedQuery) {
+                    return true
+                }
+                if let notes = event.notes, notes.localizedCaseInsensitiveContains(trimmedQuery) {
+                    return true
+                }
+                return false
+            }
+            .sorted { lhs, rhs in
+                if lhs.startDate != rhs.startDate {
+                    return lhs.startDate < rhs.startDate
+                }
+                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            }
     }
 
     // MARK: - Mutations

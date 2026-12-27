@@ -49,7 +49,15 @@ struct CalendarView: View {
                     .disabled(viewModel.isOnTodayForCurrentMode)
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        viewModel.isShowingSearch = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .disabled(!viewModel.hasCalendarAccess)
+                    .accessibilityLabel("Search Events")
+
                     Button {
                         viewModel.isShowingAddEvent = true
                     } label: {
@@ -58,6 +66,22 @@ struct CalendarView: View {
                     }
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Add Event")
+                }
+
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        viewModel.isShowingCalendarFilter = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Calendars")
+                            if !viewModel.calendarService.disabledCalendarIdentifiers.isEmpty {
+                                Circle()
+                                    .fill(Color.accentColor)
+                                    .frame(width: 6, height: 6)
+                            }
+                        }
+                    }
+                    .disabled(!viewModel.hasCalendarAccess)
                 }
             }
             .sheet(isPresented: $viewModel.isShowingAddEvent) {
@@ -102,6 +126,17 @@ struct CalendarView: View {
                         )
                     }
                 }
+            }
+            .sheet(
+                isPresented: $viewModel.isShowingSearch,
+                onDismiss: {
+                    viewModel.presentPendingSearchEventIfNeeded()
+                }
+            ) {
+                EventSearchView(viewModel: viewModel)
+            }
+            .sheet(isPresented: $viewModel.isShowingCalendarFilter) {
+                CalendarFilterView(calendarService: viewModel.calendarService)
             }
             .alert(
                 "Calendar Error",

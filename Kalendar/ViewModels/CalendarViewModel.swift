@@ -24,6 +24,13 @@ struct TimelineEventLayout: Identifiable, Hashable {
     var id: String { event.id }
 }
 
+struct SearchResultSection: Identifiable {
+    let date: Date
+    let events: [CalendarEvent]
+
+    var id: Date { date }
+}
+
 @Observable
 final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
@@ -41,7 +48,10 @@ final class CalendarViewModel {
     var selectedDate: Date
     var events: [CalendarEvent] = []
     var isShowingAddEvent = false
+    var isShowingSearch = false
+    var isShowingCalendarFilter = false
     var editingEvent: CalendarEvent?
+    var pendingDetailEventAfterSearch: CalendarEvent?
     var errorMessage: String?
 
     let calendar: Calendar
@@ -440,6 +450,61 @@ final class CalendarViewModel {
             displayedMonth = currentMonth
         }
         loadEventsForVisibleRange()
+    }
+
+    // MARK: - Search & Filtering
+
+    func groupedSearchResults(
+        query: String,
+        window: EventSearchWindow = .oneYear
+    ) -> [SearchResultSection] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+
+        let matches: [CalendarEvent]
+        if isPreviewMode {
+            matches = events.filter { event in
+                event.title.localizedCaseInsensitiveContains(trimmed)
+                    || (event.location?.localizedCaseInsensitiveContains(trimmed) ?? false)
+                    || (event.notes?.localizedCaseInsensitiveContains(trimmed) ?? false)
+            }
+        } else {
+            let range = window.dateRange(around: .now, calendar: calendar)
+            matches = calendarService.searchEvents(matching: trimmed, from: range.start, to: range.end)
+        }
+
+        let grouped = Dictionary(grouping: matches) { event in
+            calendar.startOfDay(for: event.startDate)
+        }
+
+        return grouped
+            .map { day, dayEvents in
+                let sorted = dayEvents.sorted { lhs, rhs in
+                    if lhs.isAllDay != rhs.isAllDay {
+                        return lhs.isAllDay
+                    }
+                    return lhs.startDate < rhs.startDate
+                }
+                return SearchResultSection(date: day, events: sorted)
+            }
+            .sorted { $0.date < $1.date }
+    }
+
+    func navigateToSearchResult(_ event: CalendarEvent) {
+        let targetDay = calendar.startOfDay(for: event.startDate)
+        selectedDate = targetDay
+        if let monthStart = calendar.dateInterval(of: .month, for: targetDay)?.start {
+            displayedMonth = monthStart
+        }
+        loadEventsForVisibleRange()
+        pendingDetailEventAfterSearch = event
+        isShowingSearch = false
+    }
+
+    func presentPendingSearchEventIfNeeded() {
+        guard let event = pendingDetailEventAfterSearch else { return }
+        pendingDetailEventAfterSearch = nil
+        editingEvent = event
     }
 
     // MARK: - Event Mutations
