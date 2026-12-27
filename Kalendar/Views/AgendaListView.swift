@@ -1,0 +1,121 @@
+//
+//  AgendaListView.swift
+//  Kalendar
+//
+
+import SwiftUI
+
+struct AgendaListView: View {
+    let viewModel: CalendarViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            agendaHeader
+
+            if viewModel.selectedDayEvents.isEmpty {
+                ContentUnavailableView(
+                    "No Events",
+                    systemImage: "calendar",
+                    description: Text("Tap + to schedule something for this day.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(viewModel.selectedDayEvents) { event in
+                        EventRowView(event: event)
+                            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                            .listRowSeparatorTint(Color(.separator).opacity(0.5))
+                    }
+                    .onDelete { offsets in
+                        withAnimation {
+                            viewModel.deleteSelectedDayEvents(at: offsets)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+    }
+
+    private var agendaHeader: some View {
+        HStack {
+            Text(viewModel.selectedDateTitle)
+                .font(.headline)
+
+            if viewModel.isSelectedDateToday {
+                Text("Today")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+            }
+
+            Spacer()
+
+            let count = viewModel.selectedDayEvents.count
+            Text("\(count) \(count == 1 ? "event" : "events")")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(.secondarySystemBackground).opacity(0.5))
+    }
+}
+
+private struct EventRowView: View {
+    let event: CalendarEvent
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Capsule()
+                .fill(event.category.color)
+                .frame(width: 4)
+                .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(event.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+
+                if let location = event.location, !location.isEmpty {
+                    Label(location, systemImage: "mappin.and.ellipse")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let notes = event.notes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 2) {
+                if event.isAllDay {
+                    Text("All Day")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(event.startDate, format: .dateTime.hour().minute())
+                        .font(.subheadline.weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+
+                    Text(event.endDate, format: .dateTime.hour().minute())
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    AgendaListView(viewModel: CalendarViewModel())
+}
