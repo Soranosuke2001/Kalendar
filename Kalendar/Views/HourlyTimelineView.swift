@@ -7,6 +7,7 @@ import SwiftUI
 
 struct AllDayBannerView: View {
     let events: [CalendarEvent]
+    var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -19,26 +20,38 @@ struct AllDayBannerView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(events) { event in
-                        HStack(spacing: 5) {
-                            RoundedRectangle(cornerRadius: 1.5)
-                                .fill(event.calendarColor)
-                                .frame(width: 3, height: 14)
+                        Button {
+                            onSelectEvent?(event)
+                        } label: {
+                            HStack(spacing: 5) {
+                                RoundedRectangle(cornerRadius: 1.5)
+                                    .fill(event.calendarColor)
+                                    .frame(width: 3, height: 14)
 
-                            Text(event.title)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
+                                Text(event.title)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+
+                                if event.hasAlarm {
+                                    Image(systemName: "bell.fill")
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityLabel("Has reminder")
+                                }
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(event.calendarColor.opacity(0.16))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(event.calendarColor.opacity(0.35), lineWidth: 0.75)
+                            )
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(event.calendarColor.opacity(0.16))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(event.calendarColor.opacity(0.35), lineWidth: 0.75)
-                        )
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -53,6 +66,7 @@ struct HourlyTimelineView: View {
     let date: Date
     let layouts: [TimelineEventLayout]
     let calendar: Calendar
+    var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
     private let hourHeight: CGFloat = 60
     private let gutterWidth: CGFloat = 56
@@ -128,9 +142,14 @@ struct HourlyTimelineView: View {
                 let columnWidth = max((availableWidth - totalGap) / CGFloat(layout.columnCount), 20)
                 let xPosition = gutterWidth + CGFloat(layout.columnIndex) * (columnWidth + columnSpacing)
 
-                TimelineEventBlock(layout: layout, height: height)
-                    .frame(width: columnWidth, height: height, alignment: .topLeading)
-                    .offset(x: xPosition, y: yPosition)
+                Button {
+                    onSelectEvent?(layout.event)
+                } label: {
+                    TimelineEventBlock(layout: layout, height: height)
+                        .frame(width: columnWidth, height: height, alignment: .topLeading)
+                }
+                .buttonStyle(.plain)
+                .offset(x: xPosition, y: yPosition)
             }
         }
         .frame(height: 24 * hourHeight + topInset + bottomInset)
@@ -203,10 +222,19 @@ private struct TimelineEventBlock: View {
                 .frame(width: 3.5)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(event.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(height < 38 ? 1 : 2)
+                HStack(spacing: 4) {
+                    Text(event.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(height < 38 ? 1 : 2)
+
+                    if event.hasAlarm {
+                        Image(systemName: "bell.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Has reminder")
+                    }
+                }
 
                 if height >= 38 {
                     Text(timeRangeText)

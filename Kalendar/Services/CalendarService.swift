@@ -98,16 +98,92 @@ final class CalendarService {
         isAllDay: Bool,
         location: String?,
         notes: String?,
-        calendarIdentifier: String?
+        calendarIdentifier: String?,
+        reminder: EventReminderOption
     ) throws {
         guard hasReadAccess else {
             throw CalendarServiceError.accessDenied
         }
 
         let ekEvent = EKEvent(eventStore: eventStore)
+        apply(
+            title: title,
+            startDate: startDate,
+            endDate: endDate,
+            isAllDay: isAllDay,
+            location: location,
+            notes: notes,
+            calendarIdentifier: calendarIdentifier,
+            reminder: reminder,
+            to: ekEvent
+        )
+
+        try eventStore.save(ekEvent, span: .thisEvent, commit: true)
+    }
+
+    func updateEvent(
+        originalEvent: CalendarEvent,
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        location: String?,
+        notes: String?,
+        calendarIdentifier: String?,
+        reminder: EventReminderOption,
+        span: EKSpan
+    ) throws {
+        guard hasReadAccess else {
+            throw CalendarServiceError.accessDenied
+        }
+
+        guard let ekEvent = resolveEKEvent(for: originalEvent) else {
+            throw CalendarServiceError.eventNotFound
+        }
+
+        apply(
+            title: title,
+            startDate: startDate,
+            endDate: endDate,
+            isAllDay: isAllDay,
+            location: location,
+            notes: notes,
+            calendarIdentifier: calendarIdentifier,
+            reminder: reminder,
+            to: ekEvent
+        )
+
+        try eventStore.save(ekEvent, span: span, commit: true)
+    }
+
+    func deleteEvent(_ event: CalendarEvent, span: EKSpan = .thisEvent) throws {
+        guard hasReadAccess else {
+            throw CalendarServiceError.accessDenied
+        }
+
+        guard let ekEvent = resolveEKEvent(for: event) else {
+            return
+        }
+
+        try eventStore.remove(ekEvent, span: span, commit: true)
+    }
+
+    // MARK: - Private Helpers
+
+    private func apply(
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        location: String?,
+        notes: String?,
+        calendarIdentifier: String?,
+        reminder: EventReminderOption,
+        to ekEvent: EKEvent
+    ) {
         ekEvent.title = title
         ekEvent.startDate = startDate
-        ekEvent.endDate = isAllDay ? max(startDate, endDate) : max(startDate, endDate)
+        ekEvent.endDate = max(startDate, endDate)
         ekEvent.isAllDay = isAllDay
         ekEvent.location = location
         ekEvent.notes = notes
@@ -115,23 +191,38 @@ final class CalendarService {
         if let calendarIdentifier,
            let selectedCalendar = eventStore.calendar(withIdentifier: calendarIdentifier) {
             ekEvent.calendar = selectedCalendar
-        } else {
+        } else if ekEvent.calendar == nil {
             ekEvent.calendar = eventStore.defaultCalendarForNewEvents
         }
 
-        try eventStore.save(ekEvent, span: .thisEvent, commit: true)
+        if let alarm = reminder.makeEKAlarm() {
+            ekEvent.alarms = [alarm]
+        } else {
+            ekEvent.alarms = nil
+        }
     }
 
-    func deleteEvent(identifier: String) throws {
-        guard hasReadAccess else {
-            throw CalendarServiceError.accessDenied
+    private func resolveEKEvent(for event: CalendarEvent) -> EKEvent? {
+        guard let identifier = event.eventIdentifier else {
+            return nil
         }
 
-        guard let ekEvent = eventStore.event(withIdentifier: identifier) else {
-            return
+        // Look up the exact occurrence first so recurring edits/deletes target the tapped instance.
+        let searchStart = event.startDate.addingTimeInterval(-60)
+        let searchEnd = event.startDate.addingTimeInterval(60)
+        let predicate = eventStore.predicateForEvents(
+            withStart: searchStart,
+            end: searchEnd,
+            calendars: nil
+        )
+        let matches = eventStore.events(matching: predicate)
+        if let occurrence = matches.first(where: {
+            $0.eventIdentifier == identifier && $0.startDate == event.startDate
+        }) {
+            return occurrence
         }
 
-        try eventStore.remove(ekEvent, span: .thisEvent, commit: true)
+        return eventStore.event(withIdentifier: identifier)
     }
 
     // MARK: - Store Change Observation
@@ -154,11 +245,14 @@ final class CalendarService {
 
 enum CalendarServiceError: LocalizedError {
     case accessDenied
+    case eventNotFound
 
     var errorDescription: String? {
         switch self {
         case .accessDenied:
             return "Calendar access is required to save or modify events."
+        case .eventNotFound:
+            return "The selected event could not be found in Calendar."
         }
     }
 }

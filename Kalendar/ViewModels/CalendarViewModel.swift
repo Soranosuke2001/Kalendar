@@ -41,6 +41,7 @@ final class CalendarViewModel {
     var selectedDate: Date
     var events: [CalendarEvent] = []
     var isShowingAddEvent = false
+    var editingEvent: CalendarEvent?
     var errorMessage: String?
 
     let calendar: Calendar
@@ -450,7 +451,8 @@ final class CalendarViewModel {
         isAllDay: Bool,
         location: String?,
         notes: String?,
-        calendarIdentifier: String?
+        calendarIdentifier: String?,
+        reminder: EventReminderOption
     ) {
         if isPreviewMode {
             let previewEvent = CalendarEvent(
@@ -459,7 +461,9 @@ final class CalendarViewModel {
                 endDate: endDate,
                 isAllDay: isAllDay,
                 location: location,
-                notes: notes
+                notes: notes,
+                calendarIdentifier: calendarIdentifier,
+                reminder: reminder
             )
             events.append(previewEvent)
             selectDate(startDate)
@@ -474,7 +478,62 @@ final class CalendarViewModel {
                 isAllDay: isAllDay,
                 location: location,
                 notes: notes,
-                calendarIdentifier: calendarIdentifier
+                calendarIdentifier: calendarIdentifier,
+                reminder: reminder
+            )
+            selectDate(startDate)
+            loadEventsForVisibleRange()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func updateEvent(
+        originalEvent: CalendarEvent,
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        location: String?,
+        notes: String?,
+        calendarIdentifier: String?,
+        reminder: EventReminderOption,
+        span: EKSpan
+    ) {
+        if isPreviewMode {
+            if let index = events.firstIndex(where: { $0.id == originalEvent.id }) {
+                events[index] = CalendarEvent(
+                    id: originalEvent.id,
+                    eventIdentifier: originalEvent.eventIdentifier,
+                    title: title,
+                    startDate: startDate,
+                    endDate: endDate,
+                    isAllDay: isAllDay,
+                    location: location,
+                    notes: notes,
+                    calendarIdentifier: calendarIdentifier,
+                    calendarTitle: originalEvent.calendarTitle,
+                    calendarColor: originalEvent.calendarColor,
+                    reminder: reminder,
+                    isRecurring: originalEvent.isRecurring
+                )
+            }
+            selectDate(startDate)
+            return
+        }
+
+        do {
+            try calendarService.updateEvent(
+                originalEvent: originalEvent,
+                title: title,
+                startDate: startDate,
+                endDate: endDate,
+                isAllDay: isAllDay,
+                location: location,
+                notes: notes,
+                calendarIdentifier: calendarIdentifier,
+                reminder: reminder,
+                span: span
             )
             selectDate(startDate)
             loadEventsForVisibleRange()
@@ -493,9 +552,8 @@ final class CalendarViewModel {
         }
 
         for index in offsets {
-            guard let identifier = dayEvents[index].eventIdentifier else { continue }
             do {
-                try calendarService.deleteEvent(identifier: identifier)
+                try calendarService.deleteEvent(dayEvents[index])
             } catch {
                 errorMessage = error.localizedDescription
             }

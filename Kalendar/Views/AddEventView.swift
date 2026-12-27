@@ -6,59 +6,87 @@
 import EventKit
 import SwiftUI
 
+struct EventDraft {
+    let title: String
+    let startDate: Date
+    let endDate: Date
+    let isAllDay: Bool
+    let location: String?
+    let notes: String?
+    let calendarIdentifier: String?
+    let reminder: EventReminderOption
+}
+
 struct AddEventView: View {
     @Environment(\.dismiss) private var dismiss
 
-    @State private var title = ""
-    @State private var location = ""
-    @State private var notes = ""
-    @State private var isAllDay = false
+    @State private var title: String
+    @State private var location: String
+    @State private var notes: String
+    @State private var isAllDay: Bool
     @State private var startDate: Date
     @State private var endDate: Date
     @State private var selectedCalendarIdentifier: String
+    @State private var reminder: EventReminderOption
+    @State private var isShowingRecurrenceDialog = false
 
+    private let editingEvent: CalendarEvent?
     private let writableCalendars: [EKCalendar]
-    private let onSave: (
-        _ title: String,
-        _ startDate: Date,
-        _ endDate: Date,
-        _ isAllDay: Bool,
-        _ location: String?,
-        _ notes: String?,
-        _ calendarIdentifier: String?
-    ) -> Void
+    private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
 
     init(
         initialDate: Date,
+        editingEvent: CalendarEvent? = nil,
         writableCalendars: [EKCalendar],
         defaultCalendarIdentifier: String?,
-        onSave: @escaping (
-            _ title: String,
-            _ startDate: Date,
-            _ endDate: Date,
-            _ isAllDay: Bool,
-            _ location: String?,
-            _ notes: String?,
-            _ calendarIdentifier: String?
-        ) -> Void
+        onSave: @escaping (_ draft: EventDraft, _ span: EKSpan) -> Void
     ) {
-        let calendar = Calendar.current
-        let nowHour = calendar.component(.hour, from: .now)
-        let defaultStart = calendar.date(
-            bySettingHour: min(nowHour + 1, 22),
-            minute: 0,
-            second: 0,
-            of: initialDate
-        ) ?? initialDate
-        let defaultEnd = calendar.date(byAdding: .hour, value: 1, to: defaultStart) ?? defaultStart
-
-        _startDate = State(initialValue: defaultStart)
-        _endDate = State(initialValue: defaultEnd)
-        _selectedCalendarIdentifier = State(
-            initialValue: defaultCalendarIdentifier ?? writableCalendars.first?.calendarIdentifier ?? ""
-        )
+        self.editingEvent = editingEvent
         self.writableCalendars = writableCalendars
         self.onSave = onSave
+
+        if let editingEvent {
+            _title = State(initialValue: editingEvent.title)
+            _location = State(initialValue: editingEvent.location ?? "")
+            _notes = State(initialValue: editingEvent.notes ?? "")
+            _isAllDay = State(initialValue: editingEvent.isAllDay)
+            _startDate = State(initialValue: editingEvent.startDate)
+            _endDate = State(initialValue: max(editingEvent.startDate, editingEvent.endDate))
+            _selectedCalendarIdentifier = State(
+                initialValue: editingEvent.calendarIdentifier
+                    ?? defaultCalendarIdentifier
+                    ?? writableCalendars.first?.calendarIdentifier
+                    ?? ""
+            )
+            _reminder = State(initialValue: editingEvent.reminder)
+        } else {
+            let calendar = Calendar.current
+            let nowHour = calendar.component(.hour, from: .now)
+            let defaultStart = calendar.date(
+                bySettingHour: min(nowHour + 1, 22),
+                minute: 0,
+                second: 0,
+                of: initialDate
+            ) ?? initialDate
+            let defaultEnd = calendar.date(byAdding: .hour, value: 1, to: defaultStart) ?? defaultStart
+
+            _title = State(initialValue: "")
+            _location = State(initialValue: "")
+            _notes = State(initialValue: "")
+            _isAllDay = State(initialValue: false)
+            _startDate = State(initialValue: defaultStart)
+            _endDate = State(initialValue: defaultEnd)
+            _selectedCalendarIdentifier = State(
+                initialValue: defaultCalendarIdentifier
+                    ?? writableCalendars.first?.calendarIdentifier
+                    ?? ""
+            )
+            _reminder = State(initialValue: .none)
+        }
+    }
+
+    private var isEditing: Bool {
+        editingEvent != nil
     }
 
     var body: some View {
@@ -86,8 +114,14 @@ struct AddEventView: View {
                     )
                 }
 
-                if !writableCalendars.isEmpty {
-                    Section {
+                Section {
+                    Picker("Reminder", selection: $reminder) {
+                        ForEach(EventReminderOption.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+
+                    if !writableCalendars.isEmpty {
                         Picker("Calendar", selection: $selectedCalendarIdentifier) {
                             ForEach(writableCalendars, id: \.calendarIdentifier) { ekCalendar in
                                 HStack(spacing: 8) {
@@ -107,7 +141,7 @@ struct AddEventView: View {
                         .lineLimit(3...6)
                 }
             }
-            .navigationTitle("New Event")
+            .navigationTitle(isEditing ? "Edit Event" : "New Event")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -117,12 +151,29 @@ struct AddEventView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        saveEvent()
+                    Button(isEditing ? "Save" : "Add") {
+                        handleSaveTapped()
                     }
                     .fontWeight(.semibold)
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+            }
+            .confirmationDialog(
+                "This is a recurring event.",
+                isPresented: $isShowingRecurrenceDialog,
+                titleVisibility: .visible
+            ) {
+                Button("This Event Only") {
+                    commitSave(span: .thisEvent)
+                }
+
+                Button("Future Events") {
+                    commitSave(span: .futureEvents)
+                }
+
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Do you want to save changes for this event only, or for this and future events?")
             }
             .onChange(of: startDate) { _, newStart in
                 if endDate < newStart {
@@ -132,28 +183,48 @@ struct AddEventView: View {
         }
     }
 
-    private func saveEvent() {
+    private func handleSaveTapped() {
+        if editingEvent?.isRecurring == true {
+            isShowingRecurrenceDialog = true
+        } else {
+            commitSave(span: .thisEvent)
+        }
+    }
+
+    private func commitSave(span: EKSpan) {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedLocation = location.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        onSave(
-            trimmedTitle,
-            startDate,
-            isAllDay ? startDate : endDate,
-            isAllDay,
-            trimmedLocation.isEmpty ? nil : trimmedLocation,
-            trimmedNotes.isEmpty ? nil : trimmedNotes,
-            selectedCalendarIdentifier.isEmpty ? nil : selectedCalendarIdentifier
+        let draft = EventDraft(
+            title: trimmedTitle,
+            startDate: startDate,
+            endDate: isAllDay ? startDate : endDate,
+            isAllDay: isAllDay,
+            location: trimmedLocation.isEmpty ? nil : trimmedLocation,
+            notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
+            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? nil : selectedCalendarIdentifier,
+            reminder: reminder
         )
+
+        onSave(draft, span)
         dismiss()
     }
 }
 
-#Preview {
+#Preview("New Event") {
     AddEventView(
         initialDate: .now,
         writableCalendars: [],
         defaultCalendarIdentifier: nil
-    ) { _, _, _, _, _, _, _ in }
+    ) { _, _ in }
+}
+
+#Preview("Edit Recurring Event") {
+    AddEventView(
+        initialDate: .now,
+        editingEvent: CalendarEvent.mockEvents().first,
+        writableCalendars: [],
+        defaultCalendarIdentifier: nil
+    ) { _, _ in }
 }

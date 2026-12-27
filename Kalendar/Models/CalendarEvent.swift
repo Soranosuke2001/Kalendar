@@ -14,6 +14,66 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
 }
 
+enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {
+    case none = "None"
+    case atTime = "At time of event"
+    case tenMinutesBefore = "10 minutes before"
+    case thirtyMinutesBefore = "30 minutes before"
+    case oneHourBefore = "1 hour before"
+    case oneDayBefore = "1 day before"
+
+    var id: String { rawValue }
+
+    var relativeOffset: TimeInterval? {
+        switch self {
+        case .none:
+            return nil
+        case .atTime:
+            return 0
+        case .tenMinutesBefore:
+            return -10 * 60
+        case .thirtyMinutesBefore:
+            return -30 * 60
+        case .oneHourBefore:
+            return -60 * 60
+        case .oneDayBefore:
+            return -24 * 60 * 60
+        }
+    }
+
+    func makeEKAlarm() -> EKAlarm? {
+        guard let relativeOffset else { return nil }
+        return EKAlarm(relativeOffset: relativeOffset)
+    }
+
+    static func from(alarms: [EKAlarm]?, eventStartDate: Date?) -> EventReminderOption {
+        guard let firstAlarm = alarms?.first else {
+            return .none
+        }
+
+        let offset: TimeInterval
+        if let absoluteDate = firstAlarm.absoluteDate, let eventStartDate {
+            offset = absoluteDate.timeIntervalSince(eventStartDate)
+        } else {
+            offset = firstAlarm.relativeOffset
+        }
+
+        let candidates: [(EventReminderOption, TimeInterval)] = [
+            (.atTime, 0),
+            (.tenMinutesBefore, -10 * 60),
+            (.thirtyMinutesBefore, -30 * 60),
+            (.oneHourBefore, -60 * 60),
+            (.oneDayBefore, -24 * 60 * 60)
+        ]
+
+        if let exactMatch = candidates.first(where: { abs($0.1 - offset) < 1 }) {
+            return exactMatch.0
+        }
+
+        return candidates.min(by: { abs($0.1 - offset) < abs($1.1 - offset) })?.0 ?? .none
+    }
+}
+
 struct CalendarEvent: Identifiable, Hashable {
     let id: String
     let eventIdentifier: String?
@@ -23,8 +83,12 @@ struct CalendarEvent: Identifiable, Hashable {
     var isAllDay: Bool
     var location: String?
     var notes: String?
+    var calendarIdentifier: String?
     var calendarTitle: String
     var calendarColor: Color
+    var reminder: EventReminderOption
+    var hasAlarm: Bool
+    var isRecurring: Bool
 
     init(
         id: String = UUID().uuidString,
@@ -35,8 +99,12 @@ struct CalendarEvent: Identifiable, Hashable {
         isAllDay: Bool = false,
         location: String? = nil,
         notes: String? = nil,
+        calendarIdentifier: String? = nil,
         calendarTitle: String = "Calendar",
-        calendarColor: Color = .blue
+        calendarColor: Color = .blue,
+        reminder: EventReminderOption = .none,
+        hasAlarm: Bool? = nil,
+        isRecurring: Bool = false
     ) {
         self.id = id
         self.eventIdentifier = eventIdentifier
@@ -46,8 +114,12 @@ struct CalendarEvent: Identifiable, Hashable {
         self.isAllDay = isAllDay
         self.location = location
         self.notes = notes
+        self.calendarIdentifier = calendarIdentifier
         self.calendarTitle = calendarTitle
         self.calendarColor = calendarColor
+        self.reminder = reminder
+        self.hasAlarm = hasAlarm ?? (reminder != .none)
+        self.isRecurring = isRecurring
     }
 
     init(ekEvent: EKEvent) {
@@ -61,6 +133,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.isAllDay = ekEvent.isAllDay
         self.location = ekEvent.location
         self.notes = ekEvent.notes
+        self.calendarIdentifier = ekEvent.calendar?.calendarIdentifier
         self.calendarTitle = ekEvent.calendar?.title ?? "Calendar"
 
         if let cgColor = ekEvent.calendar?.cgColor {
@@ -68,6 +141,10 @@ struct CalendarEvent: Identifiable, Hashable {
         } else {
             self.calendarColor = .blue
         }
+
+        self.reminder = EventReminderOption.from(alarms: ekEvent.alarms, eventStartDate: ekEvent.startDate)
+        self.hasAlarm = !(ekEvent.alarms?.isEmpty ?? true)
+        self.isRecurring = ekEvent.hasRecurrenceRules
     }
 }
 
@@ -91,7 +168,9 @@ extension CalendarEvent {
                 location: "Studio B",
                 notes: "Walk through updated timeline spacing.",
                 calendarTitle: "Work",
-                calendarColor: .blue
+                calendarColor: .blue,
+                reminder: .tenMinutesBefore,
+                isRecurring: true
             ),
             CalendarEvent(
                 title: "API Sync",
@@ -107,7 +186,8 @@ extension CalendarEvent {
                 endDate: makeDate(dayOffset: 0, hour: 13, minute: 30),
                 location: "Blue Bottle Coffee",
                 calendarTitle: "Social",
-                calendarColor: .orange
+                calendarColor: .orange,
+                reminder: .thirtyMinutesBefore
             ),
             CalendarEvent(
                 title: "Company Offsite",
@@ -115,7 +195,8 @@ extension CalendarEvent {
                 endDate: makeDate(dayOffset: 0, hour: 23, minute: 59),
                 isAllDay: true,
                 calendarTitle: "Work",
-                calendarColor: .teal
+                calendarColor: .teal,
+                reminder: .oneDayBefore
             ),
             CalendarEvent(
                 title: "Evening Run",

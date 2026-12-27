@@ -65,16 +65,40 @@ struct CalendarView: View {
                     initialDate: viewModel.selectedDate,
                     writableCalendars: viewModel.calendarService.writableCalendars,
                     defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier
-                ) { title, startDate, endDate, isAllDay, location, notes, calendarIdentifier in
+                ) { draft, _ in
                     withAnimation(.snappy) {
                         viewModel.createEvent(
-                            title: title,
-                            startDate: startDate,
-                            endDate: endDate,
-                            isAllDay: isAllDay,
-                            location: location,
-                            notes: notes,
-                            calendarIdentifier: calendarIdentifier
+                            title: draft.title,
+                            startDate: draft.startDate,
+                            endDate: draft.endDate,
+                            isAllDay: draft.isAllDay,
+                            location: draft.location,
+                            notes: draft.notes,
+                            calendarIdentifier: draft.calendarIdentifier,
+                            reminder: draft.reminder
+                        )
+                    }
+                }
+            }
+            .sheet(item: $viewModel.editingEvent) { event in
+                AddEventView(
+                    initialDate: event.startDate,
+                    editingEvent: event,
+                    writableCalendars: viewModel.calendarService.writableCalendars,
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier
+                ) { draft, span in
+                    withAnimation(.snappy) {
+                        viewModel.updateEvent(
+                            originalEvent: event,
+                            title: draft.title,
+                            startDate: draft.startDate,
+                            endDate: draft.endDate,
+                            isAllDay: draft.isAllDay,
+                            location: draft.location,
+                            notes: draft.notes,
+                            calendarIdentifier: draft.calendarIdentifier,
+                            reminder: draft.reminder,
+                            span: span
                         )
                     }
                 }

@@ -22,9 +22,15 @@ struct AgendaListView: View {
             } else {
                 List {
                     ForEach(viewModel.selectedDayEvents) { event in
-                        EventRowView(event: event)
-                            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
-                            .listRowSeparatorTint(Color(.separator).opacity(0.5))
+                        Button {
+                            viewModel.editingEvent = event
+                        } label: {
+                            EventRowView(event: event)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                        .listRowSeparatorTint(Color(.separator).opacity(0.5))
                     }
                     .onDelete { offsets in
                         withAnimation {
@@ -75,9 +81,18 @@ private struct EventRowView: View {
                 .padding(.vertical, 2)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    Text(event.title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+
+                    if event.hasAlarm {
+                        Image(systemName: "bell.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Has reminder")
+                    }
+                }
 
                 if let location = event.location, !location.isEmpty {
                     Label(location, systemImage: "mappin.and.ellipse")

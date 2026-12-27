@@ -17,7 +17,9 @@ struct WeekTimelineView: View {
             Divider()
 
             if !viewModel.selectedDayAllDayEvents.isEmpty {
-                AllDayBannerView(events: viewModel.selectedDayAllDayEvents)
+                AllDayBannerView(events: viewModel.selectedDayAllDayEvents) { event in
+                    viewModel.editingEvent = event
+                }
                 Divider()
             }
 
@@ -25,7 +27,9 @@ struct WeekTimelineView: View {
                 date: viewModel.selectedDate,
                 layouts: viewModel.selectedDayTimedLayouts,
                 calendar: viewModel.calendar
-            )
+            ) { event in
+                viewModel.editingEvent = event
+            }
             .id(viewModel.selectedDate)
         }
     }
