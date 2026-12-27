@@ -70,7 +70,7 @@ private struct EventRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             Capsule()
-                .fill(event.category.color)
+                .fill(event.calendarColor)
                 .frame(width: 4)
                 .padding(.vertical, 2)
 
@@ -117,5 +117,5 @@ private struct EventRowView: View {
 }
 
 #Preview {
-    AgendaListView(viewModel: CalendarViewModel())
+    AgendaListView(viewModel: CalendarViewModel(previewEvents: CalendarEvent.mockEvents()))
 }

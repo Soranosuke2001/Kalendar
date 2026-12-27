@@ -3,56 +3,71 @@
 //  Kalendar
 //
 
+import EventKit
 import SwiftUI
 
-enum EventCategory: String, CaseIterable, Identifiable, Hashable {
-    case work = "Work"
-    case personal = "Personal"
-    case health = "Health"
-    case social = "Social"
-    case travel = "Travel"
+enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
+    case month = "Month"
+    case week = "Week"
+    case day = "Day"
 
     var id: String { rawValue }
-
-    var color: Color {
-        switch self {
-        case .work: .blue
-        case .personal: .purple
-        case .health: .green
-        case .social: .orange
-        case .travel: .teal
-        }
-    }
 }
 
 struct CalendarEvent: Identifiable, Hashable {
-    let id: UUID
+    let id: String
+    let eventIdentifier: String?
     var title: String
     var startDate: Date
     var endDate: Date
     var isAllDay: Bool
     var location: String?
     var notes: String?
-    var category: EventCategory
+    var calendarTitle: String
+    var calendarColor: Color
 
     init(
-        id: UUID = UUID(),
+        id: String = UUID().uuidString,
+        eventIdentifier: String? = nil,
         title: String,
         startDate: Date,
         endDate: Date,
         isAllDay: Bool = false,
         location: String? = nil,
         notes: String? = nil,
-        category: EventCategory = .personal
+        calendarTitle: String = "Calendar",
+        calendarColor: Color = .blue
     ) {
         self.id = id
+        self.eventIdentifier = eventIdentifier
         self.title = title
         self.startDate = startDate
         self.endDate = endDate
         self.isAllDay = isAllDay
         self.location = location
         self.notes = notes
-        self.category = category
+        self.calendarTitle = calendarTitle
+        self.calendarColor = calendarColor
+    }
+
+    init(ekEvent: EKEvent) {
+        let baseIdentifier = ekEvent.eventIdentifier ?? UUID().uuidString
+        let occurrenceTimestamp = ekEvent.startDate?.timeIntervalSince1970 ?? 0
+        self.id = "\(baseIdentifier)_\(occurrenceTimestamp)"
+        self.eventIdentifier = ekEvent.eventIdentifier
+        self.title = ekEvent.title?.isEmpty == false ? ekEvent.title : "Untitled Event"
+        self.startDate = ekEvent.startDate ?? .now
+        self.endDate = ekEvent.endDate ?? ekEvent.startDate ?? .now
+        self.isAllDay = ekEvent.isAllDay
+        self.location = ekEvent.location
+        self.notes = ekEvent.notes
+        self.calendarTitle = ekEvent.calendar?.title ?? "Calendar"
+
+        if let cgColor = ekEvent.calendar?.cgColor {
+            self.calendarColor = Color(cgColor: cgColor)
+        } else {
+            self.calendarColor = .blue
+        }
     }
 }
 
@@ -74,72 +89,41 @@ extension CalendarEvent {
                 startDate: makeDate(dayOffset: 0, hour: 9, minute: 30),
                 endDate: makeDate(dayOffset: 0, hour: 10, minute: 30),
                 location: "Studio B",
-                notes: "Walk through updated monthly grid spacing and typography.",
-                category: .work
+                notes: "Walk through updated timeline spacing.",
+                calendarTitle: "Work",
+                calendarColor: .blue
+            ),
+            CalendarEvent(
+                title: "API Sync",
+                startDate: makeDate(dayOffset: 0, hour: 10, minute: 0),
+                endDate: makeDate(dayOffset: 0, hour: 11, minute: 0),
+                location: "Zoom",
+                calendarTitle: "Engineering",
+                calendarColor: .purple
             ),
             CalendarEvent(
                 title: "Lunch with Alex",
                 startDate: makeDate(dayOffset: 0, hour: 12, minute: 30),
                 endDate: makeDate(dayOffset: 0, hour: 13, minute: 30),
                 location: "Blue Bottle Coffee",
-                category: .social
+                calendarTitle: "Social",
+                calendarColor: .orange
+            ),
+            CalendarEvent(
+                title: "Company Offsite",
+                startDate: makeDate(dayOffset: 0, hour: 0, minute: 0),
+                endDate: makeDate(dayOffset: 0, hour: 23, minute: 59),
+                isAllDay: true,
+                calendarTitle: "Work",
+                calendarColor: .teal
             ),
             CalendarEvent(
                 title: "Evening Run",
                 startDate: makeDate(dayOffset: 0, hour: 18, minute: 0),
                 endDate: makeDate(dayOffset: 0, hour: 19, minute: 0),
                 location: "Riverside Park",
-                category: .health
-            ),
-            CalendarEvent(
-                title: "Sprint Planning",
-                startDate: makeDate(dayOffset: 1, hour: 10, minute: 0),
-                endDate: makeDate(dayOffset: 1, hour: 11, minute: 30),
-                location: "Zoom",
-                category: .work
-            ),
-            CalendarEvent(
-                title: "Dentist Appointment",
-                startDate: makeDate(dayOffset: 1, hour: 15, minute: 0),
-                endDate: makeDate(dayOffset: 1, hour: 16, minute: 0),
-                location: "Midtown Dental",
-                category: .health
-            ),
-            CalendarEvent(
-                title: "Project Milestone Freeze",
-                startDate: makeDate(dayOffset: 3, hour: 0, minute: 0),
-                endDate: makeDate(dayOffset: 3, hour: 23, minute: 59),
-                isAllDay: true,
-                notes: "Final check before release candidate.",
-                category: .work
-            ),
-            CalendarEvent(
-                title: "Dinner at Mom's",
-                startDate: makeDate(dayOffset: -1, hour: 19, minute: 0),
-                endDate: makeDate(dayOffset: -1, hour: 21, minute: 0),
-                category: .personal
-            ),
-            CalendarEvent(
-                title: "Weekend Cabin Trip",
-                startDate: makeDate(dayOffset: 5, hour: 0, minute: 0),
-                endDate: makeDate(dayOffset: 5, hour: 23, minute: 59),
-                isAllDay: true,
-                location: "Lake Tahoe",
-                category: .travel
-            ),
-            CalendarEvent(
-                title: "Yoga Class",
-                startDate: makeDate(dayOffset: -3, hour: 7, minute: 30),
-                endDate: makeDate(dayOffset: -3, hour: 8, minute: 30),
-                location: "CoreFlow Studio",
-                category: .health
-            ),
-            CalendarEvent(
-                title: "Book Club",
-                startDate: makeDate(dayOffset: 7, hour: 18, minute: 30),
-                endDate: makeDate(dayOffset: 7, hour: 20, minute: 0),
-                location: "Chapter One Cafe",
-                category: .social
+                calendarTitle: "Health",
+                calendarColor: .green
             )
         ]
     }

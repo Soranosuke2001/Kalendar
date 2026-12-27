@@ -3,26 +3,38 @@
 //  Kalendar
 //
 
+import EventKit
 import SwiftUI
 
 struct CalendarView: View {
-    @State private var viewModel = CalendarViewModel()
+    @State private var viewModel: CalendarViewModel
+
+    init(viewModel: CalendarViewModel = CalendarViewModel()) {
+        _viewModel = State(initialValue: viewModel)
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                monthNavigationHeader
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                Picker("Calendar View", selection: $viewModel.displayMode) {
+                    ForEach(CalendarDisplayMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
 
-                CalendarGridView(viewModel: viewModel)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
+                if viewModel.hasCalendarAccess {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
 
-                Divider()
-
-                AgendaListView(viewModel: viewModel)
+                    activeModeContent
+                } else {
+                    calendarAccessUnavailableView
+                }
             }
             .background(Color(.systemBackground))
             .navigationTitle("Kalendar")
@@ -34,7 +46,7 @@ struct CalendarView: View {
                             viewModel.goToToday()
                         }
                     }
-                    .disabled(viewModel.isSelectedDateToday && Calendar.current.isDate(viewModel.displayedMonth, equalTo: .now, toGranularity: .month))
+                    .disabled(viewModel.isOnTodayForCurrentMode)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -44,23 +56,75 @@ struct CalendarView: View {
                         Image(systemName: "plus")
                             .fontWeight(.semibold)
                     }
+                    .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Add Event")
                 }
             }
             .sheet(isPresented: $viewModel.isShowingAddEvent) {
-                AddEventView(initialDate: viewModel.selectedDate) { newEvent in
+                AddEventView(
+                    initialDate: viewModel.selectedDate,
+                    writableCalendars: viewModel.calendarService.writableCalendars,
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier
+                ) { title, startDate, endDate, isAllDay, location, notes, calendarIdentifier in
                     withAnimation(.snappy) {
-                        viewModel.addEvent(newEvent)
+                        viewModel.createEvent(
+                            title: title,
+                            startDate: startDate,
+                            endDate: endDate,
+                            isAllDay: isAllDay,
+                            location: location,
+                            notes: notes,
+                            calendarIdentifier: calendarIdentifier
+                        )
                     }
                 }
+            }
+            .alert(
+                "Calendar Error",
+                isPresented: Binding(
+                    get: { viewModel.errorMessage != nil },
+                    set: { if !$0 { viewModel.errorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {
+                    viewModel.errorMessage = nil
+                }
+            } message: {
+                Text(viewModel.errorMessage ?? "")
+            }
+            .task {
+                await viewModel.requestAccessAndLoad()
             }
         }
     }
 
-    private var monthNavigationHeader: some View {
+    @ViewBuilder
+    private var activeModeContent: some View {
+        switch viewModel.displayMode {
+        case .month:
+            CalendarGridView(viewModel: viewModel)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+
+            Divider()
+
+            AgendaListView(viewModel: viewModel)
+
+        case .week:
+            WeekTimelineView(viewModel: viewModel)
+
+        case .day:
+            Divider()
+            DayTimelineView(viewModel: viewModel)
+        }
+    }
+
+    private var navigationHeader: some View {
         HStack {
-            Text(viewModel.monthYearTitle)
-                .font(.title2.weight(.bold))
+            Text(viewModel.headerTitle)
+                .font(.title3.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .contentTransition(.numericText())
 
             Spacer()
@@ -68,7 +132,7 @@ struct CalendarView: View {
             HStack(spacing: 4) {
                 Button {
                     withAnimation(.snappy(duration: 0.25)) {
-                        viewModel.goToPreviousMonth()
+                        viewModel.goToPrevious()
                     }
                 } label: {
                     Image(systemName: "chevron.left")
@@ -76,11 +140,11 @@ struct CalendarView: View {
                         .frame(width: 34, height: 34)
                         .background(Color(.secondarySystemBackground), in: Circle())
                 }
-                .accessibilityLabel("Previous Month")
+                .accessibilityLabel("Previous \(viewModel.displayMode.rawValue)")
 
                 Button {
                     withAnimation(.snappy(duration: 0.25)) {
-                        viewModel.goToNextMonth()
+                        viewModel.goToNext()
                     }
                 } label: {
                     Image(systemName: "chevron.right")
@@ -88,14 +152,35 @@ struct CalendarView: View {
                         .frame(width: 34, height: 34)
                         .background(Color(.secondarySystemBackground), in: Circle())
                 }
-                .accessibilityLabel("Next Month")
+                .accessibilityLabel("Next \(viewModel.displayMode.rawValue)")
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
         }
     }
+
+    private var calendarAccessUnavailableView: some View {
+        ContentUnavailableView {
+            Label("Calendar Access Needed", systemImage: "calendar.badge.exclamationmark")
+        } description: {
+            Text("Allow Kalendar to access your Apple Calendar events to view and manage your schedule.")
+        } actions: {
+            if viewModel.authorizationStatus == .notDetermined {
+                Button("Allow Access") {
+                    Task {
+                        await viewModel.requestAccessAndLoad()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            } else if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                Link("Open Settings", destination: settingsURL)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
 }
 
 #Preview {
-    CalendarView()
+    CalendarView(viewModel: CalendarViewModel(previewEvents: CalendarEvent.mockEvents()))
 }

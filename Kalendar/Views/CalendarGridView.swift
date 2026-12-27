@@ -103,6 +103,6 @@ private struct DayCellView: View {
 }
 
 #Preview {
-    CalendarGridView(viewModel: CalendarViewModel())
+    CalendarGridView(viewModel: CalendarViewModel(previewEvents: CalendarEvent.mockEvents()))
         .padding()
 }
