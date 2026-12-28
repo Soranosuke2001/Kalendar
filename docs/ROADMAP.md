@@ -33,6 +33,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
 
 ### Events, Search & Voice
+- [ ] Edit existing calendars (change name and color)
 - [ ] Custom date range picker in event search
 - [ ] Location search and autocomplete via Apple Maps, Google Maps, or another location service
 - [ ] Quick-add events using speech-to-text (and natural-language parsing)
