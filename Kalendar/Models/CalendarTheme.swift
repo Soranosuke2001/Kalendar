@@ -148,6 +148,15 @@ extension ThemeColor {
         ThemeColorPreset(name: "Violet", color: ThemeColor(red: 0.55, green: 0.32, blue: 0.88)),
         ThemeColorPreset(name: "Rose", color: ThemeColor(red: 0.88, green: 0.28, blue: 0.52))
     ]
+
+    static let holidayDateTextPresets: [ThemeColorPreset] = [
+        ThemeColorPreset(name: "Crimson", color: ThemeColor(red: 0.86, green: 0.18, blue: 0.22)),
+        ThemeColorPreset(name: "Coral", color: ThemeColor(red: 0.93, green: 0.36, blue: 0.32)),
+        ThemeColorPreset(name: "Rose", color: ThemeColor(red: 0.85, green: 0.24, blue: 0.48)),
+        ThemeColorPreset(name: "Amber", color: ThemeColor(red: 0.85, green: 0.48, blue: 0.08)),
+        ThemeColorPreset(name: "Plum", color: ThemeColor(red: 0.52, green: 0.24, blue: 0.68)),
+        ThemeColorPreset(name: "Teal", color: ThemeColor(red: 0.10, green: 0.56, blue: 0.58))
+    ]
 }
 
 enum CalendarBackgroundStyle: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -170,6 +179,7 @@ struct CalendarTheme: Equatable, Sendable {
     var backgroundDimOpacity: Double = defaultDimOpacity
     var backgroundBlurRadius: Double = defaultBlurRadius
     var dateTextColor: ThemeColor? = nil
+    var holidayDateTextColor: ThemeColor? = nil
     var todayHighlightColor: ThemeColor? = nil
 
     static let `default` = CalendarTheme()
@@ -205,7 +215,15 @@ struct CalendarTheme: Equatable, Sendable {
         todayHighlightColor?.color ?? .red
     }
 
-    func resolvedDateTextColor(isCurrentMonth: Bool = true) -> Color {
+    func resolvedHolidayDateTextColor(isCurrentMonth: Bool = true) -> Color {
+        let baseColor = holidayDateTextColor?.color ?? .red
+        return isCurrentMonth ? baseColor : baseColor.opacity(0.4)
+    }
+
+    func resolvedDateTextColor(isCurrentMonth: Bool = true, isHoliday: Bool = false) -> Color {
+        if isHoliday {
+            return resolvedHolidayDateTextColor(isCurrentMonth: isCurrentMonth)
+        }
         if let custom = dateTextColor {
             return isCurrentMonth ? custom.color : custom.color.opacity(0.4)
         }

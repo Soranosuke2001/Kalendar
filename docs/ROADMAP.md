@@ -17,12 +17,12 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 
 ## In Progress
 - [ ] **Vertical Month Scrolling & Header Date Pickers** (spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Continuous vertical month scrolling with pinned weekday header, adjacent-month prefetching, tappable Month/Year header pickers, smooth Today/Search scrolling, and horizontal swipe in Week & Day views
+- [ ] **Custom Holiday Date Color** (spec: [docs/specs/theming.md](./specs/theming.md)): Auto-detect EventKit holiday calendars and customize holiday date text color (default red) with presets, `ColorPicker`, live theme preview, and Month/Week support
 
 ## Future Backlog (Unordered)
 
 ### Theming & Visual Customization
 - [ ] Custom app icon selector
-- [ ] Custom date color for holidays
 
 ### Calendar Views, Navigation & Motion
 - [ ] Home Screen / Lock Screen widgets (`WidgetKit`)

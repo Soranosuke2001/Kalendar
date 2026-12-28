@@ -96,6 +96,7 @@ struct CalendarGridView: View {
                         dayNumber: viewModel.dayNumber(for: day.date),
                         isToday: viewModel.isToday(day.date),
                         isSelected: viewModel.isSelected(day.date),
+                        isHoliday: viewModel.isHoliday(day.date),
                         eventColors: viewModel.eventColors(for: day.date),
                         theme: viewModel.settings.theme
                     ) {
@@ -135,6 +136,7 @@ private struct DayCellView: View {
     let dayNumber: String
     let isToday: Bool
     let isSelected: Bool
+    let isHoliday: Bool
     let eventColors: [Color]
     let theme: CalendarTheme
     let onTap: () -> Void
@@ -172,7 +174,7 @@ private struct DayCellView: View {
         if isToday {
             return theme.resolvedTodayHighlightColor
         }
-        return theme.resolvedDateTextColor(isCurrentMonth: true)
+        return theme.resolvedDateTextColor(isCurrentMonth: true, isHoliday: isHoliday)
     }
 
     @ViewBuilder

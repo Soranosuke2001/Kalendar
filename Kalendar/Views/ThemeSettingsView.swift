@@ -141,6 +141,24 @@ struct ThemeSettingsView: View {
                 )
             }
 
+            Section("Holiday Date Color") {
+                PresetSwatchStrip(
+                    presets: ThemeColor.holidayDateTextPresets,
+                    selectedColor: settings.holidayDateTextColor,
+                    showsAutomaticOption: true,
+                    automaticLabel: "Default",
+                    automaticSwatchColor: .red
+                ) { selected in
+                    settings.holidayDateTextColor = selected
+                }
+
+                ColorPicker(
+                    "Custom Holiday Color",
+                    selection: holidayDateTextColorBinding,
+                    supportsOpacity: false
+                )
+            }
+
             Section("Current Day Highlight") {
                 PresetSwatchStrip(
                     presets: ThemeColor.todayHighlightPresets,
@@ -187,6 +205,13 @@ struct ThemeSettingsView: View {
         )
     }
 
+    private var holidayDateTextColorBinding: Binding<Color> {
+        Binding(
+            get: { settings.holidayDateTextColor?.color ?? Color.red },
+            set: { settings.holidayDateTextColor = ThemeColor(color: $0) }
+        )
+    }
+
     private var todayHighlightColorBinding: Binding<Color> {
         Binding(
             get: { settings.todayHighlightColor?.color ?? Color.accentColor },
@@ -220,6 +245,8 @@ private struct PresetSwatchStrip: View {
     let presets: [ThemeColorPreset]
     let selectedColor: ThemeColor?
     let showsAutomaticOption: Bool
+    var automaticLabel: String = "Auto"
+    var automaticSwatchColor: Color? = nil
     let onSelect: (ThemeColor?) -> Void
 
     var body: some View {
@@ -232,7 +259,7 @@ private struct PresetSwatchStrip: View {
                         VStack(spacing: 4) {
                             ZStack {
                                 Circle()
-                                    .fill(Color(.secondarySystemBackground))
+                                    .fill(automaticSwatchColor ?? Color(.secondarySystemBackground))
                                     .frame(width: 32, height: 32)
                                     .overlay(
                                         Circle()
@@ -242,18 +269,27 @@ private struct PresetSwatchStrip: View {
                                             )
                                     )
 
-                                Image(systemName: "circle.lefthalf.filled")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.primary)
+                                if automaticSwatchColor != nil {
+                                    if selectedColor == nil {
+                                        Image(systemName: "checkmark")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundStyle(.white)
+                                    }
+                                } else {
+                                    Image(systemName: "circle.lefthalf.filled")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                }
                             }
 
-                            Text("Auto")
+                            Text(automaticLabel)
                                 .font(.caption2)
                                 .foregroundStyle(selectedColor == nil ? .primary : .secondary)
                         }
+                        .frame(minWidth: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Automatic color")
+                    .accessibilityLabel("\(automaticLabel) color")
                 }
 
                 ForEach(presets) { preset in
@@ -298,16 +334,27 @@ private struct PresetSwatchStrip: View {
 }
 
 private struct ThemePreviewCard: View {
+    private struct PreviewDay: Identifiable {
+        let weekday: String
+        let number: String
+        let isToday: Bool
+        let isSelected: Bool
+        let isCurrentMonth: Bool
+        let isHoliday: Bool
+
+        var id: String { number }
+    }
+
     let theme: CalendarTheme
 
-    private let sampleDays: [(weekday: String, number: String, isToday: Bool, isSelected: Bool, isCurrentMonth: Bool)] = [
-        ("SUN", "30", false, false, false),
-        ("MON", "1", false, false, true),
-        ("TUE", "2", true, false, true),
-        ("WED", "3", false, true, true),
-        ("THU", "4", false, false, true),
-        ("FRI", "5", false, false, true),
-        ("SAT", "6", false, false, true)
+    private let sampleDays: [PreviewDay] = [
+        PreviewDay(weekday: "SUN", number: "30", isToday: false, isSelected: false, isCurrentMonth: false, isHoliday: false),
+        PreviewDay(weekday: "MON", number: "1", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekday: "TUE", number: "2", isToday: true, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekday: "WED", number: "3", isToday: false, isSelected: true, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekday: "THU", number: "4", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekday: "FRI", number: "5", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: true),
+        PreviewDay(weekday: "SAT", number: "6", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false)
     ]
 
     var body: some View {
@@ -326,7 +373,7 @@ private struct ThemePreviewCard: View {
             }
 
             HStack(spacing: 0) {
-                ForEach(sampleDays, id: \.number) { day in
+                ForEach(sampleDays) { day in
                     VStack(spacing: 4) {
                         Text(day.weekday)
                             .font(.system(size: 9, weight: .semibold))
@@ -377,22 +424,18 @@ private struct ThemePreviewCard: View {
         )
     }
 
-    private func previewDayTextColor(
-        day: (weekday: String, number: String, isToday: Bool, isSelected: Bool, isCurrentMonth: Bool)
-    ) -> Color {
+    private func previewDayTextColor(day: PreviewDay) -> Color {
         if day.isSelected {
             return day.isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
         }
         if day.isToday {
             return theme.resolvedTodayHighlightColor
         }
-        return theme.resolvedDateTextColor(isCurrentMonth: day.isCurrentMonth)
+        return theme.resolvedDateTextColor(isCurrentMonth: day.isCurrentMonth, isHoliday: day.isHoliday)
     }
 
     @ViewBuilder
-    private func previewDayBackground(
-        day: (weekday: String, number: String, isToday: Bool, isSelected: Bool, isCurrentMonth: Bool)
-    ) -> some View {
+    private func previewDayBackground(day: PreviewDay) -> some View {
         if day.isSelected {
             Circle()
                 .fill(day.isToday ? theme.resolvedTodayHighlightColor : theme.resolvedSelectedDayCircleColor)

@@ -90,6 +90,7 @@ struct CalendarThemeTests {
         let settings = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
         let customBg = ThemeColor(red: 0.2, green: 0.3, blue: 0.4)
         let customDate = ThemeColor(red: 0.9, green: 0.9, blue: 0.85)
+        let customHoliday = ThemeColor(red: 0.52, green: 0.24, blue: 0.68)
         let customToday = ThemeColor(red: 0.93, green: 0.36, blue: 0.32)
 
         settings.weekStart = .monday
@@ -98,6 +99,7 @@ struct CalendarThemeTests {
         settings.backgroundDimOpacity = 0.5
         settings.backgroundBlurRadius = 12.0
         settings.dateTextColor = customDate
+        settings.holidayDateTextColor = customHoliday
         settings.todayHighlightColor = customToday
 
         let reloaded = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
@@ -106,6 +108,7 @@ struct CalendarThemeTests {
         #expect(reloaded.backgroundDimOpacity == 0.5)
         #expect(reloaded.backgroundBlurRadius == 12.0)
         #expect(reloaded.dateTextColor == customDate)
+        #expect(reloaded.holidayDateTextColor == customHoliday)
         #expect(reloaded.todayHighlightColor == customToday)
 
         // Setting image switches style to .image and persists via imageStorage
@@ -123,12 +126,14 @@ struct CalendarThemeTests {
         // Reset theme only preserves non-theme settings
         reloaded.backgroundStyle = .color
         reloaded.dateTextColor = customDate
+        reloaded.holidayDateTextColor = customHoliday
         reloaded.resetThemeToDefaults()
         #expect(reloaded.backgroundStyle == .system)
         #expect(reloaded.backgroundColor == .defaultBackground)
         #expect(reloaded.backgroundDimOpacity == CalendarTheme.defaultDimOpacity)
         #expect(reloaded.backgroundBlurRadius == CalendarTheme.defaultBlurRadius)
         #expect(reloaded.dateTextColor == nil)
+        #expect(reloaded.holidayDateTextColor == nil)
         #expect(reloaded.todayHighlightColor == nil)
         #expect(reloaded.weekStart == .monday)
     }
@@ -142,6 +147,7 @@ struct CalendarThemeTests {
         defaults.set(5.0, forKey: "settings.theme.backgroundDimOpacity")
         defaults.set(-10.0, forKey: "settings.theme.backgroundBlurRadius")
         defaults.set("corrupt", forKey: "settings.theme.dateTextColor")
+        defaults.set("corrupt", forKey: "settings.theme.holidayDateTextColor")
 
         let loaded = AppSettings(userDefaults: defaults, imageStorage: InMemoryThemeImageStorage())
         #expect(loaded.backgroundStyle == .system)
@@ -149,6 +155,7 @@ struct CalendarThemeTests {
         #expect(loaded.backgroundDimOpacity == CalendarTheme.dimOpacityRange.upperBound)
         #expect(loaded.backgroundBlurRadius == CalendarTheme.blurRadiusRange.lowerBound)
         #expect(loaded.dateTextColor == nil)
+        #expect(loaded.holidayDateTextColor == nil)
 
         loaded.backgroundDimOpacity = 99.0
         loaded.backgroundBlurRadius = 99.0
@@ -208,12 +215,17 @@ struct CalendarThemeTests {
         #expect(defaults.resolvedSelectedDayCircleColor == .primary)
         #expect(defaults.resolvedCurrentTimeIndicatorColor == .red)
         #expect(defaults.resolvedDateTextColor(isCurrentMonth: true) == .primary)
+        #expect(defaults.resolvedHolidayDateTextColor(isCurrentMonth: true) == .red)
+        #expect(defaults.resolvedDateTextColor(isCurrentMonth: true, isHoliday: true) == .red)
+        #expect(defaults.resolvedDateTextColor(isCurrentMonth: false, isHoliday: true) == Color.red.opacity(0.4))
 
         let brightToday = ThemeColor(red: 0.95, green: 0.92, blue: 0.70)
         let darkDate = ThemeColor(red: 0.12, green: 0.18, blue: 0.28)
+        let customHoliday = ThemeColor(red: 0.52, green: 0.24, blue: 0.68)
         let custom = CalendarTheme(
             backgroundStyle: .color,
             dateTextColor: darkDate,
+            holidayDateTextColor: customHoliday,
             todayHighlightColor: brightToday
         )
         #expect(custom.resolvedTodayHighlightColor == brightToday.color)
@@ -222,10 +234,14 @@ struct CalendarThemeTests {
         #expect(custom.resolvedSelectedDayCircleColor == darkDate.color)
         #expect(custom.resolvedSelectedDayTextColor == .white)
         #expect(custom.resolvedDateTextColor(isCurrentMonth: true) == darkDate.color)
+        #expect(custom.resolvedHolidayDateTextColor(isCurrentMonth: true) == customHoliday.color)
+        #expect(custom.resolvedDateTextColor(isCurrentMonth: true, isHoliday: true) == customHoliday.color)
+        #expect(custom.resolvedDateTextColor(isCurrentMonth: false, isHoliday: true) == customHoliday.color.opacity(0.4))
 
         let presetGroups = [
             ThemeColor.backgroundPresets,
             ThemeColor.dateTextPresets,
+            ThemeColor.holidayDateTextPresets,
             ThemeColor.todayHighlightPresets
         ]
         for group in presetGroups {
@@ -244,6 +260,7 @@ struct CalendarThemeTests {
         inMemory.backgroundDimOpacity = 0.55
         inMemory.backgroundBlurRadius = 10.0
         inMemory.dateTextColor = ThemeColor(red: 0.1, green: 0.1, blue: 0.1)
+        inMemory.holidayDateTextColor = ThemeColor(red: 0.85, green: 0.24, blue: 0.48)
         inMemory.todayHighlightColor = ThemeColor(red: 0.9, green: 0.2, blue: 0.2)
         try inMemory.setBackgroundImageData(Data([0x01, 0x02, 0x03]))
 
@@ -252,11 +269,13 @@ struct CalendarThemeTests {
         #expect(defaults.object(forKey: "settings.theme.backgroundDimOpacity") == nil)
         #expect(defaults.object(forKey: "settings.theme.backgroundBlurRadius") == nil)
         #expect(defaults.object(forKey: "settings.theme.dateTextColor") == nil)
+        #expect(defaults.object(forKey: "settings.theme.holidayDateTextColor") == nil)
         #expect(defaults.object(forKey: "settings.theme.todayHighlightColor") == nil)
 
         let imageStorage = InMemoryThemeImageStorage()
         let persisted = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
         persisted.dateTextColor = ThemeColor(red: 0.2, green: 0.2, blue: 0.2)
+        persisted.holidayDateTextColor = ThemeColor(red: 0.85, green: 0.24, blue: 0.48)
         persisted.todayHighlightColor = ThemeColor(red: 0.8, green: 0.3, blue: 0.3)
         try persisted.setBackgroundImageData(Data([0xAA, 0xBB]))
         #expect(imageStorage.loadBackgroundImageData() == Data([0xAA, 0xBB]))
@@ -265,6 +284,7 @@ struct CalendarThemeTests {
         #expect(persisted.backgroundStyle == .system)
         #expect(persisted.backgroundImageData == nil)
         #expect(persisted.dateTextColor == nil)
+        #expect(persisted.holidayDateTextColor == nil)
         #expect(persisted.todayHighlightColor == nil)
         #expect(imageStorage.loadBackgroundImageData() == nil)
     }

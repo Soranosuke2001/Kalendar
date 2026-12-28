@@ -13,6 +13,23 @@ struct CalendarItem: Identifiable, Hashable {
     let sourceIdentifier: String
     let sourceTitle: String
     let allowsContentModifications: Bool
+    let isHolidayCalendar: Bool
+
+    private static let holidayKeywords: [String] = [
+        "holiday",
+        "祝日",
+        "祭日",
+        "公休日",
+        "节假日",
+        "節假日",
+        "假日",
+        "공휴일",
+        "feriado",
+        "festivo",
+        "férié",
+        "feiertag",
+        "festività"
+    ]
 
     init(
         id: String,
@@ -20,7 +37,8 @@ struct CalendarItem: Identifiable, Hashable {
         color: Color,
         sourceIdentifier: String,
         sourceTitle: String,
-        allowsContentModifications: Bool = true
+        allowsContentModifications: Bool = true,
+        isHolidayCalendar: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -28,6 +46,10 @@ struct CalendarItem: Identifiable, Hashable {
         self.sourceIdentifier = sourceIdentifier
         self.sourceTitle = sourceTitle
         self.allowsContentModifications = allowsContentModifications
+        self.isHolidayCalendar = isHolidayCalendar ?? Self.detectHolidayCalendar(
+            title: title,
+            allowsContentModifications: allowsContentModifications
+        )
     }
 
     init(ekCalendar: EKCalendar) {
@@ -38,6 +60,28 @@ struct CalendarItem: Identifiable, Hashable {
         let sourceTitle = ekCalendar.source?.title
         self.sourceTitle = (sourceTitle?.isEmpty == false) ? sourceTitle! : "Other"
         self.allowsContentModifications = ekCalendar.allowsContentModifications
+        self.isHolidayCalendar = Self.detectHolidayCalendar(ekCalendar: ekCalendar)
+    }
+
+    static func detectHolidayCalendar(ekCalendar: EKCalendar) -> Bool {
+        detectHolidayCalendar(
+            title: ekCalendar.title,
+            allowsContentModifications: ekCalendar.allowsContentModifications,
+            isSubscribed: ekCalendar.type == .subscription
+        )
+    }
+
+    static func detectHolidayCalendar(
+        title: String,
+        allowsContentModifications: Bool,
+        isSubscribed: Bool = false
+    ) -> Bool {
+        guard !allowsContentModifications || isSubscribed else {
+            return false
+        }
+        return holidayKeywords.contains { keyword in
+            title.localizedCaseInsensitiveContains(keyword)
+        }
     }
 }
 

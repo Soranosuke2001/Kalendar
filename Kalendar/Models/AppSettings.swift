@@ -164,6 +164,7 @@ final class AppSettings {
         static let backgroundDimOpacity = "settings.theme.backgroundDimOpacity"
         static let backgroundBlurRadius = "settings.theme.backgroundBlurRadius"
         static let dateTextColor = "settings.theme.dateTextColor"
+        static let holidayDateTextColor = "settings.theme.holidayDateTextColor"
         static let todayHighlightColor = "settings.theme.todayHighlightColor"
         #if DEBUG
         static let useSampleData = "settings.debug.useSampleData"
@@ -233,6 +234,10 @@ final class AppSettings {
         didSet { persistColor(dateTextColor, forKey: Keys.dateTextColor) }
     }
 
+    var holidayDateTextColor: ThemeColor? {
+        didSet { persistColor(holidayDateTextColor, forKey: Keys.holidayDateTextColor) }
+    }
+
     var todayHighlightColor: ThemeColor? {
         didSet { persistColor(todayHighlightColor, forKey: Keys.todayHighlightColor) }
     }
@@ -245,6 +250,7 @@ final class AppSettings {
             backgroundDimOpacity: backgroundDimOpacity,
             backgroundBlurRadius: backgroundBlurRadius,
             dateTextColor: dateTextColor,
+            holidayDateTextColor: holidayDateTextColor,
             todayHighlightColor: todayHighlightColor
         )
     }
@@ -276,6 +282,7 @@ final class AppSettings {
             self.backgroundDimOpacity = CalendarTheme.defaultDimOpacity
             self.backgroundBlurRadius = CalendarTheme.defaultBlurRadius
             self.dateTextColor = nil
+            self.holidayDateTextColor = nil
             self.todayHighlightColor = nil
             #if DEBUG
             self.useSampleData = false
@@ -303,6 +310,7 @@ final class AppSettings {
             let savedBlur = userDefaults.object(forKey: Keys.backgroundBlurRadius) as? Double
             self.backgroundBlurRadius = CalendarTheme.clampedBlurRadius(savedBlur ?? CalendarTheme.defaultBlurRadius)
             self.dateTextColor = Self.loadColor(from: userDefaults, forKey: Keys.dateTextColor)
+            self.holidayDateTextColor = Self.loadColor(from: userDefaults, forKey: Keys.holidayDateTextColor)
             self.todayHighlightColor = Self.loadColor(from: userDefaults, forKey: Keys.todayHighlightColor)
 
             #if DEBUG
@@ -339,6 +347,7 @@ final class AppSettings {
         backgroundDimOpacity = CalendarTheme.defaultDimOpacity
         backgroundBlurRadius = CalendarTheme.defaultBlurRadius
         dateTextColor = nil
+        holidayDateTextColor = nil
         todayHighlightColor = nil
     }
 

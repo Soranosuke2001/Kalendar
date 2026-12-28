@@ -428,6 +428,10 @@ final class CalendarViewModel {
         return colors
     }
 
+    func isHoliday(_ date: Date) -> Bool {
+        events(for: date).contains(where: \.isHoliday)
+    }
+
     func timelineLayout(for date: Date) -> [TimelineEventLayout] {
         let dayStart = calendar.startOfDay(for: date)
         guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
