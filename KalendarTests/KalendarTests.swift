@@ -10,35 +10,9 @@ import Testing
 
 @MainActor
 struct KalendarTests {
-    private func makeFixedCalendar() -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        calendar.firstWeekday = 1
-        return calendar
-    }
-
-    private func makeDate(
-        year: Int,
-        month: Int,
-        day: Int,
-        hour: Int = 0,
-        minute: Int = 0,
-        calendar: Calendar
-    ) -> Date {
-        let components = DateComponents(
-            timeZone: calendar.timeZone,
-            year: year,
-            month: month,
-            day: day,
-            hour: hour,
-            minute: minute
-        )
-        return calendar.date(from: components)!
-    }
-
     @Test func sampleCalendarsExcludeReadOnlyHolidaysFromWritableCalendars() {
-        let calendar = makeFixedCalendar()
-        let refDate = makeDate(year: 2026, month: 6, day: 15, hour: 9, calendar: calendar)
+        let calendar = TestFixtures.calendar()
+        let refDate = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
         let mock = MockCalendarService(referenceDate: refDate, calendar: calendar)
 
         #expect(mock.allCalendars.contains { $0.id == SampleCalendarData.holidaysCalendar.id })
@@ -47,12 +21,12 @@ struct KalendarTests {
     }
 
     @Test func mockServiceFilteringHidesEventsFromDisabledCalendar() {
-        let calendar = makeFixedCalendar()
-        let refDate = makeDate(year: 2026, month: 6, day: 15, hour: 9, calendar: calendar)
+        let calendar = TestFixtures.calendar()
+        let refDate = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
         let mock = MockCalendarService(referenceDate: refDate, calendar: calendar)
 
-        let rangeStart = makeDate(year: 2026, month: 5, day: 1, calendar: calendar)
-        let rangeEnd = makeDate(year: 2026, month: 8, day: 1, calendar: calendar)
+        let rangeStart = TestFixtures.date(2026, 5, 1, calendar: calendar)
+        let rangeEnd = TestFixtures.date(2026, 8, 1, calendar: calendar)
 
         let before = mock.fetchEvents(from: rangeStart, to: rangeEnd)
         #expect(before.contains { $0.calendarIdentifier == SampleCalendarData.holidaysCalendar.id })
@@ -63,12 +37,12 @@ struct KalendarTests {
     }
 
     @Test func mockServiceRecurringUpdateFutureEventsUpdatesFollowingOccurrences() throws {
-        let calendar = makeFixedCalendar()
-        let refDate = makeDate(year: 2026, month: 6, day: 15, hour: 9, calendar: calendar)
+        let calendar = TestFixtures.calendar()
+        let refDate = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
         let mock = MockCalendarService(referenceDate: refDate, calendar: calendar)
 
-        let rangeStart = makeDate(year: 2026, month: 5, day: 1, calendar: calendar)
-        let rangeEnd = makeDate(year: 2026, month: 8, day: 1, calendar: calendar)
+        let rangeStart = TestFixtures.date(2026, 5, 1, calendar: calendar)
+        let rangeEnd = TestFixtures.date(2026, 8, 1, calendar: calendar)
 
         let standups = mock.fetchEvents(from: rangeStart, to: rangeEnd)
             .filter { $0.eventIdentifier == "sample-recurring-standup" }
@@ -101,12 +75,12 @@ struct KalendarTests {
     }
 
     @Test func mockServiceCreateAndResetRestoresBaselineSampleData() throws {
-        let calendar = makeFixedCalendar()
-        let refDate = makeDate(year: 2026, month: 6, day: 15, hour: 9, calendar: calendar)
+        let calendar = TestFixtures.calendar()
+        let refDate = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
         let mock = MockCalendarService(referenceDate: refDate, calendar: calendar)
 
-        let start = makeDate(year: 2026, month: 6, day: 15, hour: 16, calendar: calendar)
-        let end = makeDate(year: 2026, month: 6, day: 15, hour: 17, calendar: calendar)
+        let start = TestFixtures.date(2026, 6, 15, hour: 16, calendar: calendar)
+        let end = TestFixtures.date(2026, 6, 15, hour: 17, calendar: calendar)
 
         try mock.saveEvent(
             title: "Temporary Sandbox Event",
@@ -119,8 +93,8 @@ struct KalendarTests {
             reminder: .tenMinutesBefore
         )
 
-        let searchRangeStart = makeDate(year: 2026, month: 6, day: 1, calendar: calendar)
-        let searchRangeEnd = makeDate(year: 2026, month: 7, day: 1, calendar: calendar)
+        let searchRangeStart = TestFixtures.date(2026, 6, 1, calendar: calendar)
+        let searchRangeEnd = TestFixtures.date(2026, 7, 1, calendar: calendar)
         #expect(mock.searchEvents(matching: "Temporary Sandbox Event", from: searchRangeStart, to: searchRangeEnd).count == 1)
 
         mock.resetToSampleData()
@@ -128,8 +102,8 @@ struct KalendarTests {
     }
 
     @Test func viewModelTimelineLayoutPlacesThreeOverlappingEventsIntoThreeColumns() {
-        let calendar = makeFixedCalendar()
-        let refDate = makeDate(year: 2026, month: 6, day: 15, hour: 9, calendar: calendar)
+        let calendar = TestFixtures.calendar()
+        let refDate = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
         let mock = MockCalendarService(referenceDate: refDate, calendar: calendar)
         let settings = AppSettings(inMemory: true)
 
