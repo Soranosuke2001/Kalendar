@@ -2,7 +2,7 @@
 
 Living spec for Kalendar's Settings page. Update this file whenever new settings are designed or shipped.
 
-## v1 (In Progress — PR #1)
+## v1 (Shipped — PR #1)
 
 ### Entry Point & Toolbar Layout (`CalendarView`)
 - `.topBarLeading`: **Search** (`magnifyingglass`) to the left of **Today**.
@@ -26,6 +26,10 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 6. **Default Event Duration (New Events):** `30 minutes` / `1 hour` / `2 hours` (default: `1 hour`)
    - Pre-filled in `AddEventView` for new events only.
 
+### Developer / Testing (`#if DEBUG`, Shipped — PR #3)
+- **Use Sample Data** toggle (`AppSettings.useSampleData`) switches the active service to `MockCalendarService` with multi-month sandbox fixtures without touching live EventKit.
+- **Reset Sample Data** action restores the baseline sample fixtures and calendar visibility.
+
 ### Persistence & Reset
 - Stored locally in `UserDefaults` via `@Observable final class AppSettings` (`Kalendar/Models/AppSettings.swift`).
 - Uses `AppSettings(inMemory: true)` in SwiftUI `#Preview` blocks and unit tests so they never mutate `UserDefaults.standard`.
@@ -39,12 +43,10 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
   - Custom accent color / theme presets
 - **Calendar & Event Defaults:**
   - Default calendar override for new events (when EventKit access is granted)
-  - Custom reminder time option
+  - Custom default reminder time option *(events support custom reminders in `AddEventView`; Settings currently offers presets only)*
   - Default search window preference (`±6 Months`, `±1 Year`, `±2 Years`)
 - **Localization, Account & Support:**
   - App language selector (override default language)
   - Social login + cloud backup option (settings and app data)
   - Support page with a form to submit bug reports and improvement tickets
-- **Developer / Testing:**
-  - Sample dummy data mode toggle (DEBUG) for testing without live EventKit data
 

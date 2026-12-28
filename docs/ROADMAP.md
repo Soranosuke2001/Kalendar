@@ -10,12 +10,11 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] Repo-specific agent skills under `.agents/skills/`
 - [x] **Settings v1** (PR #1, spec: [docs/specs/settings.md](./specs/settings.md)): Appearance (System / Light / Dark), default launch view, start of week, 12h/24h time format, default reminder & duration, and updated toolbar layout
 - [x] **Sample Dummy Data Mode & `CalendarServicing` seam** (PR #3): `DEBUG` toggle + Reset Sample Data in Settings, rich multi-month sandbox fixtures, subtle "Sample Data" banner, and initial `KalendarTests` unit tests
+- [x] **Custom Reminder Time & Custom Event Recurrence** (PR #4, spec: [docs/specs/custom-reminder-and-recurrence.md](./specs/custom-reminder-and-recurrence.md)): Custom relative `EKAlarm` offsets (`minutes`/`hours`/`days`/`weeks`), recurrence presets + custom `EKRecurrenceRule` (interval, weekly weekdays, end Never/On Date/After N times), and preservation of unsupported Apple Calendar rules
+- [x] **Expanded Unit Test Suite** (PR #5): Deterministic `@MainActor` Swift Testing coverage across `AppSettings`, `CalendarViewModel`, `CalendarService`/`MockCalendarService`, `EventReminder`, and `EventRecurrence`
 
 ## In Progress
-- [ ] **Custom Reminder Time & Custom Event Recurrence** (PR #4, spec: [docs/specs/custom-reminder-and-recurrence.md](./specs/custom-reminder-and-recurrence.md))
-  - Custom relative reminder offset (`EKAlarm`: minutes / hours / days / weeks before event)
-  - Event recurrence presets (Never / Daily / Weekly / Monthly / Yearly) + Custom (`EKRecurrenceRule`: interval, weekly weekdays, end Never / On Date / After N times)
-  - Safe preservation of unsupported Apple Calendar recurrence rules
+*(None currently)*
 
 ## Future Backlog (Unordered)
 
@@ -48,6 +47,4 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Social login and cloud backup option
 
 ### Engineering & Quality
-- [ ] Sample dummy data mode/fixtures for testing and UI development
-- [ ] Baseline unit tests in `KalendarTests` (`events(for:)`, `timelineLayout(for:)`, `daysInMonthGrid`, `EventReminderOption`)
-- [ ] Extract `CalendarService` protocol seam and split `CalendarViewModel` helpers as features grow
+- [ ] Split `CalendarViewModel` helpers as features grow

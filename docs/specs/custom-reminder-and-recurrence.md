@@ -1,5 +1,7 @@
 # Custom Reminder Time & Custom Event Recurrence Specification
 
+**Status:** Shipped (PR #4)
+
 Living spec for Kalendar's custom reminder time and event recurrence features.
 
 ## Scope & Architecture
@@ -7,13 +9,14 @@ Living spec for Kalendar's custom reminder time and event recurrence features.
 - **Models:**
   - `Kalendar/Models/EventReminder.swift` — `ReminderUnit` (`Minutes`, `Hours`, `Days`, `Weeks`) and `EventReminder` (`none`, `atTime`, `tenMinutesBefore`, `thirtyMinutesBefore`, `oneHourBefore`, `oneDayBefore`, `custom(value:unit:)`).
   - `Kalendar/Models/EventRecurrence.swift` — `RecurrenceFrequency` (`Daily`, `Weekly`, `Monthly`, `Yearly`), `RecurrenceWeekday`, `RecurrenceEnd` (`never`, `onDate(Date)`, `afterCount(Int)`), `CustomRecurrenceRule`, and `EventRecurrence` (`never`, `daily`, `weekly`, `monthly`, `yearly`, `custom(CustomRecurrenceRule)`, `unsupportedExisting`).
-  - `EventReminderOption` in `CalendarEvent.swift` remains unchanged for `AppSettings.defaultReminder` and `SettingsView`.
+  - `EventReminderOption` in `CalendarEvent.swift` remains a preset-only enum for `AppSettings.defaultReminder` and `SettingsView`.
   - `CalendarEvent` stores `reminder: EventReminder` and `recurrence: EventRecurrence`, deriving `isRecurring` from `recurrence != .never`.
 - **Services:**
-  - `CalendarService` remains the sole owner of `EKEventStore` access.
-  - `saveEvent` and `updateEvent` apply `EKAlarm` from `EventReminder.makeEKAlarm()` and `EKRecurrenceRule` from `EventRecurrence.makeEKRecurrenceRule(calendar:)`.
+  - `CalendarServicing` protocol defines `saveEvent` and `updateEvent` with `EventReminder`, `EventRecurrence`, and `Calendar` (plus convenience overloads).
+  - `CalendarService` remains the sole owner of `EKEventStore` access and applies `EKAlarm` from `EventReminder.makeEKAlarm()` and `EKRecurrenceRule` from `EventRecurrence.makeEKRecurrenceRule(calendar:)`.
+  - `MockCalendarService` and `SampleCalendarData` support `EventReminder`, `EventRecurrence`, and `.unsupportedExisting` preservation in DEBUG Sample Data Mode and previews.
 - **Views:**
-  - `AddEventView` replaces the inline reminder `Picker` with `NavigationLink` rows for **Reminder** and **Repeat** showing concise summaries.
+  - `AddEventView` replaces the inline reminder `Picker` with `NavigationLink` rows for **Reminder** and **Repeat** showing concise summaries (and clamps custom `.onDate` recurrence end dates if `startDate` moves past them).
   - `Kalendar/Views/ReminderPickerView.swift` — dedicated sub-view for selecting a preset or custom relative offset.
   - `Kalendar/Views/RecurrencePickerView.swift` — dedicated sub-view for selecting a preset or configuring custom recurrence (frequency, interval, weekly weekdays, and end condition).
 
