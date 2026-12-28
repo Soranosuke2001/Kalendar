@@ -33,6 +33,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 
 ## Planned / Later for Settings
 - **Theming & Visual Customization:**
+  - Custom app icon selector
   - Custom calendar background color or background image
   - Custom default date color, current-day highlight color, and holiday date color
   - Custom accent color / theme presets
@@ -44,4 +45,6 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
   - App language selector (override default language)
   - Social login + cloud backup option (settings and app data)
   - Support page with a form to submit bug reports and improvement tickets
+- **Developer / Testing:**
+  - Sample dummy data mode toggle (DEBUG) for testing without live EventKit data
 

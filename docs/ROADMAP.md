@@ -19,6 +19,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 ## Future Backlog (Unordered)
 
 ### Theming & Visual Customization
+- [ ] Custom app icon selector
 - [ ] Custom calendar background color
 - [ ] Custom calendar background image
 - [ ] Custom default date text color
@@ -26,6 +27,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Custom date color for holidays
 
 ### Calendar Views, Navigation & Motion
+- [ ] Home Screen / Lock Screen widgets (`WidgetKit`)
 - [ ] Year view showing all 12 months and dates (Apple Calendar style)
 - [ ] Vertical touch scroll between months
 - [ ] Horizontal touch scroll between months *(maybe)*
@@ -47,5 +49,6 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Social login and cloud backup option
 
 ### Engineering & Quality
+- [ ] Sample dummy data mode/fixtures for testing and UI development
 - [ ] Baseline unit tests in `KalendarTests` (`events(for:)`, `timelineLayout(for:)`, `daysInMonthGrid`, `EventReminderOption`)
 - [ ] Extract `CalendarService` protocol seam and split `CalendarViewModel` helpers as features grow
