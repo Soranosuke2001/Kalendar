@@ -40,6 +40,7 @@ struct EventSearchView: View {
                                     } label: {
                                         SearchResultRow(
                                             event: event,
+                                            eventColor: viewModel.settings.theme.resolvedEventColor(for: event),
                                             timeFormat: viewModel.settings.timeFormat,
                                             calendar: viewModel.calendar
                                         )
@@ -94,13 +95,14 @@ struct EventSearchView: View {
 
 private struct SearchResultRow: View {
     let event: CalendarEvent
+    let eventColor: Color
     let timeFormat: TimeFormatOption
     let calendar: Calendar
 
     var body: some View {
         HStack(spacing: 12) {
             Capsule()
-                .fill(event.calendarColor)
+                .fill(eventColor)
                 .frame(width: 4)
                 .padding(.vertical, 2)
 

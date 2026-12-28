@@ -165,6 +165,7 @@ final class AppSettings {
         static let backgroundBlurRadius = "settings.theme.backgroundBlurRadius"
         static let dateTextColor = "settings.theme.dateTextColor"
         static let holidayDateTextColor = "settings.theme.holidayDateTextColor"
+        static let syncHolidayCalendarColor = "settings.theme.syncHolidayCalendarColor"
         static let todayHighlightColor = "settings.theme.todayHighlightColor"
         #if DEBUG
         static let useSampleData = "settings.debug.useSampleData"
@@ -238,6 +239,10 @@ final class AppSettings {
         didSet { persistColor(holidayDateTextColor, forKey: Keys.holidayDateTextColor) }
     }
 
+    var syncHolidayCalendarColor: Bool {
+        didSet { persist(syncHolidayCalendarColor, forKey: Keys.syncHolidayCalendarColor) }
+    }
+
     var todayHighlightColor: ThemeColor? {
         didSet { persistColor(todayHighlightColor, forKey: Keys.todayHighlightColor) }
     }
@@ -251,6 +256,7 @@ final class AppSettings {
             backgroundBlurRadius: backgroundBlurRadius,
             dateTextColor: dateTextColor,
             holidayDateTextColor: holidayDateTextColor,
+            syncHolidayCalendarColor: syncHolidayCalendarColor,
             todayHighlightColor: todayHighlightColor
         )
     }
@@ -283,6 +289,7 @@ final class AppSettings {
             self.backgroundBlurRadius = CalendarTheme.defaultBlurRadius
             self.dateTextColor = nil
             self.holidayDateTextColor = nil
+            self.syncHolidayCalendarColor = true
             self.todayHighlightColor = nil
             #if DEBUG
             self.useSampleData = false
@@ -311,6 +318,7 @@ final class AppSettings {
             self.backgroundBlurRadius = CalendarTheme.clampedBlurRadius(savedBlur ?? CalendarTheme.defaultBlurRadius)
             self.dateTextColor = Self.loadColor(from: userDefaults, forKey: Keys.dateTextColor)
             self.holidayDateTextColor = Self.loadColor(from: userDefaults, forKey: Keys.holidayDateTextColor)
+            self.syncHolidayCalendarColor = userDefaults.object(forKey: Keys.syncHolidayCalendarColor) as? Bool ?? true
             self.todayHighlightColor = Self.loadColor(from: userDefaults, forKey: Keys.todayHighlightColor)
 
             #if DEBUG
@@ -348,6 +356,7 @@ final class AppSettings {
         backgroundBlurRadius = CalendarTheme.defaultBlurRadius
         dateTextColor = nil
         holidayDateTextColor = nil
+        syncHolidayCalendarColor = true
         todayHighlightColor = nil
     }
 

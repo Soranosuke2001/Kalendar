@@ -605,6 +605,10 @@ struct CalendarViewModelTests {
             isHoliday: false
         )
 
+        let settings = AppSettings(inMemory: true)
+        let customHolidayColor = ThemeColor(red: 0.52, green: 0.24, blue: 0.68)
+        settings.holidayDateTextColor = customHolidayColor
+
         let mock = MockCalendarService(
             events: [holidayEvent, workEvent],
             referenceDate: june15,
@@ -615,13 +619,21 @@ struct CalendarViewModelTests {
             calendar: calendar,
             calendarService: mock,
             mockCalendarService: mock,
-            settings: AppSettings(inMemory: true)
+            settings: settings
         )
 
         #expect(viewModel.isHoliday(june15) == false)
         #expect(viewModel.isHoliday(june16) == true)
         #expect(viewModel.isHoliday(june17) == true)
         #expect(viewModel.isHoliday(june18) == false)
+
+        // When synced (default), holiday event dot matches the custom holiday date color.
+        #expect(viewModel.eventColors(for: june16) == [customHolidayColor.color])
+        #expect(viewModel.eventColors(for: june18) == [SampleCalendarData.workCalendar.color])
+
+        // When unlinked, holiday event dot falls back to the calendar's original color.
+        settings.syncHolidayCalendarColor = false
+        #expect(viewModel.eventColors(for: june16) == [SampleCalendarData.holidaysCalendar.color])
 
         // Disabling the Holidays calendar removes holiday status from those dates.
         mock.setCalendar(SampleCalendarData.holidaysCalendar.id, enabled: false)

@@ -9,6 +9,7 @@ struct AllDayBannerView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let events: [CalendarEvent]
+    var theme: CalendarTheme = .default
     var hasCustomBackground: Bool = false
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
@@ -26,12 +27,13 @@ struct AllDayBannerView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(events) { event in
+                        let eventColor = theme.resolvedEventColor(for: event)
                         Button {
                             onSelectEvent?(event)
                         } label: {
                             HStack(spacing: 5) {
                                 RoundedRectangle(cornerRadius: 1.5)
-                                    .fill(event.calendarColor)
+                                    .fill(eventColor)
                                     .frame(width: 3, height: 14)
 
                                 Text(event.title)
@@ -50,11 +52,11 @@ struct AllDayBannerView: View {
                             .padding(.vertical, 5)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(event.calendarColor.opacity(fillOpacity))
+                                    .fill(eventColor.opacity(fillOpacity))
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .stroke(event.calendarColor.opacity(strokeOpacity), lineWidth: 0.75)
+                                    .stroke(eventColor.opacity(strokeOpacity), lineWidth: 0.75)
                             )
                         }
                         .buttonStyle(.plain)
@@ -77,6 +79,7 @@ struct HourlyTimelineView: View {
     let layouts: [TimelineEventLayout]
     let calendar: Calendar
     var timeFormat: TimeFormatOption = .system
+    var theme: CalendarTheme = .default
     var currentTimeIndicatorColor: Color = .red
     var hasCustomBackground: Bool = false
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
@@ -160,6 +163,7 @@ struct HourlyTimelineView: View {
                 } label: {
                     TimelineEventBlock(
                         layout: layout,
+                        eventColor: theme.resolvedEventColor(for: layout.event),
                         height: height,
                         timeFormat: timeFormat,
                         calendar: calendar,
@@ -230,6 +234,7 @@ private struct TimelineEventBlock: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let layout: TimelineEventLayout
+    let eventColor: Color
     let height: CGFloat
     let timeFormat: TimeFormatOption
     let calendar: Calendar
@@ -242,7 +247,7 @@ private struct TimelineEventBlock: View {
     var body: some View {
         HStack(spacing: 0) {
             Rectangle()
-                .fill(event.calendarColor)
+                .fill(eventColor)
                 .frame(width: 3.5)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -284,13 +289,13 @@ private struct TimelineEventBlock: View {
                 if hasCustomBackground {
                     Rectangle().fill(.ultraThinMaterial)
                 }
-                event.calendarColor.opacity(fillOpacity)
+                eventColor.opacity(fillOpacity)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .stroke(event.calendarColor.opacity(strokeOpacity), lineWidth: 0.75)
+                .stroke(eventColor.opacity(strokeOpacity), lineWidth: 0.75)
         )
     }
 

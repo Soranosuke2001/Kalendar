@@ -141,7 +141,7 @@ struct ThemeSettingsView: View {
                 )
             }
 
-            Section("Holiday Date Color") {
+            Section {
                 PresetSwatchStrip(
                     presets: ThemeColor.holidayDateTextPresets,
                     selectedColor: settings.holidayDateTextColor,
@@ -157,6 +157,12 @@ struct ThemeSettingsView: View {
                     selection: holidayDateTextColorBinding,
                     supportsOpacity: false
                 )
+
+                Toggle("Match Holiday Calendar Color", isOn: $settings.syncHolidayCalendarColor)
+            } header: {
+                Text("Holiday Date Color")
+            } footer: {
+                Text("When enabled, holiday events and the Holidays calendar indicator use your holiday date color instead of the calendar's original color.")
             }
 
             Section("Current Day Highlight") {
@@ -385,6 +391,16 @@ private struct ThemePreviewCard: View {
                             .foregroundStyle(previewDayTextColor(day: day))
                             .frame(width: 28, height: 28)
                             .background(previewDayBackground(day: day))
+
+                        Circle()
+                            .fill(
+                                day.isHoliday
+                                    ? (theme.syncHolidayCalendarColor
+                                        ? theme.resolvedHolidayDateTextColor(isCurrentMonth: true)
+                                        : Color.green)
+                                    : Color.clear
+                            )
+                            .frame(width: 4, height: 4)
                     }
                     .frame(maxWidth: .infinity)
                 }

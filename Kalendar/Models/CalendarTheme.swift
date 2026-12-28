@@ -180,6 +180,7 @@ struct CalendarTheme: Equatable, Sendable {
     var backgroundBlurRadius: Double = defaultBlurRadius
     var dateTextColor: ThemeColor? = nil
     var holidayDateTextColor: ThemeColor? = nil
+    var syncHolidayCalendarColor: Bool = true
     var todayHighlightColor: ThemeColor? = nil
 
     static let `default` = CalendarTheme()
@@ -228,6 +229,20 @@ struct CalendarTheme: Equatable, Sendable {
             return isCurrentMonth ? custom.color : custom.color.opacity(0.4)
         }
         return isCurrentMonth ? .primary : .secondary.opacity(0.4)
+    }
+
+    func resolvedEventColor(for event: CalendarEvent) -> Color {
+        if syncHolidayCalendarColor && event.isHoliday {
+            return resolvedHolidayDateTextColor(isCurrentMonth: true)
+        }
+        return event.calendarColor
+    }
+
+    func resolvedCalendarColor(for calendar: CalendarItem) -> Color {
+        if syncHolidayCalendarColor && calendar.isHolidayCalendar {
+            return resolvedHolidayDateTextColor(isCurrentMonth: true)
+        }
+        return calendar.color
     }
 
     static func clampedDimOpacity(_ value: Double) -> Double {

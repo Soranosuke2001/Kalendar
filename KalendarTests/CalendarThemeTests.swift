@@ -100,6 +100,7 @@ struct CalendarThemeTests {
         settings.backgroundBlurRadius = 12.0
         settings.dateTextColor = customDate
         settings.holidayDateTextColor = customHoliday
+        settings.syncHolidayCalendarColor = false
         settings.todayHighlightColor = customToday
 
         let reloaded = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
@@ -109,6 +110,7 @@ struct CalendarThemeTests {
         #expect(reloaded.backgroundBlurRadius == 12.0)
         #expect(reloaded.dateTextColor == customDate)
         #expect(reloaded.holidayDateTextColor == customHoliday)
+        #expect(reloaded.syncHolidayCalendarColor == false)
         #expect(reloaded.todayHighlightColor == customToday)
 
         // Setting image switches style to .image and persists via imageStorage
@@ -127,6 +129,7 @@ struct CalendarThemeTests {
         reloaded.backgroundStyle = .color
         reloaded.dateTextColor = customDate
         reloaded.holidayDateTextColor = customHoliday
+        reloaded.syncHolidayCalendarColor = false
         reloaded.resetThemeToDefaults()
         #expect(reloaded.backgroundStyle == .system)
         #expect(reloaded.backgroundColor == .defaultBackground)
@@ -134,6 +137,7 @@ struct CalendarThemeTests {
         #expect(reloaded.backgroundBlurRadius == CalendarTheme.defaultBlurRadius)
         #expect(reloaded.dateTextColor == nil)
         #expect(reloaded.holidayDateTextColor == nil)
+        #expect(reloaded.syncHolidayCalendarColor == true)
         #expect(reloaded.todayHighlightColor == nil)
         #expect(reloaded.weekStart == .monday)
     }
@@ -261,6 +265,7 @@ struct CalendarThemeTests {
         inMemory.backgroundBlurRadius = 10.0
         inMemory.dateTextColor = ThemeColor(red: 0.1, green: 0.1, blue: 0.1)
         inMemory.holidayDateTextColor = ThemeColor(red: 0.85, green: 0.24, blue: 0.48)
+        inMemory.syncHolidayCalendarColor = false
         inMemory.todayHighlightColor = ThemeColor(red: 0.9, green: 0.2, blue: 0.2)
         try inMemory.setBackgroundImageData(Data([0x01, 0x02, 0x03]))
 
@@ -270,12 +275,14 @@ struct CalendarThemeTests {
         #expect(defaults.object(forKey: "settings.theme.backgroundBlurRadius") == nil)
         #expect(defaults.object(forKey: "settings.theme.dateTextColor") == nil)
         #expect(defaults.object(forKey: "settings.theme.holidayDateTextColor") == nil)
+        #expect(defaults.object(forKey: "settings.theme.syncHolidayCalendarColor") == nil)
         #expect(defaults.object(forKey: "settings.theme.todayHighlightColor") == nil)
 
         let imageStorage = InMemoryThemeImageStorage()
         let persisted = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
         persisted.dateTextColor = ThemeColor(red: 0.2, green: 0.2, blue: 0.2)
         persisted.holidayDateTextColor = ThemeColor(red: 0.85, green: 0.24, blue: 0.48)
+        persisted.syncHolidayCalendarColor = false
         persisted.todayHighlightColor = ThemeColor(red: 0.8, green: 0.3, blue: 0.3)
         try persisted.setBackgroundImageData(Data([0xAA, 0xBB]))
         #expect(imageStorage.loadBackgroundImageData() == Data([0xAA, 0xBB]))
@@ -285,8 +292,76 @@ struct CalendarThemeTests {
         #expect(persisted.backgroundImageData == nil)
         #expect(persisted.dateTextColor == nil)
         #expect(persisted.holidayDateTextColor == nil)
+        #expect(persisted.syncHolidayCalendarColor == true)
         #expect(persisted.todayHighlightColor == nil)
         #expect(imageStorage.loadBackgroundImageData() == nil)
+    }
+
+    @Test func holidayCalendarColorSyncResolvesEventAndCalendarColors() {
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let holidayEvent = CalendarEvent(
+            title: "Public Holiday",
+            startDate: now,
+            endDate: now,
+            isAllDay: true,
+            calendarTitle: "Holidays",
+            calendarColor: .green,
+            isHoliday: true
+        )
+        let regularEvent = CalendarEvent(
+            title: "Standup",
+            startDate: now,
+            endDate: now.addingTimeInterval(3600),
+            calendarTitle: "Work",
+            calendarColor: .blue,
+            isHoliday: false
+        )
+        let holidayCalendar = CalendarItem(
+            id: "cal-hol",
+            title: "US Holidays",
+            color: .green,
+            sourceIdentifier: "src-sub",
+            sourceTitle: "Subscribed",
+            allowsContentModifications: false
+        )
+        let workCalendar = CalendarItem(
+            id: "cal-work",
+            title: "Work",
+            color: .blue,
+            sourceIdentifier: "src-icloud",
+            sourceTitle: "iCloud",
+            allowsContentModifications: true
+        )
+
+        let customHoliday = ThemeColor(red: 0.52, green: 0.24, blue: 0.68)
+
+        // Default synced + default red holiday color
+        let defaultTheme = CalendarTheme.default
+        #expect(defaultTheme.syncHolidayCalendarColor == true)
+        #expect(defaultTheme.resolvedEventColor(for: holidayEvent) == .red)
+        #expect(defaultTheme.resolvedEventColor(for: regularEvent) == .blue)
+        #expect(defaultTheme.resolvedCalendarColor(for: holidayCalendar) == .red)
+        #expect(defaultTheme.resolvedCalendarColor(for: workCalendar) == .blue)
+
+        // Synced + custom holiday color
+        let syncedCustom = CalendarTheme(
+            holidayDateTextColor: customHoliday,
+            syncHolidayCalendarColor: true
+        )
+        #expect(syncedCustom.resolvedEventColor(for: holidayEvent) == customHoliday.color)
+        #expect(syncedCustom.resolvedEventColor(for: regularEvent) == .blue)
+        #expect(syncedCustom.resolvedCalendarColor(for: holidayCalendar) == customHoliday.color)
+        #expect(syncedCustom.resolvedCalendarColor(for: workCalendar) == .blue)
+
+        // Unlinked keeps original calendar colors for holiday events and calendar swatch
+        let unlinkedCustom = CalendarTheme(
+            holidayDateTextColor: customHoliday,
+            syncHolidayCalendarColor: false
+        )
+        #expect(unlinkedCustom.resolvedEventColor(for: holidayEvent) == .green)
+        #expect(unlinkedCustom.resolvedEventColor(for: regularEvent) == .blue)
+        #expect(unlinkedCustom.resolvedCalendarColor(for: holidayCalendar) == .green)
+        #expect(unlinkedCustom.resolvedCalendarColor(for: workCalendar) == .blue)
     }
 
     @Test func diskThemeImageStorageDoesNotUpscaleSmallerImages() throws {
