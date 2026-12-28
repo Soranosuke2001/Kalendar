@@ -614,4 +614,64 @@ struct CalendarViewModelTests {
         #expect(viewModel.isHoliday(june16) == false)
         #expect(viewModel.isHoliday(june17) == false)
     }
+
+    @Test func readOnlyCalendarEventsCannotBeModifiedOrDeleted() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let holiday = TestFixtures.event(
+            id: "holiday-1",
+            eventIdentifier: "holiday-1",
+            title: "Public Holiday",
+            start: june15,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true,
+            calendarIdentifier: SampleCalendarData.holidaysCalendar.id,
+            calendarTitle: SampleCalendarData.holidaysCalendar.title
+        )
+
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: [holiday])
+        #expect(viewModel.canModifyEvent(holiday) == false)
+
+        viewModel.updateEvent(
+            originalEvent: holiday,
+            title: "Edited Holiday",
+            startDate: holiday.startDate,
+            endDate: holiday.endDate,
+            isAllDay: true,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: holiday.calendarIdentifier,
+            reminder: .none,
+            span: .thisEvent
+        )
+        #expect(viewModel.errorMessage == CalendarServiceError.readOnlyCalendar.errorDescription)
+        #expect(viewModel.selectedDayEvents.first?.title == "Public Holiday")
+
+        viewModel.errorMessage = nil
+        viewModel.deleteEvent(holiday)
+        #expect(viewModel.errorMessage == CalendarServiceError.readOnlyCalendar.errorDescription)
+        #expect(viewModel.selectedDayEvents.count == 1)
+    }
+
+    @Test func selectDateReloadsEventsWhenDisplayedMonthDivergedFromSelectedDate() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let juneEvent = TestFixtures.event(
+            id: "jun-event",
+            title: "June Event",
+            start: TestFixtures.date(2026, 6, 20, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 20, hour: 11, calendar: calendar)
+        )
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: [juneEvent])
+        viewModel.displayMode = .month
+
+        // Scroll far away so June is no longer in the 3-month prefetch window.
+        viewModel.setDisplayedMonth(TestFixtures.date(2026, 10, 1, calendar: calendar))
+        #expect(viewModel.events(for: TestFixtures.date(2026, 6, 20, calendar: calendar)).isEmpty)
+
+        // Selecting a date in June (same month as previous selectedDate) must reload June's events.
+        viewModel.selectDate(TestFixtures.date(2026, 6, 20, calendar: calendar))
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 6, 1, calendar: calendar))
+        #expect(viewModel.events(for: TestFixtures.date(2026, 6, 20, calendar: calendar)).map(\.id) == ["jun-event"])
+    }
 }

@@ -125,29 +125,36 @@ struct CalendarView: View {
                 AddEventView(
                     initialDate: event.startDate,
                     editingEvent: event,
+                    isReadOnly: !viewModel.canModifyEvent(event),
                     writableCalendars: viewModel.calendarService.writableCalendars,
                     defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
                     defaultReminder: viewModel.settings.defaultReminder,
                     defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
                     calendar: viewModel.calendar,
-                    timeFormat: viewModel.settings.timeFormat
-                ) { draft, span in
-                    withAnimation(.snappy) {
-                        viewModel.updateEvent(
-                            originalEvent: event,
-                            title: draft.title,
-                            startDate: draft.startDate,
-                            endDate: draft.endDate,
-                            isAllDay: draft.isAllDay,
-                            location: draft.location,
-                            notes: draft.notes,
-                            calendarIdentifier: draft.calendarIdentifier,
-                            reminder: draft.reminder,
-                            recurrence: draft.recurrence,
-                            span: span
-                        )
+                    timeFormat: viewModel.settings.timeFormat,
+                    onDelete: { span in
+                        withAnimation(.snappy) {
+                            viewModel.deleteEvent(event, span: span)
+                        }
+                    },
+                    onSave: { draft, span in
+                        withAnimation(.snappy) {
+                            viewModel.updateEvent(
+                                originalEvent: event,
+                                title: draft.title,
+                                startDate: draft.startDate,
+                                endDate: draft.endDate,
+                                isAllDay: draft.isAllDay,
+                                location: draft.location,
+                                notes: draft.notes,
+                                calendarIdentifier: draft.calendarIdentifier,
+                                reminder: draft.reminder,
+                                recurrence: draft.recurrence,
+                                span: span
+                            )
+                        }
                     }
-                }
+                )
                 .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(

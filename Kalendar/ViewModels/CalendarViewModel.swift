@@ -31,6 +31,7 @@ struct SearchResultSection: Identifiable {
     var id: Date { date }
 }
 
+@MainActor
 @Observable
 final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
@@ -47,7 +48,11 @@ final class CalendarViewModel {
     var displayedMonth: Date
     var selectedDate: Date
     var scrollToDisplayedMonthTrigger = 0
-    var events: [CalendarEvent] = []
+    var events: [CalendarEvent] = [] {
+        didSet {
+            rebuildEventIndex()
+        }
+    }
     var isShowingAddEvent = false
     var isShowingSearch = false
     var isShowingCalendarFilter = false
@@ -58,7 +63,10 @@ final class CalendarViewModel {
 
     private let baseCalendar: Calendar
     private let liveCalendarService: any CalendarServicing
-    private let mockCalendarService: MockCalendarService
+    @ObservationIgnored private var _mockCalendarService: MockCalendarService?
+    @ObservationIgnored private let initialReferenceDate: Date
+    @ObservationIgnored private var isPerformingMutation = false
+    @ObservationIgnored private var eventsByDay: [Date: [CalendarEvent]] = [:]
     let settings: AppSettings
 
     var calendar: Calendar {
@@ -73,6 +81,21 @@ final class CalendarViewModel {
         #else
         return false
         #endif
+    }
+
+    private var mockCalendarService: MockCalendarService {
+        if let existing = _mockCalendarService {
+            return existing
+        }
+        let created = MockCalendarService(
+            referenceDate: initialReferenceDate,
+            calendar: baseCalendar
+        )
+        created.onStoreChanged = { [weak self] in
+            self?.handleStoreChanged()
+        }
+        _mockCalendarService = created
+        return created
     }
 
     var calendarService: any CalendarServicing {
@@ -91,18 +114,28 @@ final class CalendarViewModel {
         previewEvents: [CalendarEvent]? = nil
     ) {
         let resolvedSettings = settings ?? (previewEvents != nil ? AppSettings(inMemory: true) : AppSettings())
-        let resolvedMock = mockCalendarService ?? MockCalendarService(
-            events: previewEvents,
-            referenceDate: referenceDate,
-            calendar: calendar
-        )
-        let resolvedLive: any CalendarServicing = calendarService ?? (previewEvents != nil ? resolvedMock : CalendarService())
+        let isPreview = previewEvents != nil
+        let initialMock: MockCalendarService?
+        if let mockCalendarService {
+            initialMock = mockCalendarService
+        } else if isPreview {
+            initialMock = MockCalendarService(
+                events: previewEvents,
+                referenceDate: referenceDate,
+                calendar: calendar
+            )
+        } else {
+            initialMock = nil
+        }
+
+        let resolvedLive: any CalendarServicing = calendarService ?? initialMock ?? CalendarService()
 
         self.baseCalendar = calendar
+        self.initialReferenceDate = referenceDate
         self.liveCalendarService = resolvedLive
-        self.mockCalendarService = resolvedMock
+        self._mockCalendarService = initialMock
         self.settings = resolvedSettings
-        self.isPreviewMode = previewEvents != nil
+        self.isPreviewMode = isPreview
         self.displayMode = resolvedSettings.defaultLaunchView
 
         let effectiveCalendar = resolvedSettings.weekStart.configuredCalendar(from: calendar)
@@ -111,10 +144,10 @@ final class CalendarViewModel {
         self.displayedMonth = effectiveCalendar.dateInterval(of: .month, for: today)?.start ?? today
 
         self.liveCalendarService.onStoreChanged = { [weak self] in
-            self?.loadEventsForVisibleRange()
+            self?.handleStoreChanged()
         }
-        self.mockCalendarService.onStoreChanged = { [weak self] in
-            self?.loadEventsForVisibleRange()
+        self._mockCalendarService?.onStoreChanged = { [weak self] in
+            self?.handleStoreChanged()
         }
 
         if isPreviewMode || isSampleDataModeActive || liveCalendarService.hasReadAccess {
@@ -224,20 +257,20 @@ final class CalendarViewModel {
     var headerMonthLabel: String {
         switch displayMode {
         case .month:
-            return displayedMonth.formatted(.dateTime.month(.wide))
+            return displayedMonth.formatted(calendarFormatStyle.month(.wide))
         case .week:
             let weekDays = daysInSelectedWeek
             guard let first = weekDays.first, let last = weekDays.last else {
-                return selectedDate.formatted(.dateTime.month(.wide))
+                return selectedDate.formatted(calendarFormatStyle.month(.wide))
             }
             if calendar.isDate(first, equalTo: last, toGranularity: .month) {
-                return first.formatted(.dateTime.month(.wide))
+                return first.formatted(calendarFormatStyle.month(.wide))
             }
-            let startMonth = first.formatted(.dateTime.month(.abbreviated))
-            let endMonth = last.formatted(.dateTime.month(.abbreviated))
+            let startMonth = first.formatted(calendarFormatStyle.month(.abbreviated))
+            let endMonth = last.formatted(calendarFormatStyle.month(.abbreviated))
             return "\(startMonth) – \(endMonth)"
         case .day:
-            return selectedDate.formatted(.dateTime.month(.abbreviated))
+            return selectedDate.formatted(calendarFormatStyle.month(.abbreviated))
         }
     }
 
@@ -260,7 +293,7 @@ final class CalendarViewModel {
     }
 
     var dayHeaderWeekdayLabel: String {
-        selectedDate.formatted(.dateTime.weekday(.wide))
+        selectedDate.formatted(calendarFormatStyle.weekday(.wide))
     }
 
     var dayHeaderDayLabel: String {
@@ -268,7 +301,7 @@ final class CalendarViewModel {
     }
 
     var selectedDateTitle: String {
-        selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        selectedDate.formatted(calendarFormatStyle.weekday(.wide).month(.abbreviated).day())
     }
 
     var weekdaySymbols: [String] {
@@ -351,31 +384,17 @@ final class CalendarViewModel {
         }
     }
 
-    func events(for date: Date) -> [CalendarEvent] {
-        let dayStart = calendar.startOfDay(for: date)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
-            return []
+    func canModifyEvent(_ event: CalendarEvent) -> Bool {
+        guard hasCalendarAccess else { return false }
+        guard let calendarID = event.calendarIdentifier else { return true }
+        if let matched = calendarService.allCalendars.first(where: { $0.id == calendarID }) {
+            return matched.allowsContentModifications
         }
+        return true
+    }
 
-        return events
-            .filter { event in
-                if event.isAllDay {
-                    return event.startDate < dayEnd && event.endDate >= dayStart
-                }
-                if event.startDate == event.endDate {
-                    return calendar.isDate(event.startDate, inSameDayAs: date)
-                }
-                return event.startDate < dayEnd && event.endDate > dayStart
-            }
-            .sorted { lhs, rhs in
-                if lhs.isAllDay != rhs.isAllDay {
-                    return lhs.isAllDay
-                }
-                if lhs.startDate != rhs.startDate {
-                    return lhs.startDate < rhs.startDate
-                }
-                return lhs.endDate > rhs.endDate
-            }
+    func events(for date: Date) -> [CalendarEvent] {
+        eventsByDay[calendar.startOfDay(for: date)] ?? []
     }
 
     func allDayEvents(for date: Date) -> [CalendarEvent] {
@@ -502,14 +521,19 @@ final class CalendarViewModel {
     }
 
     func shortWeekday(for date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated))
+        date.formatted(calendarFormatStyle.weekday(.abbreviated))
     }
 
     // MARK: - Navigation Actions
 
     func selectDate(_ date: Date) {
+        selectDate(date, reloadIfNeeded: true)
+    }
+
+    private func selectDate(_ date: Date, reloadIfNeeded: Bool) {
         let normalized = calendar.startOfDay(for: date)
         let previousSelected = selectedDate
+        let previousDisplayedMonth = displayedMonth
         selectedDate = normalized
 
         if !calendar.isDate(normalized, equalTo: displayedMonth, toGranularity: .month),
@@ -517,9 +541,11 @@ final class CalendarViewModel {
             displayedMonth = newMonth
         }
 
+        guard reloadIfNeeded else { return }
+
         switch displayMode {
         case .month:
-            if !calendar.isDate(previousSelected, equalTo: normalized, toGranularity: .month) {
+            if !calendar.isDate(previousDisplayedMonth, equalTo: displayedMonth, toGranularity: .month) {
                 loadEventsForVisibleRange()
             }
         case .week:
@@ -673,7 +699,7 @@ final class CalendarViewModel {
         reminder: EventReminder,
         recurrence: EventRecurrence = .never
     ) {
-        do {
+        performMutation(selectAfter: startDate) {
             try calendarService.saveEvent(
                 title: title,
                 startDate: startDate,
@@ -686,10 +712,6 @@ final class CalendarViewModel {
                 recurrence: recurrence,
                 calendar: calendar
             )
-            selectDate(startDate)
-            loadEventsForVisibleRange()
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 
@@ -706,7 +728,12 @@ final class CalendarViewModel {
         recurrence: EventRecurrence = .never,
         span: EKSpan
     ) {
-        do {
+        guard canModifyEvent(originalEvent) else {
+            errorMessage = CalendarServiceError.readOnlyCalendar.errorDescription
+            return
+        }
+
+        performMutation(selectAfter: startDate) {
             try calendarService.updateEvent(
                 originalEvent: originalEvent,
                 title: title,
@@ -721,27 +748,119 @@ final class CalendarViewModel {
                 span: span,
                 calendar: calendar
             )
-            selectDate(startDate)
+        }
+    }
+
+    func deleteEvent(_ event: CalendarEvent, span: EKSpan = .thisEvent) {
+        guard canModifyEvent(event) else {
+            errorMessage = CalendarServiceError.readOnlyCalendar.errorDescription
+            return
+        }
+
+        performMutation {
+            try calendarService.deleteEvent(event, span: span)
+        }
+    }
+
+    func deleteSelectedDayEvents(at offsets: IndexSet) {
+        let dayEvents = selectedDayEvents
+        let targets = offsets.compactMap { index -> CalendarEvent? in
+            guard dayEvents.indices.contains(index) else { return nil }
+            return dayEvents[index]
+        }
+
+        isPerformingMutation = true
+        defer {
+            isPerformingMutation = false
+            loadEventsForVisibleRange()
+        }
+
+        for event in targets {
+            guard canModifyEvent(event) else {
+                errorMessage = CalendarServiceError.readOnlyCalendar.errorDescription
+                continue
+            }
+            do {
+                try calendarService.deleteEvent(event)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: - Private Helpers
+
+    private var calendarFormatStyle: Date.FormatStyle {
+        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+    }
+
+    private func handleStoreChanged() {
+        guard !isPerformingMutation else { return }
+        loadEventsForVisibleRange()
+    }
+
+    private func performMutation(selectAfter targetDate: Date? = nil, _ work: () throws -> Void) {
+        isPerformingMutation = true
+        defer { isPerformingMutation = false }
+
+        do {
+            try work()
+            if let targetDate {
+                selectDate(targetDate, reloadIfNeeded: false)
+            }
             loadEventsForVisibleRange()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func deleteSelectedDayEvents(at offsets: IndexSet) {
-        let dayEvents = selectedDayEvents
+    private func rebuildEventIndex() {
+        guard !events.isEmpty else {
+            eventsByDay = [:]
+            return
+        }
 
-        for index in offsets {
-            do {
-                try calendarService.deleteEvent(dayEvents[index])
-            } catch {
-                errorMessage = error.localizedDescription
+        let range = visibleDateRange
+        let rangeStart = calendar.startOfDay(for: range.start)
+        let rangeEnd = range.end
+        var index: [Date: [CalendarEvent]] = [:]
+
+        for event in events {
+            let eventStartDay = calendar.startOfDay(for: event.startDate)
+            if event.isAllDay {
+                let eventEndDay = calendar.startOfDay(for: max(event.startDate, event.endDate))
+                var day = max(eventStartDay, rangeStart)
+                while day <= eventEndDay && day < rangeEnd {
+                    index[day, default: []].append(event)
+                    guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                    day = next
+                }
+            } else if event.startDate == event.endDate {
+                index[eventStartDay, default: []].append(event)
+            } else {
+                var day = max(eventStartDay, rangeStart)
+                while day < event.endDate && day < rangeEnd {
+                    index[day, default: []].append(event)
+                    guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                    day = next
+                }
             }
         }
-        loadEventsForVisibleRange()
-    }
 
-    // MARK: - Private Helpers
+        for day in index.keys {
+            index[day]?.sort { lhs, rhs in
+                if lhs.isAllDay != rhs.isAllDay {
+                    return lhs.isAllDay
+                }
+                if lhs.startDate != rhs.startDate {
+                    return lhs.startDate < rhs.startDate
+                }
+                return lhs.endDate > rhs.endDate
+            }
+        }
+
+        eventsByDay = index
+    }
 
     private func shiftMonth(by value: Int) {
         guard let nextMonth = calendar.date(byAdding: .month, value: value, to: displayedMonth),

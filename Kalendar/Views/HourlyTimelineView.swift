@@ -174,23 +174,24 @@ struct HourlyTimelineView: View {
     // MARK: - Current Time Line
 
     private var currentTimeIndicator: some View {
-        let now = Date.now
-        let yPosition = topInset + yOffset(for: now)
+        TimelineView(.everyMinute) { context in
+            let yPosition = topInset + yOffset(for: context.date)
 
-        return HStack(spacing: 0) {
-            Spacer()
-                .frame(width: gutterWidth - 5)
+            HStack(spacing: 0) {
+                Spacer()
+                    .frame(width: gutterWidth - 5)
 
-            Circle()
-                .fill(currentTimeIndicatorColor)
-                .frame(width: 8, height: 8)
+                Circle()
+                    .fill(currentTimeIndicatorColor)
+                    .frame(width: 8, height: 8)
 
-            Rectangle()
-                .fill(currentTimeIndicatorColor)
-                .frame(height: 1.5)
+                Rectangle()
+                    .fill(currentTimeIndicatorColor)
+                    .frame(height: 1.5)
+            }
+            .padding(.trailing, trailingPadding)
+            .offset(y: yPosition - 4)
         }
-        .padding(.trailing, trailingPadding)
-        .offset(y: yPosition - 4)
         .allowsHitTesting(false)
     }
 
@@ -198,8 +199,18 @@ struct HourlyTimelineView: View {
 
     private func yOffset(for targetDate: Date) -> CGFloat {
         let startOfDay = calendar.startOfDay(for: date)
-        let seconds = max(0, min(targetDate.timeIntervalSince(startOfDay), 24 * 3600))
-        return CGFloat(seconds / 3600.0) * hourHeight
+        guard targetDate > startOfDay else { return 0 }
+        if let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay),
+           targetDate >= endOfDay {
+            return 24 * hourHeight
+        }
+
+        let components = calendar.dateComponents([.hour, .minute, .second], from: targetDate)
+        let fractionalHours = Double(components.hour ?? 0)
+            + Double(components.minute ?? 0) / 60.0
+            + Double(components.second ?? 0) / 3600.0
+        let clampedHours = min(max(fractionalHours, 0), 24)
+        return CGFloat(clampedHours) * hourHeight
     }
 
     private func blockHeight(start: Date, end: Date) -> CGFloat {

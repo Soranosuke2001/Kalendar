@@ -85,7 +85,11 @@ struct CalendarEvent: Identifiable, Hashable {
         let occurrenceTimestamp = ekEvent.startDate?.timeIntervalSince1970 ?? 0
         self.id = "\(baseIdentifier)_\(occurrenceTimestamp)"
         self.eventIdentifier = ekEvent.eventIdentifier
-        self.title = ekEvent.title?.isEmpty == false ? ekEvent.title : "Untitled Event"
+        if let title = ekEvent.title, !title.isEmpty {
+            self.title = title
+        } else {
+            self.title = "Untitled Event"
+        }
         self.startDate = ekEvent.startDate ?? .now
         self.endDate = ekEvent.endDate ?? ekEvent.startDate ?? .now
         self.isAllDay = ekEvent.isAllDay

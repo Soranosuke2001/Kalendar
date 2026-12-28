@@ -7,13 +7,14 @@ import EventKit
 import Observation
 import SwiftUI
 
+@MainActor
 @Observable
 final class MockCalendarService: CalendarServicing {
     private(set) var authorizationStatus: EKAuthorizationStatus = .fullAccess
     private(set) var storeChangeToken = UUID()
     private(set) var disabledCalendarIdentifiers: Set<String> = []
 
-    var onStoreChanged: (() -> Void)?
+    var onStoreChanged: (@MainActor () -> Void)?
 
     private var calendars: [CalendarItem]
     private var storedEvents: [CalendarEvent]

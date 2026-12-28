@@ -57,8 +57,11 @@ struct CalendarItem: Identifiable, Hashable {
         self.title = ekCalendar.title
         self.color = Color(cgColor: ekCalendar.cgColor)
         self.sourceIdentifier = ekCalendar.source?.sourceIdentifier ?? "unknown"
-        let sourceTitle = ekCalendar.source?.title
-        self.sourceTitle = (sourceTitle?.isEmpty == false) ? sourceTitle! : "Other"
+        if let sourceTitle = ekCalendar.source?.title, !sourceTitle.isEmpty {
+            self.sourceTitle = sourceTitle
+        } else {
+            self.sourceTitle = "Other"
+        }
         self.allowsContentModifications = ekCalendar.allowsContentModifications
         self.isHolidayCalendar = Self.detectHolidayCalendar(ekCalendar: ekCalendar)
     }
@@ -91,12 +94,13 @@ struct CalendarSourceGroup: Identifiable, Hashable {
     let calendars: [CalendarItem]
 }
 
+@MainActor
 protocol CalendarServicing: AnyObject {
     var authorizationStatus: EKAuthorizationStatus { get }
     var hasReadAccess: Bool { get }
     var storeChangeToken: UUID { get }
     var disabledCalendarIdentifiers: Set<String> { get }
-    var onStoreChanged: (() -> Void)? { get set }
+    var onStoreChanged: (@MainActor () -> Void)? { get set }
 
     var allCalendars: [CalendarItem] { get }
     var calendarGroups: [CalendarSourceGroup] { get }

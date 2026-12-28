@@ -32,29 +32,36 @@ struct AddEventView: View {
     @State private var reminder: EventReminder
     @State private var recurrence: EventRecurrence
     @State private var isShowingRecurrenceDialog = false
+    @State private var isShowingDeleteDialog = false
 
     private let editingEvent: CalendarEvent?
+    private let isReadOnly: Bool
     private let writableCalendars: [CalendarItem]
     private let calendar: Calendar
     private let timeFormat: TimeFormatOption
     private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
+    private let onDelete: ((_ span: EKSpan) -> Void)?
 
     init(
         initialDate: Date,
         editingEvent: CalendarEvent? = nil,
+        isReadOnly: Bool = false,
         writableCalendars: [CalendarItem],
         defaultCalendarIdentifier: String?,
         defaultReminder: EventReminderOption = .none,
         defaultDurationMinutes: Int = DefaultEventDuration.oneHour.minutes,
         calendar: Calendar = .current,
         timeFormat: TimeFormatOption = .system,
+        onDelete: ((_ span: EKSpan) -> Void)? = nil,
         onSave: @escaping (_ draft: EventDraft, _ span: EKSpan) -> Void
     ) {
         self.editingEvent = editingEvent
+        self.isReadOnly = isReadOnly
         self.writableCalendars = writableCalendars
         self.calendar = calendar
         self.timeFormat = timeFormat
         self.onSave = onSave
+        self.onDelete = onDelete
 
         if let editingEvent {
             _title = State(initialValue: editingEvent.title)
@@ -63,8 +70,11 @@ struct AddEventView: View {
             _isAllDay = State(initialValue: editingEvent.isAllDay)
             _startDate = State(initialValue: editingEvent.startDate)
             _endDate = State(initialValue: max(editingEvent.startDate, editingEvent.endDate))
+            let writableMatch = editingEvent.calendarIdentifier.flatMap { id in
+                writableCalendars.contains(where: { $0.id == id }) ? id : nil
+            }
             _selectedCalendarIdentifier = State(
-                initialValue: editingEvent.calendarIdentifier
+                initialValue: writableMatch
                     ?? defaultCalendarIdentifier
                     ?? writableCalendars.first?.id
                     ?? ""
@@ -101,13 +111,32 @@ struct AddEventView: View {
         editingEvent != nil
     }
 
+    private var navigationTitleText: String {
+        if isReadOnly {
+            return "Event Details"
+        }
+        return isEditing ? "Edit Event" : "New Event"
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                if isReadOnly, let editingEvent {
+                    Section {
+                        Label(
+                            "Read-only calendar (\(editingEvent.calendarTitle))",
+                            systemImage: "lock.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+
                 Section {
                     TextField("Title", text: $title)
                     TextField("Location", text: $location)
                 }
+                .disabled(isReadOnly)
 
                 Section {
                     Toggle("All-day", isOn: $isAllDay)
@@ -126,6 +155,7 @@ struct AddEventView: View {
                     )
                 }
                 .environment(\.locale, timeFormat.overrideLocale ?? locale)
+                .disabled(isReadOnly)
 
                 Section {
                     NavigationLink {
@@ -156,7 +186,7 @@ struct AddEventView: View {
                         }
                     }
 
-                    if !writableCalendars.isEmpty {
+                    if !isReadOnly && !writableCalendars.isEmpty {
                         Picker("Calendar", selection: $selectedCalendarIdentifier) {
                             ForEach(writableCalendars) { item in
                                 HStack(spacing: 8) {
@@ -170,27 +200,40 @@ struct AddEventView: View {
                         }
                     }
                 }
+                .disabled(isReadOnly)
 
                 Section("Notes") {
                     TextField("Add notes...", text: $notes, axis: .vertical)
                         .lineLimit(3...6)
                 }
+                .disabled(isReadOnly)
+
+                if isEditing && !isReadOnly && onDelete != nil {
+                    Section {
+                        Button("Delete Event", role: .destructive) {
+                            isShowingDeleteDialog = true
+                        }
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
             }
-            .navigationTitle(isEditing ? "Edit Event" : "New Event")
+            .navigationTitle(navigationTitleText)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    Button(isReadOnly ? "Done" : "Cancel") {
                         dismiss()
                     }
                 }
 
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isEditing ? "Save" : "Add") {
-                        handleSaveTapped()
+                if !isReadOnly {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(isEditing ? "Save" : "Add") {
+                            handleSaveTapped()
+                        }
+                        .fontWeight(.semibold)
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    .fontWeight(.semibold)
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .confirmationDialog(
@@ -209,6 +252,34 @@ struct AddEventView: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Do you want to save changes for this event only, or for this and future events?")
+            }
+            .confirmationDialog(
+                editingEvent?.isRecurring == true ? "Delete Recurring Event" : "Delete Event",
+                isPresented: $isShowingDeleteDialog,
+                titleVisibility: .visible
+            ) {
+                if editingEvent?.isRecurring == true {
+                    Button("Delete This Event Only", role: .destructive) {
+                        onDelete?(.thisEvent)
+                        dismiss()
+                    }
+                    Button("Delete Future Events", role: .destructive) {
+                        onDelete?(.futureEvents)
+                        dismiss()
+                    }
+                } else {
+                    Button("Delete Event", role: .destructive) {
+                        onDelete?(.thisEvent)
+                        dismiss()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                if editingEvent?.isRecurring == true {
+                    Text("Do you want to delete only this occurrence, or this and all future occurrences?")
+                } else {
+                    Text("Are you sure you want to delete this event?")
+                }
             }
             .onChange(of: startDate) { _, newStart in
                 if endDate < newStart {
@@ -237,10 +308,19 @@ struct AddEventView: View {
         let trimmedLocation = location.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        let resolvedStartDate = isAllDay ? calendar.startOfDay(for: startDate) : startDate
+        let resolvedEndDate: Date
+        if isAllDay {
+            let normalizedEndDay = max(calendar.startOfDay(for: endDate), resolvedStartDate)
+            resolvedEndDate = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: normalizedEndDay) ?? normalizedEndDay
+        } else {
+            resolvedEndDate = max(endDate, startDate)
+        }
+
         let draft = EventDraft(
             title: trimmedTitle,
-            startDate: startDate,
-            endDate: isAllDay ? startDate : endDate,
+            startDate: resolvedStartDate,
+            endDate: resolvedEndDate,
             isAllDay: isAllDay,
             location: trimmedLocation.isEmpty ? nil : trimmedLocation,
             notes: trimmedNotes.isEmpty ? nil : trimmedNotes,

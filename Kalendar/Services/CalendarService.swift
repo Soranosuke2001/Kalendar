@@ -28,6 +28,7 @@ enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
+@MainActor
 @Observable
 final class CalendarService: CalendarServicing {
     private let eventStore = EKEventStore()
@@ -39,7 +40,7 @@ final class CalendarService: CalendarServicing {
     private(set) var storeChangeToken = UUID()
     private(set) var disabledCalendarIdentifiers: Set<String>
 
-    var onStoreChanged: (() -> Void)?
+    var onStoreChanged: (@MainActor () -> Void)?
 
     init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
@@ -275,6 +276,10 @@ final class CalendarService: CalendarServicing {
             throw CalendarServiceError.eventNotFound
         }
 
+        guard ekEvent.calendar?.allowsContentModifications != false else {
+            throw CalendarServiceError.readOnlyCalendar
+        }
+
         apply(
             title: title,
             startDate: startDate,
@@ -298,7 +303,11 @@ final class CalendarService: CalendarServicing {
         }
 
         guard let ekEvent = resolveEKEvent(for: event) else {
-            return
+            throw CalendarServiceError.eventNotFound
+        }
+
+        guard ekEvent.calendar?.allowsContentModifications != false else {
+            throw CalendarServiceError.readOnlyCalendar
         }
 
         try eventStore.remove(ekEvent, span: span, commit: true)
@@ -395,6 +404,7 @@ final class CalendarService: CalendarServicing {
 enum CalendarServiceError: LocalizedError {
     case accessDenied
     case eventNotFound
+    case readOnlyCalendar
 
     var errorDescription: String? {
         switch self {
@@ -402,6 +412,8 @@ enum CalendarServiceError: LocalizedError {
             return "Calendar access is required to save or modify events."
         case .eventNotFound:
             return "The selected event could not be found in Calendar."
+        case .readOnlyCalendar:
+            return "Events on read-only calendars cannot be modified or deleted."
         }
     }
 }

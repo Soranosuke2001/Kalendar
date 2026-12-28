@@ -41,6 +41,7 @@ struct CalendarServiceAndModelTests {
     @Test func calendarServiceErrorProvidesUserFacingDescriptions() {
         #expect(CalendarServiceError.accessDenied.errorDescription?.isEmpty == false)
         #expect(CalendarServiceError.eventNotFound.errorDescription?.isEmpty == false)
+        #expect(CalendarServiceError.readOnlyCalendar.errorDescription?.isEmpty == false)
     }
 
     @Test func calendarEventDefaultsAndMockEventsAreConsistent() {
