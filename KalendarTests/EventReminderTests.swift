@@ -96,4 +96,36 @@ struct EventReminderTests {
         #expect(EventReminder(preset: .oneHourBefore) == .oneHourBefore)
         #expect(EventReminder(preset: .oneDayBefore) == .oneDayBefore)
     }
+
+    @Test func handlesEdgeOffsetsRoundingAndMultipleAlarms() {
+        // Positive offsets clamp to .atTime.
+        #expect(EventReminder.from(relativeOffset: 300) == .atTime)
+
+        // Sub-second drift still matches presets.
+        #expect(EventReminder.from(relativeOffset: -600.4) == .tenMinutesBefore)
+        #expect(EventReminder.from(relativeOffset: -1799.6) == .thirtyMinutesBefore)
+
+        // Short negative offsets clamp to at least 1 minute; fractional minutes round cleanly.
+        #expect(EventReminder.from(relativeOffset: -20) == .custom(value: 1, unit: .minutes))
+        #expect(EventReminder.from(relativeOffset: -90) == .custom(value: 2, unit: .minutes))
+
+        // Negative custom values clamp to 1.
+        let negativeCustom = EventReminder.custom(value: -5, unit: .hours)
+        #expect(negativeCustom.displayTitle == "1 hour before")
+        #expect(negativeCustom.relativeOffset == -3600)
+
+        // Multiple alarms read the first alarm.
+        let alarms = [
+            EKAlarm(relativeOffset: -900),
+            EKAlarm(relativeOffset: -3600)
+        ]
+        #expect(EventReminder.from(alarms: alarms, eventStartDate: nil) == .custom(value: 15, unit: .minutes))
+    }
+
+    @Test func customFlagDistinguishesPresetsFromCustom() {
+        for preset in EventReminder.presets {
+            #expect(preset.isCustom == false)
+        }
+        #expect(EventReminder.custom(value: 25, unit: .minutes).isCustom == true)
+    }
 }

@@ -191,4 +191,167 @@ struct EventRecurrenceTests {
         #expect(updated.recurrence == .never)
         #expect(updated.isRecurring == false)
     }
+
+    @Test func customEndDateHandlesDSTSpringForwardFallBackAndLeapDay() throws {
+        var pacific = Calendar(identifier: .gregorian)
+        pacific.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+
+        let boundaryDates: [(year: Int, month: Int, day: Int)] = [
+            (2026, 3, 8),   // US DST spring-forward (23-hour day)
+            (2026, 11, 1),  // US DST fall-back (25-hour day)
+            (2028, 2, 29)   // Leap day
+        ]
+
+        for entry in boundaryDates {
+            let selected = try #require(
+                pacific.date(from: DateComponents(year: entry.year, month: entry.month, day: entry.day, hour: 10, minute: 0))
+            )
+            let rule = CustomRecurrenceRule(frequency: .daily, interval: 1, end: .onDate(selected))
+            let ekRule = rule.makeEKRecurrenceRule(calendar: pacific)
+            let endDate = try #require(ekRule.recurrenceEnd?.endDate)
+            let components = pacific.dateComponents([.year, .month, .day, .hour, .minute, .second], from: endDate)
+
+            #expect(components.year == entry.year)
+            #expect(components.month == entry.month)
+            #expect(components.day == entry.day)
+            #expect(components.hour == 23)
+            #expect(components.minute == 59)
+            #expect(components.second == 59)
+        }
+    }
+
+    @Test func additionalUnsupportedRuleVariantsMapToUnsupportedExisting() {
+        let yearlyMonthRule = EKRecurrenceRule(
+            recurrenceWith: .yearly,
+            interval: 1,
+            daysOfTheWeek: nil,
+            daysOfTheMonth: nil,
+            monthsOfTheYear: [3],
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: nil,
+            end: nil
+        )
+        #expect(EventRecurrence.from(rules: [yearlyMonthRule]) == .unsupportedExisting)
+
+        let setPositionRule = EKRecurrenceRule(
+            recurrenceWith: .monthly,
+            interval: 1,
+            daysOfTheWeek: nil,
+            daysOfTheMonth: nil,
+            monthsOfTheYear: nil,
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: [-1],
+            end: nil
+        )
+        #expect(EventRecurrence.from(rules: [setPositionRule]) == .unsupportedExisting)
+
+        let dailyWithWeekdaysRule = EKRecurrenceRule(
+            recurrenceWith: .daily,
+            interval: 1,
+            daysOfTheWeek: [EKRecurrenceDayOfWeek(.monday)],
+            daysOfTheMonth: nil,
+            monthsOfTheYear: nil,
+            weeksOfTheYear: nil,
+            daysOfTheYear: nil,
+            setPositions: nil,
+            end: nil
+        )
+        #expect(EventRecurrence.from(rules: [dailyWithWeekdaysRule]) == .unsupportedExisting)
+    }
+
+    @Test func customRuleClampsNonPositiveIntervalAndCountAndIgnoresWeekdaysWhenNotWeekly() throws {
+        let calendar = Self.utcCalendar()
+        let rule = CustomRecurrenceRule(
+            frequency: .monthly,
+            interval: 0,
+            weekdays: [.monday, .friday],
+            end: .afterCount(0)
+        )
+
+        #expect(rule.interval == 1)
+        #expect(rule.summary(calendar: calendar) == "Every month, 1 time")
+
+        let ekRule = rule.makeEKRecurrenceRule(calendar: calendar)
+        #expect(ekRule.interval == 1)
+        #expect(ekRule.daysOfTheWeek == nil)
+        #expect(ekRule.recurrenceEnd?.occurrenceCount == 1)
+    }
+
+    @Test func weekdayOrderingClampsOutOfRangeFirstWeekday() {
+        #expect(RecurrenceWeekday.orderedWeekdays(startingWith: 0).first == .sunday)
+        #expect(RecurrenceWeekday.orderedWeekdays(startingWith: 8).first == .sunday)
+        #expect(RecurrenceWeekday.orderedWeekdays(startingWith: 2).first == .monday)
+        #expect(RecurrenceWeekday.orderedWeekdays(startingWith: 2).last == .sunday)
+    }
+
+    @Test func mockServicePreservesExistingRecurrenceWhenUpdatingWithUnsupportedExisting() throws {
+        let calendar = Self.utcCalendar()
+        let start = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9, minute: 0))
+        )
+        let end = try #require(calendar.date(byAdding: .hour, value: 1, to: start))
+
+        let originalRecurrence = EventRecurrence.custom(
+            CustomRecurrenceRule(frequency: .weekly, interval: 2, weekdays: [.monday])
+        )
+        let existingEvent = CalendarEvent(
+            id: "existing-1",
+            eventIdentifier: "existing-series",
+            title: "Board Sync",
+            startDate: start,
+            endDate: end,
+            calendarIdentifier: SampleCalendarData.workCalendar.id,
+            calendarTitle: SampleCalendarData.workCalendar.title,
+            calendarColor: SampleCalendarData.workCalendar.color,
+            reminder: .custom(value: 25, unit: .minutes),
+            recurrence: originalRecurrence
+        )
+
+        let mock = MockCalendarService(events: [existingEvent], referenceDate: start, calendar: calendar)
+
+        // Passing .unsupportedExisting leaves the original recurrence untouched.
+        try mock.updateEvent(
+            originalEvent: existingEvent,
+            title: "Board Sync (Renamed)",
+            startDate: start,
+            endDate: end,
+            isAllDay: false,
+            location: "HQ",
+            notes: nil,
+            calendarIdentifier: SampleCalendarData.workCalendar.id,
+            reminder: .custom(value: 25, unit: .minutes),
+            recurrence: .unsupportedExisting,
+            span: .thisEvent,
+            calendar: calendar
+        )
+
+        let rangeStart = try #require(calendar.date(byAdding: .day, value: -1, to: start))
+        let rangeEnd = try #require(calendar.date(byAdding: .day, value: 1, to: start))
+        let preserved = try #require(mock.fetchEvents(from: rangeStart, to: rangeEnd).first)
+        #expect(preserved.title == "Board Sync (Renamed)")
+        #expect(preserved.recurrence == originalRecurrence)
+        #expect(preserved.reminder == .custom(value: 25, unit: .minutes))
+
+        // Explicitly choosing a new recurrence replaces it.
+        try mock.updateEvent(
+            originalEvent: preserved,
+            title: "Board Sync (Monthly)",
+            startDate: start,
+            endDate: end,
+            isAllDay: false,
+            location: "HQ",
+            notes: nil,
+            calendarIdentifier: SampleCalendarData.workCalendar.id,
+            reminder: .oneHourBefore,
+            recurrence: .monthly,
+            span: .futureEvents,
+            calendar: calendar
+        )
+
+        let replaced = try #require(mock.fetchEvents(from: rangeStart, to: rangeEnd).first)
+        #expect(replaced.recurrence == .monthly)
+        #expect(replaced.reminder == .oneHourBefore)
+    }
 }
