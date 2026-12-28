@@ -10,15 +10,9 @@ import Testing
 
 @MainActor
 struct EventRecurrenceTests {
-    private static func utcCalendar(firstWeekday: Int = 1) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        calendar.firstWeekday = firstWeekday
-        return calendar
-    }
 
     @Test func presetsRoundTripThroughEKRecurrenceRule() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
 
         #expect(EventRecurrence.never.makeEKRecurrenceRule(calendar: calendar) == nil)
         #expect(EventRecurrence.never.isRecurring == false)
@@ -34,7 +28,7 @@ struct EventRecurrenceTests {
     }
 
     @Test func customWeeklyRuleWithWeekdaysAndCountRoundTrips() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let custom = CustomRecurrenceRule(
             frequency: .weekly,
             interval: 2,
@@ -54,7 +48,7 @@ struct EventRecurrenceTests {
     }
 
     @Test func customEndDateClampsToEndOfDay() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let selectedDate = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9, minute: 0))
         )
@@ -116,8 +110,8 @@ struct EventRecurrenceTests {
     }
 
     @Test func customSummaryRespectsCalendarFirstWeekday() {
-        let sundayFirst = Self.utcCalendar(firstWeekday: 1)
-        let mondayFirst = Self.utcCalendar(firstWeekday: 2)
+        let sundayFirst = TestFixtures.calendar(firstWeekday: 1)
+        let mondayFirst = TestFixtures.calendar(firstWeekday: 2)
 
         let rule = CustomRecurrenceRule(
             frequency: .weekly,
@@ -131,7 +125,7 @@ struct EventRecurrenceTests {
     }
 
     @Test func viewModelCreateAndUpdatePreserveCustomReminderAndRecurrence() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let referenceDate = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 5, day: 10, hour: 10, minute: 0))
         )
@@ -262,7 +256,7 @@ struct EventRecurrenceTests {
     }
 
     @Test func customRuleClampsNonPositiveIntervalAndCountAndIgnoresWeekdaysWhenNotWeekly() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let rule = CustomRecurrenceRule(
             frequency: .monthly,
             interval: 0,
@@ -287,7 +281,7 @@ struct EventRecurrenceTests {
     }
 
     @Test func mockServicePreservesExistingRecurrenceWhenUpdatingWithUnsupportedExisting() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let start = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9, minute: 0))
         )

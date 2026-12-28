@@ -11,9 +11,7 @@ import Testing
 @MainActor
 struct AppSettingsTests {
     private func makeIsolatedDefaults() throws -> (UserDefaults, String) {
-        let suiteName = "kalendar.tests.settings.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        return (defaults, suiteName)
+        try TestFixtures.makeIsolatedDefaults(prefix: "kalendar.tests.settings")
     }
 
     @Test func appearanceMapsToColorScheme() {

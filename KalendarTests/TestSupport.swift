@@ -6,10 +6,17 @@
 import EventKit
 import Foundation
 import SwiftUI
+import Testing
 @testable import Kalendar
 
 @MainActor
 enum TestFixtures {
+    static func makeIsolatedDefaults(prefix: String = "kalendar.tests") throws -> (UserDefaults, String) {
+        let suiteName = "\(prefix).\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        return (defaults, suiteName)
+    }
+
     static func calendar(
         timeZoneIdentifier: String = "UTC",
         firstWeekday: Int = 1

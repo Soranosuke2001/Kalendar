@@ -3,7 +3,6 @@
 //  Kalendar
 //
 
-import EventKit
 import SwiftUI
 
 struct CalendarView: View {
@@ -336,7 +335,7 @@ struct CalendarView: View {
         } description: {
             Text("Allow Kalendar to access your Apple Calendar events to view and manage your schedule.")
         } actions: {
-            if viewModel.authorizationStatus == .notDetermined {
+            if viewModel.canRequestCalendarAccess {
                 Button("Allow Access") {
                     Task {
                         await viewModel.requestAccessAndLoad()

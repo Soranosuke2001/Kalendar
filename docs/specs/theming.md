@@ -10,7 +10,7 @@ Living spec for Kalendar's visual customization features.
 
 ### Date Text, Holiday Date & Current-Day Highlight Colors
 - **Date Text Color (`AppSettings.dateTextColor`):** `nil` (`Auto` / system `.primary`) by default, or user-selected via `ThemeColor.dateTextPresets` or `ColorPicker`.
-  - Applied to Month grid day numbers (adjacent-month dates render at `40%` opacity), Week strip day numbers, and the `CalendarView` navigation header title.
+  - Applied to Month grid day numbers, Week strip day numbers, and the `CalendarView` navigation header pickers.
   - Selected non-today day circles use automatic luminance-based foreground contrast (`ThemeColor.contrastingForegroundColor`).
 - **Holiday Date Color (`AppSettings.holidayDateTextColor`):** `nil` (`Default` / system `.red`) by default, or user-selected via `ThemeColor.holidayDateTextPresets` or `ColorPicker`.
   - Holidays are auto-detected from read-only or subscribed EventKit holiday calendars (`CalendarItem.detectHolidayCalendar`, matching localized holiday calendar titles such as "Holidays", "US Holidays", "Japanese Holidays", and "日本の祝日", while excluding writable personal calendars) and exposed via `CalendarEvent.isHoliday` and `CalendarViewModel.isHoliday(_:)`.

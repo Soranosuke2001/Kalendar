@@ -11,30 +11,15 @@ import Testing
 @MainActor
 struct CalendarThemeTests {
     private func makeIsolatedDefaults() throws -> (UserDefaults, String) {
-        let suiteName = "kalendar.tests.theme.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        return (defaults, suiteName)
+        try TestFixtures.makeIsolatedDefaults(prefix: "kalendar.tests.theme")
     }
 
-    @Test func themeColorClampsComponentsAndParsesHex() throws {
+    @Test func themeColorClampsComponents() {
         let clamped = ThemeColor(red: -0.5, green: 1.8, blue: 0.5, alpha: 2.0)
         #expect(clamped.red == 0.0)
         #expect(clamped.green == 1.0)
         #expect(clamped.blue == 0.5)
         #expect(clamped.alpha == 1.0)
-
-        let sixDigit = try #require(ThemeColor(hex: "#336699"))
-        #expect(sixDigit.hexString == "#336699")
-        #expect(sixDigit.alpha == 1.0)
-
-        let eightDigit = try #require(ThemeColor(hex: "FF000080"))
-        #expect(eightDigit.red == 1.0)
-        #expect(eightDigit.green == 0.0)
-        #expect(eightDigit.blue == 0.0)
-        #expect(abs(eightDigit.alpha - (128.0 / 255.0)) < 0.01)
-
-        #expect(ThemeColor(hex: "not-a-color") == nil)
-        #expect(ThemeColor(hex: "#12345") == nil)
     }
 
     @Test func themeColorContrastingForegroundRespectsLuminance() {

@@ -60,40 +60,8 @@ struct ThemeColor: Equatable, Hashable, Sendable {
         }
     }
 
-    init?(hex: String) {
-        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "")
-        guard cleaned.count == 6 || cleaned.count == 8,
-              let value = UInt64(cleaned, radix: 16) else {
-            return nil
-        }
-
-        if cleaned.count == 6 {
-            self.init(
-                red: Double((value & 0xFF0000) >> 16) / 255.0,
-                green: Double((value & 0x00FF00) >> 8) / 255.0,
-                blue: Double(value & 0x0000FF) / 255.0,
-                alpha: 1.0
-            )
-        } else {
-            self.init(
-                red: Double((value & 0xFF000000) >> 24) / 255.0,
-                green: Double((value & 0x00FF0000) >> 16) / 255.0,
-                blue: Double((value & 0x0000FF00) >> 8) / 255.0,
-                alpha: Double(value & 0x000000FF) / 255.0
-            )
-        }
-    }
-
     var color: Color {
         Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
-    }
-
-    var hexString: String {
-        let r = Int((red * 255.0).rounded())
-        let g = Int((green * 255.0).rounded())
-        let b = Int((blue * 255.0).rounded())
-        return String(format: "#%02X%02X%02X", r, g, b)
     }
 
     /// Relative luminance approximation (Rec. 709) used to pick legible foreground text over this color.

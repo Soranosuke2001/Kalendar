@@ -22,7 +22,7 @@ struct CalendarViewModelTests {
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: baseCalendar, settings: settings)
 
         // June 2026 starts on Monday; Sunday-first grid begins May 31 and spans 5 weeks (35 days).
-        let sundayGrid = viewModel.daysInMonthGrid
+        let sundayGrid = viewModel.daysInMonthGrid(for: viewModel.displayedMonth)
         #expect(sundayGrid.count == 35)
         #expect(sundayGrid.first?.date == TestFixtures.date(2026, 5, 31, calendar: baseCalendar))
         #expect(sundayGrid.first?.isCurrentMonth == false)
@@ -31,7 +31,7 @@ struct CalendarViewModelTests {
 
         // Switching to Monday-first starts the grid on June 1 and rotates weekday symbols.
         settings.weekStart = .monday
-        let mondayGrid = viewModel.daysInMonthGrid
+        let mondayGrid = viewModel.daysInMonthGrid(for: viewModel.displayedMonth)
         #expect(mondayGrid.first?.date == TestFixtures.date(2026, 6, 1, calendar: baseCalendar))
         #expect(mondayGrid.first?.isCurrentMonth == true)
         #expect(viewModel.weekdaySymbols.first == "Mon")
@@ -40,7 +40,7 @@ struct CalendarViewModelTests {
         // Leap month (Feb 2028) includes Feb 29.
         let leapDay = TestFixtures.date(2028, 2, 29, calendar: baseCalendar)
         viewModel.selectDate(leapDay)
-        let febGrid = viewModel.daysInMonthGrid
+        let febGrid = viewModel.daysInMonthGrid(for: viewModel.displayedMonth)
         #expect(febGrid.filter(\.isCurrentMonth).count == 29)
         #expect(febGrid.contains { $0.date == leapDay && $0.isCurrentMonth })
     }
@@ -239,32 +239,6 @@ struct CalendarViewModelTests {
             #expect(range.start == TestFixtures.date(year, month, day, calendar: pacific))
             #expect(range.end.timeIntervalSince(range.start) == expectedSeconds)
         }
-    }
-
-    @Test func headerTitleCoversMonthDayAndAllWeekRangeVariants() {
-        let calendar = TestFixtures.calendar(firstWeekday: 1)
-        let viewModel = TestFixtures.viewModel(
-            referenceDate: TestFixtures.date(2026, 6, 15, calendar: calendar),
-            calendar: calendar
-        )
-
-        #expect(!viewModel.headerTitle.isEmpty)
-        #expect(!viewModel.selectedDateTitle.isEmpty)
-
-        // Same-month week (Jun 14 – Jun 20): no range dash.
-        viewModel.displayMode = .week
-        #expect(!viewModel.headerTitle.contains("–"))
-
-        // Cross-month same-year week (Jun 28 – Jul 4): includes range dash.
-        viewModel.selectDate(TestFixtures.date(2026, 7, 1, calendar: calendar))
-        #expect(viewModel.headerTitle.contains("–"))
-
-        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): includes range dash.
-        viewModel.selectDate(TestFixtures.date(2026, 12, 30, calendar: calendar))
-        #expect(viewModel.headerTitle.contains("–"))
-
-        viewModel.displayMode = .day
-        #expect(!viewModel.headerTitle.isEmpty)
     }
 
     // MARK: - Event Queries & Color Indicators
