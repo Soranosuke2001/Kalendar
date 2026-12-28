@@ -71,37 +71,25 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
     }
 
     func formatTime(_ date: Date, calendar: Calendar = .current) -> String {
-        switch self {
-        case .system:
+        if let overrideLocale {
             return date.formatted(
                 Date.FormatStyle(
                     date: .omitted,
                     time: .shortened,
-                    calendar: calendar,
-                    timeZone: calendar.timeZone
-                )
-            )
-        case .twelveHour:
-            return date.formatted(
-                Date.FormatStyle(
-                    date: .omitted,
-                    time: .shortened,
-                    locale: Locale(identifier: "en_US"),
-                    calendar: calendar,
-                    timeZone: calendar.timeZone
-                )
-            )
-        case .twentyFourHour:
-            return date.formatted(
-                Date.FormatStyle(
-                    date: .omitted,
-                    time: .shortened,
-                    locale: Locale(identifier: "en_GB"),
+                    locale: overrideLocale,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 )
             )
         }
+        return date.formatted(
+            Date.FormatStyle(
+                date: .omitted,
+                time: .shortened,
+                calendar: calendar,
+                timeZone: calendar.timeZone
+            )
+        )
     }
 
     func formatHourLabel(hour: Int, calendar: Calendar = .current) -> String {
@@ -112,7 +100,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
             return sampleDate.formatted(
                 Date.FormatStyle(
-                    locale: Locale(identifier: "en_US"),
+                    locale: overrideLocale ?? calendar.locale ?? .current,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 ).hour()

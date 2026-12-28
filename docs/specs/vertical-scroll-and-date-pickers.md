@@ -1,5 +1,7 @@
 # Vertical Month Scrolling & Header Date Pickers
 
+**Status:** Shipped (PR #9)
+
 ## Overview
 
 Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first navigation across all display modes:

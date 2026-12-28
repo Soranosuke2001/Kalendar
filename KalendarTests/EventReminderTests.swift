@@ -10,11 +10,6 @@ import Testing
 
 @MainActor
 struct EventReminderTests {
-    private static func utcCalendar() -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }
 
     @Test func presetRelativeOffsetsAndAlarms() {
         #expect(EventReminder.none.relativeOffset == nil)
@@ -78,7 +73,7 @@ struct EventReminderTests {
     }
 
     @Test func mapsAbsoluteDateAlarmUsingEventStartDate() throws {
-        let calendar = Self.utcCalendar()
+        let calendar = TestFixtures.calendar()
         let start = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 5, day: 10, hour: 14, minute: 0))
         )

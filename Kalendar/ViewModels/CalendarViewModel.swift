@@ -132,6 +132,10 @@ final class CalendarViewModel {
         calendarService.hasReadAccess
     }
 
+    var canRequestCalendarAccess: Bool {
+        authorizationStatus == .notDetermined
+    }
+
     func requestAccessAndLoad() async {
         let granted = await calendarService.requestAccess()
         if granted {
@@ -188,17 +192,6 @@ final class CalendarViewModel {
     }
 
     // MARK: - Formatting
-
-    var headerTitle: String {
-        switch displayMode {
-        case .month:
-            return displayedMonth.formatted(.dateTime.month(.wide).year())
-        case .week:
-            return weekRangeTitle
-        case .day:
-            return selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year())
-        }
-    }
 
     var activeHeaderDate: Date {
         switch displayMode {
@@ -284,30 +277,7 @@ final class CalendarViewModel {
         return Array(symbols[firstWeekdayIndex...]) + Array(symbols[..<firstWeekdayIndex])
     }
 
-    private var weekRangeTitle: String {
-        let weekDays = daysInSelectedWeek
-        guard let first = weekDays.first, let last = weekDays.last else {
-            return selectedDate.formatted(.dateTime.month(.wide).year())
-        }
-
-        if calendar.isDate(first, equalTo: last, toGranularity: .month) {
-            return first.formatted(.dateTime.month(.wide).year())
-        } else if calendar.isDate(first, equalTo: last, toGranularity: .year) {
-            let startMonth = first.formatted(.dateTime.month(.abbreviated))
-            let endMonthYear = last.formatted(.dateTime.month(.abbreviated).year())
-            return "\(startMonth) – \(endMonthYear)"
-        } else {
-            let startText = first.formatted(.dateTime.month(.abbreviated).year())
-            let endText = last.formatted(.dateTime.month(.abbreviated).year())
-            return "\(startText) – \(endText)"
-        }
-    }
-
     // MARK: - Date Collections
-
-    var daysInMonthGrid: [CalendarDay] {
-        daysInMonthGrid(for: displayedMonth)
-    }
 
     func daysInMonthGrid(for month: Date) -> [CalendarDay] {
         guard
