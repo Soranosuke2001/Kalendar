@@ -20,6 +20,7 @@ struct EventSearchView: View {
     @State private var query = ""
     @State private var searchWindow: EventSearchWindow = .oneYear
     @State private var sections: [SearchResultSection] = []
+    @State private var isSearching = false
 
     private var searchTaskID: SearchTaskID {
         SearchTaskID(
@@ -39,6 +40,9 @@ struct EventSearchView: View {
                         systemImage: "magnifyingglass",
                         description: Text("Search by title, location, or notes across \(searchWindow.rawValue).")
                     )
+                } else if isSearching && sections.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if sections.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
@@ -76,11 +80,14 @@ struct EventSearchView: View {
                 let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else {
                     sections = []
+                    isSearching = false
                     return
                 }
+                isSearching = true
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
                 sections = viewModel.groupedSearchResults(query: trimmed, window: searchWindow)
+                isSearching = false
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

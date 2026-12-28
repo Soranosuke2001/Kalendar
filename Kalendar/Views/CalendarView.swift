@@ -9,8 +9,9 @@ struct CalendarView: View {
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
 
-    init(viewModel: CalendarViewModel = CalendarViewModel()) {
-        _viewModel = State(initialValue: viewModel)
+    @MainActor
+    init(viewModel: CalendarViewModel? = nil) {
+        _viewModel = State(initialValue: viewModel ?? CalendarViewModel())
     }
 
     var body: some View {

@@ -200,8 +200,12 @@ final class MockCalendarService: CalendarServicing {
         span: EKSpan,
         calendar: Calendar = .current
     ) throws {
-        guard storedEvents.contains(where: { $0.id == originalEvent.id }) else {
+        guard let existingEvent = storedEvents.first(where: { $0.id == originalEvent.id }) else {
             throw CalendarServiceError.eventNotFound
+        }
+
+        guard !isReadOnlyCalendar(identifier: existingEvent.calendarIdentifier) else {
+            throw CalendarServiceError.readOnlyCalendar
         }
 
         let targetCalendar = resolveWritableCalendar(identifier: calendarIdentifier)
@@ -262,6 +266,14 @@ final class MockCalendarService: CalendarServicing {
     }
 
     func deleteEvent(_ event: CalendarEvent, span: EKSpan = .thisEvent) throws {
+        guard let existingEvent = storedEvents.first(where: { $0.id == event.id }) else {
+            throw CalendarServiceError.eventNotFound
+        }
+
+        guard !isReadOnlyCalendar(identifier: existingEvent.calendarIdentifier) else {
+            throw CalendarServiceError.readOnlyCalendar
+        }
+
         if span == .futureEvents, let sharedIdentifier = event.eventIdentifier {
             storedEvents.removeAll {
                 $0.eventIdentifier == sharedIdentifier && $0.startDate >= event.startDate
@@ -280,6 +292,14 @@ final class MockCalendarService: CalendarServicing {
     }
 
     // MARK: - Private Helpers
+
+    private func isReadOnlyCalendar(identifier: String?) -> Bool {
+        guard let identifier,
+              let matched = calendars.first(where: { $0.id == identifier }) else {
+            return false
+        }
+        return !matched.allowsContentModifications
+    }
 
     private func resolveWritableCalendar(identifier: String?) -> CalendarItem? {
         if let identifier,
