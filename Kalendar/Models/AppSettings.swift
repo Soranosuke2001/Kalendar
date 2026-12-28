@@ -138,6 +138,7 @@ enum DefaultEventDuration: Int, CaseIterable, Identifiable, Hashable {
     }
 }
 
+@MainActor
 @Observable
 final class AppSettings {
     private enum Keys {

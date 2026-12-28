@@ -41,6 +41,7 @@ struct CalendarServiceAndModelTests {
     @Test func calendarServiceErrorProvidesUserFacingDescriptions() {
         #expect(CalendarServiceError.accessDenied.errorDescription?.isEmpty == false)
         #expect(CalendarServiceError.eventNotFound.errorDescription?.isEmpty == false)
+        #expect(CalendarServiceError.readOnlyCalendar.errorDescription?.isEmpty == false)
     }
 
     @Test func calendarEventDefaultsAndMockEventsAreConsistent() {
@@ -195,6 +196,46 @@ struct CalendarServiceAndModelTests {
 
         try seriesMock.deleteEvent(seriesEvents[2], span: .futureEvents)
         #expect(seriesMock.fetchEvents(from: rangeStart, to: rangeEnd).map(\.id) == ["series-1"])
+
+        // Deleting a non-existent event throws eventNotFound.
+        #expect(throws: CalendarServiceError.eventNotFound) {
+            try seriesMock.deleteEvent(ghost, span: .thisEvent)
+        }
+    }
+
+    @Test func mockCalendarServiceRejectsReadOnlyCalendarMutations() {
+        let calendar = TestFixtures.calendar()
+        let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let holiday = TestFixtures.event(
+            id: "holiday-ro",
+            eventIdentifier: "holiday-ro",
+            title: "Holiday",
+            start: day,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true,
+            calendarIdentifier: SampleCalendarData.holidaysCalendar.id,
+            calendarTitle: SampleCalendarData.holidaysCalendar.title
+        )
+        let mock = MockCalendarService(events: [holiday], referenceDate: day, calendar: calendar)
+
+        #expect(throws: CalendarServiceError.readOnlyCalendar) {
+            try mock.updateEvent(
+                originalEvent: holiday,
+                title: "Edited",
+                startDate: holiday.startDate,
+                endDate: holiday.endDate,
+                isAllDay: true,
+                location: nil,
+                notes: nil,
+                calendarIdentifier: holiday.calendarIdentifier,
+                reminder: .none,
+                span: .thisEvent
+            )
+        }
+
+        #expect(throws: CalendarServiceError.readOnlyCalendar) {
+            try mock.deleteEvent(holiday, span: .thisEvent)
+        }
     }
 
     @Test func holidayCalendarDetectionMatchesReadOnlyAndSubscribedHolidayCalendars() {

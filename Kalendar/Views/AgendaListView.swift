@@ -3,10 +3,13 @@
 //  Kalendar
 //
 
+import EventKit
 import SwiftUI
 
 struct AgendaListView: View {
     let viewModel: CalendarViewModel
+
+    @State private var recurringEventPendingDelete: CalendarEvent?
 
     private var theme: CalendarTheme {
         viewModel.settings.theme
@@ -38,16 +41,66 @@ struct AgendaListView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .deleteDisabled(!viewModel.canModifyEvent(event))
                         .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                         .listRowSeparatorTint(Color(.separator).opacity(0.5))
                     }
                     .onDelete { offsets in
-                        withAnimation {
-                            viewModel.deleteSelectedDayEvents(at: offsets)
-                        }
+                        handleDelete(at: offsets)
                     }
                 }
                 .listStyle(.plain)
+            }
+        }
+        .confirmationDialog(
+            "Delete Recurring Event",
+            isPresented: Binding(
+                get: { recurringEventPendingDelete != nil },
+                set: { if !$0 { recurringEventPendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let event = recurringEventPendingDelete {
+                Button("Delete This Event Only", role: .destructive) {
+                    withAnimation {
+                        viewModel.deleteEvent(event, span: .thisEvent)
+                    }
+                    recurringEventPendingDelete = nil
+                }
+
+                Button("Delete Future Events", role: .destructive) {
+                    withAnimation {
+                        viewModel.deleteEvent(event, span: .futureEvents)
+                    }
+                    recurringEventPendingDelete = nil
+                }
+            }
+
+            Button("Cancel", role: .cancel) {
+                recurringEventPendingDelete = nil
+            }
+        } message: {
+            Text("Do you want to delete only this occurrence, or this and all future occurrences?")
+        }
+    }
+
+    private func handleDelete(at offsets: IndexSet) {
+        let dayEvents = viewModel.selectedDayEvents
+        var nonRecurringOffsets = IndexSet()
+
+        for index in offsets {
+            guard dayEvents.indices.contains(index) else { continue }
+            let event = dayEvents[index]
+            if event.isRecurring {
+                recurringEventPendingDelete = event
+            } else {
+                nonRecurringOffsets.insert(index)
+            }
+        }
+
+        if !nonRecurringOffsets.isEmpty {
+            withAnimation {
+                viewModel.deleteSelectedDayEvents(at: nonRecurringOffsets)
             }
         }
     }

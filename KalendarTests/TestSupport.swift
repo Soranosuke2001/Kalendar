@@ -107,7 +107,7 @@ final class StubCalendarService: CalendarServicing {
     var authorizationStatus: EKAuthorizationStatus
     var storeChangeToken = UUID()
     var disabledCalendarIdentifiers: Set<String> = []
-    var onStoreChanged: (() -> Void)?
+    var onStoreChanged: (@MainActor () -> Void)?
 
     var allCalendars: [CalendarItem] = []
     var calendarGroups: [CalendarSourceGroup] = []

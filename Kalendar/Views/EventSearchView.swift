@@ -6,17 +6,29 @@
 import SwiftUI
 
 struct EventSearchView: View {
+    private struct SearchTaskID: Equatable {
+        let query: String
+        let window: EventSearchWindow
+        let storeChangeToken: UUID
+        let disabledCalendars: Set<String>
+    }
+
     @Environment(\.dismiss) private var dismiss
 
     let viewModel: CalendarViewModel
 
     @State private var query = ""
     @State private var searchWindow: EventSearchWindow = .oneYear
+    @State private var sections: [SearchResultSection] = []
+    @State private var isSearching = false
 
-    private var sections: [SearchResultSection] {
-        _ = viewModel.calendarService.storeChangeToken
-        _ = viewModel.calendarService.disabledCalendarIdentifiers
-        return viewModel.groupedSearchResults(query: query, window: searchWindow)
+    private var searchTaskID: SearchTaskID {
+        SearchTaskID(
+            query: query,
+            window: searchWindow,
+            storeChangeToken: viewModel.calendarService.storeChangeToken,
+            disabledCalendars: viewModel.calendarService.disabledCalendarIdentifiers
+        )
     }
 
     var body: some View {
@@ -28,6 +40,9 @@ struct EventSearchView: View {
                         systemImage: "magnifyingglass",
                         description: Text("Search by title, location, or notes across \(searchWindow.rawValue).")
                     )
+                } else if isSearching && sections.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if sections.isEmpty {
                     ContentUnavailableView.search(text: query)
                 } else {
@@ -61,6 +76,19 @@ struct EventSearchView: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Title, location, or notes"
             )
+            .task(id: searchTaskID) {
+                let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else {
+                    sections = []
+                    isSearching = false
+                    return
+                }
+                isSearching = true
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+                sections = viewModel.groupedSearchResults(query: trimmed, window: searchWindow)
+                isSearching = false
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -85,7 +113,15 @@ struct EventSearchView: View {
     }
 
     private func sectionHeader(for date: Date) -> String {
-        let formatted = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year())
+        let style = Date.FormatStyle(
+            calendar: viewModel.calendar,
+            timeZone: viewModel.calendar.timeZone
+        )
+            .weekday(.abbreviated)
+            .month(.abbreviated)
+            .day()
+            .year()
+        let formatted = date.formatted(style)
         if viewModel.isToday(date) {
             return "Today · \(formatted)"
         }
