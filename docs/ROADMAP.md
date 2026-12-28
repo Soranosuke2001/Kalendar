@@ -12,9 +12,11 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Sample Dummy Data Mode & `CalendarServicing` seam** (PR #3): `DEBUG` toggle + Reset Sample Data in Settings, rich multi-month sandbox fixtures, subtle "Sample Data" banner, and initial `KalendarTests` unit tests
 - [x] **Custom Reminder Time & Custom Event Recurrence** (PR #4, spec: [docs/specs/custom-reminder-and-recurrence.md](./specs/custom-reminder-and-recurrence.md)): Custom relative `EKAlarm` offsets (`minutes`/`hours`/`days`/`weeks`), recurrence presets + custom `EKRecurrenceRule` (interval, weekly weekdays, end Never/On Date/After N times), and preservation of unsupported Apple Calendar rules
 - [x] **Expanded Unit Test Suite** (PR #5): Deterministic `@MainActor` Swift Testing coverage across `AppSettings`, `CalendarViewModel`, `CalendarService`/`MockCalendarService`, `EventReminder`, and `EventRecurrence`
+- [x] **Calendar Theming & Custom Backgrounds** (PR #6, spec: [docs/specs/theming.md](./specs/theming.md)): Custom background color and photo (`PhotosPicker`), dim and blur readability controls, translucent surfaces across Month, Week, and Day views, and custom date text and current-day highlight colors
+- [x] **Shared Xcode Scheme & Test Plan** (PR #7): Shared `Kalendar.xcscheme` and `Kalendar.xctestplan` running `KalendarTests` on a single simulator without parallel simulator cloning
 
 ## In Progress
-- [ ] **Calendar Theming & Custom Backgrounds** (spec: [docs/specs/theming.md](./specs/theming.md)): Custom background color & photo (`PhotosPicker`), dim/blur readability controls, translucent surfaces across Month/Week/Day views, and custom date text & current-day highlight colors
+*(None currently)*
 
 ## Future Backlog (Unordered)
 
