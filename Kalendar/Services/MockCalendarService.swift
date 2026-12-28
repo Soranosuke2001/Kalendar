@@ -156,7 +156,9 @@ final class MockCalendarService: CalendarServicing {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        calendar: Calendar = .current
     ) throws {
         let targetCalendar = resolveWritableCalendar(identifier: calendarIdentifier)
         let eventID = "sample-\(UUID().uuidString)"
@@ -175,7 +177,7 @@ final class MockCalendarService: CalendarServicing {
             calendarTitle: targetCalendar?.title ?? "Calendar",
             calendarColor: targetCalendar?.color ?? .blue,
             reminder: reminder,
-            isRecurring: false
+            recurrence: recurrence
         )
 
         storedEvents.append(created)
@@ -191,8 +193,10 @@ final class MockCalendarService: CalendarServicing {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
-        span: EKSpan
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        span: EKSpan,
+        calendar: Calendar = .current
     ) throws {
         guard storedEvents.contains(where: { $0.id == originalEvent.id }) else {
             throw CalendarServiceError.eventNotFound
@@ -213,6 +217,7 @@ final class MockCalendarService: CalendarServicing {
                 }
                 let updatedStart = candidate.startDate.addingTimeInterval(startShift)
                 let updatedEnd = updatedStart.addingTimeInterval(newDuration)
+                let resolvedRecurrence = recurrence.isUnsupportedExisting ? candidate.recurrence : recurrence
                 storedEvents[index] = CalendarEvent(
                     id: "\(sharedIdentifier)_\(updatedStart.timeIntervalSince1970)",
                     eventIdentifier: sharedIdentifier,
@@ -226,11 +231,12 @@ final class MockCalendarService: CalendarServicing {
                     calendarTitle: targetCalendar?.title ?? candidate.calendarTitle,
                     calendarColor: targetCalendar?.color ?? candidate.calendarColor,
                     reminder: reminder,
-                    isRecurring: candidate.isRecurring
+                    recurrence: resolvedRecurrence
                 )
             }
         } else if let index = storedEvents.firstIndex(where: { $0.id == originalEvent.id }) {
             let existing = storedEvents[index]
+            let resolvedRecurrence = recurrence.isUnsupportedExisting ? existing.recurrence : recurrence
             storedEvents[index] = CalendarEvent(
                 id: existing.id,
                 eventIdentifier: existing.eventIdentifier,
@@ -244,7 +250,7 @@ final class MockCalendarService: CalendarServicing {
                 calendarTitle: targetCalendar?.title ?? existing.calendarTitle,
                 calendarColor: targetCalendar?.color ?? existing.calendarColor,
                 reminder: reminder,
-                isRecurring: existing.isRecurring
+                recurrence: resolvedRecurrence
             )
         }
 

@@ -85,8 +85,8 @@ enum SampleCalendarData {
             location: String? = nil,
             notes: String? = nil,
             calendarItem: CalendarItem,
-            reminder: EventReminderOption = .none,
-            isRecurring: Bool = false
+            reminder: EventReminder = .none,
+            recurrence: EventRecurrence = .never
         ) -> CalendarEvent {
             CalendarEvent(
                 id: id ?? "\(eventIdentifier)_\(startDate.timeIntervalSince1970)",
@@ -101,7 +101,7 @@ enum SampleCalendarData {
                 calendarTitle: calendarItem.title,
                 calendarColor: calendarItem.color,
                 reminder: reminder,
-                isRecurring: isRecurring
+                recurrence: recurrence
             )
         }
 
@@ -264,7 +264,7 @@ enum SampleCalendarData {
                     notes: "Weekly progress sync and blockers.",
                     calendarItem: workCalendar,
                     reminder: .tenMinutesBefore,
-                    isRecurring: true
+                    recurrence: .weekly
                 )
             )
         }
@@ -281,7 +281,7 @@ enum SampleCalendarData {
                     location: "Room 2C",
                     calendarItem: workCalendar,
                     reminder: .tenMinutesBefore,
-                    isRecurring: true
+                    recurrence: .custom(CustomRecurrenceRule(frequency: .weekly, interval: 2))
                 )
             )
         }
@@ -298,7 +298,7 @@ enum SampleCalendarData {
                     location: "Anytime Fitness",
                     calendarItem: healthCalendar,
                     reminder: .thirtyMinutesBefore,
-                    isRecurring: true
+                    recurrence: .weekly
                 )
             )
         }

@@ -9,9 +9,13 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] Calendar source filtering persisted in `UserDefaults` (`CalendarFilterView`)
 - [x] Repo-specific agent skills under `.agents/skills/`
 - [x] **Settings v1** (PR #1, spec: [docs/specs/settings.md](./specs/settings.md)): Appearance (System / Light / Dark), default launch view, start of week, 12h/24h time format, default reminder & duration, and updated toolbar layout
+- [x] **Sample Dummy Data Mode & `CalendarServicing` seam** (PR #3): `DEBUG` toggle + Reset Sample Data in Settings, rich multi-month sandbox fixtures, subtle "Sample Data" banner, and initial `KalendarTests` unit tests
 
 ## In Progress
-- [ ] **Sample Dummy Data Mode & `CalendarServicing` seam** (`DEBUG` toggle + Reset Sample Data in Settings, rich multi-month sandbox fixtures, subtle "Sample Data" banner, and initial `KalendarTests` unit tests)
+- [ ] **Custom Reminder Time & Custom Event Recurrence** (PR #4, spec: [docs/specs/custom-reminder-and-recurrence.md](./specs/custom-reminder-and-recurrence.md))
+  - Custom relative reminder offset (`EKAlarm`: minutes / hours / days / weeks before event)
+  - Event recurrence presets (Never / Daily / Weekly / Monthly / Yearly) + Custom (`EKRecurrenceRule`: interval, weekly weekdays, end Never / On Date / After N times)
+  - Safe preservation of unsupported Apple Calendar recurrence rules
 
 ## Future Backlog (Unordered)
 
@@ -33,9 +37,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
 
 ### Events, Search & Voice
-- [ ] Custom reminder time (beyond fixed presets)
 - [ ] Custom date range picker in event search
-- [ ] Creating and editing recurrence rules (`EKRecurrenceRule`: Daily, Weekly, Monthly, Yearly)
 - [ ] Location search and autocomplete via Apple Maps, Google Maps, or another location service
 - [ ] Quick-add events using speech-to-text (and natural-language parsing)
 - [ ] Siri integration (App Intents / Shortcuts)

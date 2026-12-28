@@ -77,7 +77,9 @@ protocol CalendarServicing: AnyObject {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption
+        reminder: EventReminder,
+        recurrence: EventRecurrence,
+        calendar: Calendar
     ) throws
 
     func updateEvent(
@@ -89,14 +91,68 @@ protocol CalendarServicing: AnyObject {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
-        span: EKSpan
+        reminder: EventReminder,
+        recurrence: EventRecurrence,
+        span: EKSpan,
+        calendar: Calendar
     ) throws
 
     func deleteEvent(_ event: CalendarEvent, span: EKSpan) throws
 }
 
 extension CalendarServicing {
+    func saveEvent(
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        location: String?,
+        notes: String?,
+        calendarIdentifier: String?,
+        reminder: EventReminder
+    ) throws {
+        try saveEvent(
+            title: title,
+            startDate: startDate,
+            endDate: endDate,
+            isAllDay: isAllDay,
+            location: location,
+            notes: notes,
+            calendarIdentifier: calendarIdentifier,
+            reminder: reminder,
+            recurrence: .never,
+            calendar: .current
+        )
+    }
+
+    func updateEvent(
+        originalEvent: CalendarEvent,
+        title: String,
+        startDate: Date,
+        endDate: Date,
+        isAllDay: Bool,
+        location: String?,
+        notes: String?,
+        calendarIdentifier: String?,
+        reminder: EventReminder,
+        span: EKSpan
+    ) throws {
+        try updateEvent(
+            originalEvent: originalEvent,
+            title: title,
+            startDate: startDate,
+            endDate: endDate,
+            isAllDay: isAllDay,
+            location: location,
+            notes: notes,
+            calendarIdentifier: calendarIdentifier,
+            reminder: reminder,
+            recurrence: .never,
+            span: span,
+            calendar: .current
+        )
+    }
+
     func deleteEvent(_ event: CalendarEvent) throws {
         try deleteEvent(event, span: .thisEvent)
     }

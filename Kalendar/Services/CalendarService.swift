@@ -97,7 +97,7 @@ final class CalendarService: CalendarServicing {
     }
 
     var allCalendars: [CalendarItem] {
-        allEKCalendars.map(CalendarItem.init(ekCalendar:))
+        allEKCalendars.map { CalendarItem(ekCalendar: $0) }
     }
 
     var calendarGroups: [CalendarSourceGroup] {
@@ -183,7 +183,7 @@ final class CalendarService: CalendarServicing {
 
         return eventStore
             .events(matching: predicate)
-            .map(CalendarEvent.init(ekEvent:))
+            .map { CalendarEvent(ekEvent: $0) }
     }
 
     func searchEvents(
@@ -227,7 +227,9 @@ final class CalendarService: CalendarServicing {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        calendar: Calendar = .current
     ) throws {
         guard hasReadAccess else {
             throw CalendarServiceError.accessDenied
@@ -243,6 +245,8 @@ final class CalendarService: CalendarServicing {
             notes: notes,
             calendarIdentifier: calendarIdentifier,
             reminder: reminder,
+            recurrence: recurrence,
+            calendar: calendar,
             to: ekEvent
         )
 
@@ -258,8 +262,10 @@ final class CalendarService: CalendarServicing {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
-        span: EKSpan
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        span: EKSpan,
+        calendar: Calendar = .current
     ) throws {
         guard hasReadAccess else {
             throw CalendarServiceError.accessDenied
@@ -278,6 +284,8 @@ final class CalendarService: CalendarServicing {
             notes: notes,
             calendarIdentifier: calendarIdentifier,
             reminder: reminder,
+            recurrence: recurrence,
+            calendar: calendar,
             to: ekEvent
         )
 
@@ -306,7 +314,9 @@ final class CalendarService: CalendarServicing {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
+        reminder: EventReminder,
+        recurrence: EventRecurrence,
+        calendar: Calendar,
         to ekEvent: EKEvent
     ) {
         ekEvent.title = title
@@ -327,6 +337,17 @@ final class CalendarService: CalendarServicing {
             ekEvent.alarms = [alarm]
         } else {
             ekEvent.alarms = nil
+        }
+
+        switch recurrence {
+        case .unsupportedExisting:
+            break
+        case .never:
+            ekEvent.recurrenceRules = nil
+        default:
+            if let rule = recurrence.makeEKRecurrenceRule(calendar: calendar) {
+                ekEvent.recurrenceRules = [rule]
+            }
         }
     }
 
