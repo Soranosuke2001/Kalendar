@@ -42,7 +42,10 @@ struct CalendarView: View {
                     calendarAccessUnavailableView
                 }
             }
-            .background(Color(.systemBackground))
+            .background {
+                CalendarBackgroundView(theme: viewModel.settings.theme)
+                    .ignoresSafeArea()
+            }
             .navigationTitle("Kalendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -216,7 +219,16 @@ struct CalendarView: View {
             .foregroundStyle(Color.orange)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .background(
+                viewModel.settings.theme.hasCustomBackground
+                    ? AnyShapeStyle(.ultraThinMaterial)
+                    : AnyShapeStyle(Color.orange.opacity(0.12)),
+                in: RoundedRectangle(cornerRadius: 8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.orange.opacity(viewModel.settings.theme.hasCustomBackground ? 0.35 : 0), lineWidth: 0.75)
+            )
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
@@ -244,9 +256,15 @@ struct CalendarView: View {
     }
 
     private var navigationHeader: some View {
-        HStack {
+        let theme = viewModel.settings.theme
+        let buttonBackground: AnyShapeStyle = theme.hasCustomBackground
+            ? AnyShapeStyle(.ultraThinMaterial)
+            : AnyShapeStyle(Color(.secondarySystemBackground))
+
+        return HStack {
             Text(viewModel.headerTitle)
                 .font(.title3.weight(.bold))
+                .foregroundStyle(theme.resolvedDateTextColor(isCurrentMonth: true))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .contentTransition(.numericText())
@@ -262,7 +280,7 @@ struct CalendarView: View {
                     Image(systemName: "chevron.left")
                         .font(.body.weight(.semibold))
                         .frame(width: 34, height: 34)
-                        .background(Color(.secondarySystemBackground), in: Circle())
+                        .background(buttonBackground, in: Circle())
                 }
                 .accessibilityLabel("Previous \(viewModel.displayMode.rawValue)")
 
@@ -274,7 +292,7 @@ struct CalendarView: View {
                     Image(systemName: "chevron.right")
                         .font(.body.weight(.semibold))
                         .frame(width: 34, height: 34)
-                        .background(Color(.secondarySystemBackground), in: Circle())
+                        .background(buttonBackground, in: Circle())
                 }
                 .accessibilityLabel("Next \(viewModel.displayMode.rawValue)")
             }
