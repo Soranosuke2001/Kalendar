@@ -1,20 +1,12 @@
 # Calendar Theming Specification
 
-Living spec for Kalendar's visual customization and background theming features.
+Living spec for Kalendar's visual customization features.
 
-## v1 (Shipped, PR #6)
+## Current Behavior
 
 ### Entry Point (`SettingsView` -> `ThemeSettingsView`)
-- Accessible from **Settings -> Appearance -> Calendar Theme** via a `NavigationLink` showing a compact summary of the active background style (and color swatch or photo icon when customized).
-- Includes a live **Preview** card at the top of `ThemeSettingsView` reflecting background, dim and blur, date text color, today highlight color, and translucent event surfaces in real time.
-
-### Background Modes (`CalendarBackgroundStyle`)
-1. **System (Default):** Uses `Color(.systemBackground)` and adapts automatically to System, Light, or Dark appearance.
-2. **Color:** Solid custom background color selectable via curated preset swatches (`ThemeColor.backgroundPresets`) or native SwiftUI `ColorPicker`. Persisted in `UserDefaults` as RGBA `[Double]` components.
-3. **Image:** Custom photo picked via native `PhotosUI` `PhotosPicker` (no `Info.plist` photo library permission changes required).
-   - Downscaled to at most `2048px` on the longest edge and compressed as JPEG (`0.82` quality) off `MainActor` via `DiskThemeImageStorage.saveBackgroundImageDataAsync(_:)` under `Application Support/Kalendar/Theme/calendar-background.jpg`.
-   - Includes **Dim Overlay** (`0%` to `70%`, default `25%`) and **Blur** (`0 pt` to `20 pt`, default `0 pt`) readability controls, plus a **Remove Photo** action.
-   - `CalendarBackgroundView` caches the decoded `UIImage` in `@State` and re-decodes only when `theme.backgroundImageData` changes. If the stored image is missing or unreadable, it falls back to `Color(.systemBackground)`.
+- Accessible from **Settings -> Appearance -> Calendar Theme** via a `NavigationLink` showing a compact summary of active custom colors (or `Default` when using automatic colors).
+- Includes a live **Preview** card at the top of `ThemeSettingsView` reflecting date text color and today highlight color in real time.
 
 ### Date Text & Current-Day Highlight Colors
 - **Date Text Color (`AppSettings.dateTextColor`):** `nil` (`Auto` / system `.primary`) by default, or user-selected via `ThemeColor.dateTextPresets` or `ColorPicker`.
@@ -23,13 +15,7 @@ Living spec for Kalendar's visual customization and background theming features.
 - **Current Day Highlight (`AppSettings.todayHighlightColor`):** `nil` (`Auto` / system `.accentColor`) by default, or user-selected via `ThemeColor.todayHighlightPresets` or `ColorPicker`.
   - Applied to Today's cell or circle in `CalendarGridView` and `WeekTimelineView` (including Today's weekday label in `WeekTimelineView`, with `ThemeColor.contrastingForegroundColor` on selected Today circles), the "Today" pill in `AgendaListView`, and the current-time indicator in `HourlyTimelineView` (defaults to `.red` when Automatic).
 
-### Cross-View Rendering & Translucent Surfaces
-- `CalendarBackgroundView` renders behind `CalendarView` (`.ignoresSafeArea()`) across **Month**, **Week**, and **Day** views.
-- When `CalendarTheme.hasCustomBackground` is `true`:
-  - `AgendaListView` hides the default list background (`.scrollContentBackground(.hidden)`) and uses `.ultraThinMaterial` for the agenda header and rows.
-  - `AllDayBannerView`, `TimelineEventBlock`, `CalendarView` navigation chevrons, and the `DEBUG` Sample Data banner layer `.ultraThinMaterial` for readability over photos and rich colors.
-
 ### Persistence, Reset & Testability
-- Owned by `AppSettings` (`Kalendar/Models/AppSettings.swift`) with an injectable `ThemeImageStoring` seam (`DiskThemeImageStorage` in production, `InMemoryThemeImageStorage` when `AppSettings(inMemory: true)` for `#Preview` and unit tests).
-- **Reset Theme** resets only theming preferences and deletes the stored background image; **Reset to Defaults** in `SettingsView` also clears the theme and deletes the stored image.
+- Owned by `AppSettings` (`Kalendar/Models/AppSettings.swift`).
+- **Reset Theme** resets only theming preferences; **Reset to Defaults** in `SettingsView` also clears the theme.
 - Covered by unit tests in `KalendarTests/CalendarThemeTests.swift`.

@@ -81,8 +81,7 @@ struct AppSettingsTests {
         let (defaults, suiteName) = try makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let imageStorage = InMemoryThemeImageStorage()
-        let settings = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
+        let settings = AppSettings(userDefaults: defaults)
         settings.appearance = .dark
         settings.defaultLaunchView = .week
         settings.weekStart = .monday
@@ -93,7 +92,7 @@ struct AppSettingsTests {
         settings.useSampleData = true
         #endif
 
-        let reloaded = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
+        let reloaded = AppSettings(userDefaults: defaults)
         #expect(reloaded.appearance == .dark)
         #expect(reloaded.defaultLaunchView == .week)
         #expect(reloaded.weekStart == .monday)
@@ -105,7 +104,7 @@ struct AppSettingsTests {
         #endif
 
         reloaded.resetToDefaults()
-        let afterReset = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
+        let afterReset = AppSettings(userDefaults: defaults)
         #expect(afterReset.appearance == .system)
         #expect(afterReset.defaultLaunchView == .month)
         #expect(afterReset.weekStart == .system)
@@ -128,7 +127,7 @@ struct AppSettingsTests {
         defaults.set("invalid", forKey: "settings.defaultReminder")
         defaults.set(999, forKey: "settings.defaultEventDuration")
 
-        let loaded = AppSettings(userDefaults: defaults, imageStorage: InMemoryThemeImageStorage())
+        let loaded = AppSettings(userDefaults: defaults)
         #expect(loaded.appearance == .system)
         #expect(loaded.defaultLaunchView == .month)
         #expect(loaded.weekStart == .system)

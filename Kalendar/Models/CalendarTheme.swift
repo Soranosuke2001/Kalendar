@@ -118,19 +118,6 @@ struct ThemeColorPreset: Identifiable, Hashable, Sendable {
 }
 
 extension ThemeColor {
-    static let defaultBackground = ThemeColor(red: 0.96, green: 0.95, blue: 0.92) // Warm Paper
-
-    static let backgroundPresets: [ThemeColorPreset] = [
-        ThemeColorPreset(name: "Warm Paper", color: ThemeColor(red: 0.96, green: 0.95, blue: 0.92)),
-        ThemeColorPreset(name: "Sage Mist", color: ThemeColor(red: 0.90, green: 0.94, blue: 0.91)),
-        ThemeColorPreset(name: "Sky Wash", color: ThemeColor(red: 0.90, green: 0.94, blue: 0.98)),
-        ThemeColorPreset(name: "Lavender Haze", color: ThemeColor(red: 0.94, green: 0.92, blue: 0.97)),
-        ThemeColorPreset(name: "Rose Clay", color: ThemeColor(red: 0.97, green: 0.92, blue: 0.92)),
-        ThemeColorPreset(name: "Slate Night", color: ThemeColor(red: 0.12, green: 0.15, blue: 0.20)),
-        ThemeColorPreset(name: "Deep Forest", color: ThemeColor(red: 0.11, green: 0.18, blue: 0.15)),
-        ThemeColorPreset(name: "Midnight Plum", color: ThemeColor(red: 0.17, green: 0.12, blue: 0.20))
-    ]
-
     static let dateTextPresets: [ThemeColorPreset] = [
         ThemeColorPreset(name: "Charcoal", color: ThemeColor(red: 0.15, green: 0.16, blue: 0.18)),
         ThemeColorPreset(name: "Ivory", color: ThemeColor(red: 0.96, green: 0.95, blue: 0.92)),
@@ -150,40 +137,11 @@ extension ThemeColor {
     ]
 }
 
-enum CalendarBackgroundStyle: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case system = "System"
-    case color = "Color"
-    case image = "Image"
-
-    var id: String { rawValue }
-}
-
 struct CalendarTheme: Equatable, Sendable {
-    static let dimOpacityRange: ClosedRange<Double> = 0.0...0.7
-    static let defaultDimOpacity: Double = 0.25
-    static let blurRadiusRange: ClosedRange<Double> = 0.0...20.0
-    static let defaultBlurRadius: Double = 0.0
-
-    var backgroundStyle: CalendarBackgroundStyle = .system
-    var backgroundColor: ThemeColor = .defaultBackground
-    var backgroundImageData: Data? = nil
-    var backgroundDimOpacity: Double = defaultDimOpacity
-    var backgroundBlurRadius: Double = defaultBlurRadius
     var dateTextColor: ThemeColor? = nil
     var todayHighlightColor: ThemeColor? = nil
 
     static let `default` = CalendarTheme()
-
-    var hasCustomBackground: Bool {
-        switch backgroundStyle {
-        case .system:
-            return false
-        case .color:
-            return true
-        case .image:
-            return backgroundImageData != nil
-        }
-    }
 
     var resolvedTodayHighlightColor: Color {
         todayHighlightColor?.color ?? .accentColor
@@ -210,13 +168,5 @@ struct CalendarTheme: Equatable, Sendable {
             return isCurrentMonth ? custom.color : custom.color.opacity(0.4)
         }
         return isCurrentMonth ? .primary : .secondary.opacity(0.4)
-    }
-
-    static func clampedDimOpacity(_ value: Double) -> Double {
-        min(max(value, dimOpacityRange.lowerBound), dimOpacityRange.upperBound)
-    }
-
-    static func clampedBlurRadius(_ value: Double) -> Double {
-        min(max(value, blurRadiusRange.lowerBound), blurRadiusRange.upperBound)
     }
 }

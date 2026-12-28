@@ -9,7 +9,6 @@ struct AllDayBannerView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let events: [CalendarEvent]
-    var hasCustomBackground: Bool = false
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
     private var fillOpacity: Double { colorScheme == .dark ? 0.24 : 0.16 }
@@ -64,11 +63,7 @@ struct AllDayBannerView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(
-            hasCustomBackground
-                ? AnyShapeStyle(.ultraThinMaterial)
-                : AnyShapeStyle(Color(.secondarySystemBackground).opacity(0.6))
-        )
+        .background(Color(.secondarySystemBackground).opacity(0.6))
     }
 }
 
@@ -78,7 +73,6 @@ struct HourlyTimelineView: View {
     let calendar: Calendar
     var timeFormat: TimeFormatOption = .system
     var currentTimeIndicatorColor: Color = .red
-    var hasCustomBackground: Bool = false
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
     private let hourHeight: CGFloat = 60
@@ -162,8 +156,7 @@ struct HourlyTimelineView: View {
                         layout: layout,
                         height: height,
                         timeFormat: timeFormat,
-                        calendar: calendar,
-                        hasCustomBackground: hasCustomBackground
+                        calendar: calendar
                     )
                     .frame(width: columnWidth, height: height, alignment: .topLeading)
                 }
@@ -233,7 +226,6 @@ private struct TimelineEventBlock: View {
     let height: CGFloat
     let timeFormat: TimeFormatOption
     let calendar: Calendar
-    let hasCustomBackground: Bool
 
     private var event: CalendarEvent { layout.event }
     private var fillOpacity: Double { colorScheme == .dark ? 0.24 : 0.16 }
@@ -279,14 +271,7 @@ private struct TimelineEventBlock: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background {
-            ZStack {
-                if hasCustomBackground {
-                    Rectangle().fill(.ultraThinMaterial)
-                }
-                event.calendarColor.opacity(fillOpacity)
-            }
-        }
+        .background(event.calendarColor.opacity(fillOpacity))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(
             RoundedRectangle(cornerRadius: 6)

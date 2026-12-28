@@ -159,10 +159,6 @@ final class AppSettings {
         static let timeFormat = "settings.timeFormat"
         static let defaultReminder = "settings.defaultReminder"
         static let defaultEventDuration = "settings.defaultEventDuration"
-        static let backgroundStyle = "settings.theme.backgroundStyle"
-        static let backgroundColor = "settings.theme.backgroundColor"
-        static let backgroundDimOpacity = "settings.theme.backgroundDimOpacity"
-        static let backgroundBlurRadius = "settings.theme.backgroundBlurRadius"
         static let dateTextColor = "settings.theme.dateTextColor"
         static let todayHighlightColor = "settings.theme.todayHighlightColor"
         #if DEBUG
@@ -171,7 +167,6 @@ final class AppSettings {
     }
 
     @ObservationIgnored private let userDefaults: UserDefaults?
-    @ObservationIgnored private let imageStorage: any ThemeImageStoring
 
     var appearance: AppAppearance {
         didSet { persist(appearance.rawValue, forKey: Keys.appearance) }
@@ -197,38 +192,6 @@ final class AppSettings {
         didSet { persist(defaultEventDuration.rawValue, forKey: Keys.defaultEventDuration) }
     }
 
-    var backgroundStyle: CalendarBackgroundStyle {
-        didSet { persist(backgroundStyle.rawValue, forKey: Keys.backgroundStyle) }
-    }
-
-    var backgroundColor: ThemeColor {
-        didSet { persistColor(backgroundColor, forKey: Keys.backgroundColor) }
-    }
-
-    private(set) var backgroundImageData: Data?
-
-    var backgroundDimOpacity: Double {
-        didSet {
-            let clamped = CalendarTheme.clampedDimOpacity(backgroundDimOpacity)
-            if clamped != backgroundDimOpacity {
-                backgroundDimOpacity = clamped
-                return
-            }
-            persist(clamped, forKey: Keys.backgroundDimOpacity)
-        }
-    }
-
-    var backgroundBlurRadius: Double {
-        didSet {
-            let clamped = CalendarTheme.clampedBlurRadius(backgroundBlurRadius)
-            if clamped != backgroundBlurRadius {
-                backgroundBlurRadius = clamped
-                return
-            }
-            persist(clamped, forKey: Keys.backgroundBlurRadius)
-        }
-    }
-
     var dateTextColor: ThemeColor? {
         didSet { persistColor(dateTextColor, forKey: Keys.dateTextColor) }
     }
@@ -239,11 +202,6 @@ final class AppSettings {
 
     var theme: CalendarTheme {
         CalendarTheme(
-            backgroundStyle: backgroundStyle,
-            backgroundColor: backgroundColor,
-            backgroundImageData: backgroundImageData,
-            backgroundDimOpacity: backgroundDimOpacity,
-            backgroundBlurRadius: backgroundBlurRadius,
             dateTextColor: dateTextColor,
             todayHighlightColor: todayHighlightColor
         )
@@ -257,11 +215,9 @@ final class AppSettings {
 
     init(
         userDefaults: UserDefaults = .standard,
-        inMemory: Bool = false,
-        imageStorage: (any ThemeImageStoring)? = nil
+        inMemory: Bool = false
     ) {
         self.userDefaults = inMemory ? nil : userDefaults
-        self.imageStorage = imageStorage ?? (inMemory ? InMemoryThemeImageStorage() : DiskThemeImageStorage())
 
         if inMemory {
             self.appearance = .system
@@ -270,11 +226,6 @@ final class AppSettings {
             self.timeFormat = .system
             self.defaultReminder = .none
             self.defaultEventDuration = .oneHour
-            self.backgroundStyle = .system
-            self.backgroundColor = .defaultBackground
-            self.backgroundImageData = self.imageStorage.loadBackgroundImageData()
-            self.backgroundDimOpacity = CalendarTheme.defaultDimOpacity
-            self.backgroundBlurRadius = CalendarTheme.defaultBlurRadius
             self.dateTextColor = nil
             self.todayHighlightColor = nil
             #if DEBUG
@@ -294,14 +245,6 @@ final class AppSettings {
             let savedMinutes = userDefaults.integer(forKey: Keys.defaultEventDuration)
             self.defaultEventDuration = DefaultEventDuration(rawValue: savedMinutes) ?? .oneHour
 
-            self.backgroundStyle = userDefaults.string(forKey: Keys.backgroundStyle)
-                .flatMap(CalendarBackgroundStyle.init(rawValue:)) ?? .system
-            self.backgroundColor = Self.loadColor(from: userDefaults, forKey: Keys.backgroundColor) ?? .defaultBackground
-            self.backgroundImageData = self.imageStorage.loadBackgroundImageData()
-            let savedDim = userDefaults.object(forKey: Keys.backgroundDimOpacity) as? Double
-            self.backgroundDimOpacity = CalendarTheme.clampedDimOpacity(savedDim ?? CalendarTheme.defaultDimOpacity)
-            let savedBlur = userDefaults.object(forKey: Keys.backgroundBlurRadius) as? Double
-            self.backgroundBlurRadius = CalendarTheme.clampedBlurRadius(savedBlur ?? CalendarTheme.defaultBlurRadius)
             self.dateTextColor = Self.loadColor(from: userDefaults, forKey: Keys.dateTextColor)
             self.todayHighlightColor = Self.loadColor(from: userDefaults, forKey: Keys.todayHighlightColor)
 
@@ -311,33 +254,7 @@ final class AppSettings {
         }
     }
 
-    func setBackgroundImageData(_ rawData: Data) throws {
-        let preparedData = try imageStorage.saveBackgroundImageData(rawData)
-        backgroundImageData = preparedData
-        backgroundStyle = .image
-    }
-
-    func setBackgroundImageDataAsync(_ rawData: Data) async throws {
-        let preparedData = try await imageStorage.saveBackgroundImageDataAsync(rawData)
-        backgroundImageData = preparedData
-        backgroundStyle = .image
-    }
-
-    func removeBackgroundImage() {
-        imageStorage.deleteBackgroundImage()
-        backgroundImageData = nil
-        if backgroundStyle == .image {
-            backgroundStyle = .system
-        }
-    }
-
     func resetThemeToDefaults() {
-        imageStorage.deleteBackgroundImage()
-        backgroundImageData = nil
-        backgroundStyle = .system
-        backgroundColor = .defaultBackground
-        backgroundDimOpacity = CalendarTheme.defaultDimOpacity
-        backgroundBlurRadius = CalendarTheme.defaultBlurRadius
         dateTextColor = nil
         todayHighlightColor = nil
     }
