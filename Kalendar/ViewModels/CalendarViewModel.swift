@@ -46,6 +46,7 @@ final class CalendarViewModel {
 
     var displayedMonth: Date
     var selectedDate: Date
+    var scrollToDisplayedMonthTrigger = 0
     var events: [CalendarEvent] = []
     var isShowingAddEvent = false
     var isShowingSearch = false
@@ -158,14 +159,17 @@ final class CalendarViewModel {
     var visibleDateRange: (start: Date, end: Date) {
         switch displayMode {
         case .month:
-            let gridDays = daysInMonthGrid
-            if let first = gridDays.first?.date,
-               let last = gridDays.last?.date,
+            let previousMonth = calendar.date(byAdding: .month, value: -1, to: displayedMonth) ?? displayedMonth
+            let nextMonth = calendar.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
+            let previousGrid = daysInMonthGrid(for: previousMonth)
+            let nextGrid = daysInMonthGrid(for: nextMonth)
+            if let first = previousGrid.first?.date,
+               let last = nextGrid.last?.date,
                let endExclusive = calendar.date(byAdding: .day, value: 1, to: last) {
                 return (first, endExclusive)
             }
-            let fallbackStart = calendar.dateInterval(of: .month, for: displayedMonth)?.start ?? displayedMonth
-            let fallbackEnd = calendar.dateInterval(of: .month, for: displayedMonth)?.end ?? fallbackStart
+            let fallbackStart = calendar.dateInterval(of: .month, for: previousMonth)?.start ?? displayedMonth
+            let fallbackEnd = calendar.dateInterval(of: .month, for: nextMonth)?.end ?? fallbackStart
             return (fallbackStart, fallbackEnd)
 
         case .week:
@@ -194,6 +198,80 @@ final class CalendarViewModel {
         case .day:
             return selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year())
         }
+    }
+
+    var activeHeaderDate: Date {
+        switch displayMode {
+        case .month:
+            return displayedMonth
+        case .week, .day:
+            return selectedDate
+        }
+    }
+
+    var displayedMonthNumber: Int {
+        calendar.component(.month, from: activeHeaderDate)
+    }
+
+    var displayedYear: Int {
+        calendar.component(.year, from: activeHeaderDate)
+    }
+
+    var monthNames: [String] {
+        calendar.standaloneMonthSymbols
+    }
+
+    func selectableYears(radius: Int = 50) -> [Int] {
+        let center = displayedYear
+        let lower = max(1, center - radius)
+        let upper = center + radius
+        return Array(lower...upper)
+    }
+
+    var headerMonthLabel: String {
+        switch displayMode {
+        case .month:
+            return displayedMonth.formatted(.dateTime.month(.wide))
+        case .week:
+            let weekDays = daysInSelectedWeek
+            guard let first = weekDays.first, let last = weekDays.last else {
+                return selectedDate.formatted(.dateTime.month(.wide))
+            }
+            if calendar.isDate(first, equalTo: last, toGranularity: .month) {
+                return first.formatted(.dateTime.month(.wide))
+            }
+            let startMonth = first.formatted(.dateTime.month(.abbreviated))
+            let endMonth = last.formatted(.dateTime.month(.abbreviated))
+            return "\(startMonth) – \(endMonth)"
+        case .day:
+            return selectedDate.formatted(.dateTime.month(.abbreviated))
+        }
+    }
+
+    var headerYearLabel: String {
+        switch displayMode {
+        case .month, .day:
+            return String(displayedYear)
+        case .week:
+            let weekDays = daysInSelectedWeek
+            guard let first = weekDays.first, let last = weekDays.last else {
+                return String(displayedYear)
+            }
+            if calendar.isDate(first, equalTo: last, toGranularity: .year) {
+                return String(calendar.component(.year, from: first))
+            }
+            let startYear = calendar.component(.year, from: first)
+            let endYear = calendar.component(.year, from: last)
+            return "\(startYear) – \(endYear)"
+        }
+    }
+
+    var dayHeaderWeekdayLabel: String {
+        selectedDate.formatted(.dateTime.weekday(.wide))
+    }
+
+    var dayHeaderDayLabel: String {
+        String(calendar.component(.day, from: selectedDate))
     }
 
     var selectedDateTitle: String {
@@ -228,8 +306,12 @@ final class CalendarViewModel {
     // MARK: - Date Collections
 
     var daysInMonthGrid: [CalendarDay] {
+        daysInMonthGrid(for: displayedMonth)
+    }
+
+    func daysInMonthGrid(for month: Date) -> [CalendarDay] {
         guard
-            let monthInterval = calendar.dateInterval(of: .month, for: displayedMonth),
+            let monthInterval = calendar.dateInterval(of: .month, for: month),
             let monthFirstWeek = calendar.dateInterval(of: .weekOfMonth, for: monthInterval.start),
             let lastDayOfMonth = calendar.date(byAdding: .day, value: -1, to: monthInterval.end),
             let monthLastWeek = calendar.dateInterval(of: .weekOfMonth, for: lastDayOfMonth)
@@ -241,13 +323,25 @@ final class CalendarViewModel {
         var current = monthFirstWeek.start
 
         while current < monthLastWeek.end {
-            let isCurrentMonth = calendar.isDate(current, equalTo: displayedMonth, toGranularity: .month)
+            let isCurrentMonth = calendar.isDate(current, equalTo: month, toGranularity: .month)
             days.append(CalendarDay(date: current, isCurrentMonth: isCurrentMonth))
             guard let next = calendar.date(byAdding: .day, value: 1, to: current) else { break }
             current = next
         }
 
         return days
+    }
+
+    func monthWindow(centeredOn anchor: Date, radius: Int = 24) -> [Date] {
+        guard let anchorStart = calendar.dateInterval(of: .month, for: anchor)?.start else {
+            return [anchor]
+        }
+        return (-radius...radius).compactMap { offset in
+            guard let shifted = calendar.date(byAdding: .month, value: offset, to: anchorStart) else {
+                return nil
+            }
+            return calendar.dateInterval(of: .month, for: shifted)?.start
+        }
     }
 
     var daysInSelectedWeek: [Date] {
@@ -491,7 +585,55 @@ final class CalendarViewModel {
         if let currentMonth = calendar.dateInterval(of: .month, for: today)?.start {
             displayedMonth = currentMonth
         }
+        scrollToDisplayedMonthTrigger += 1
         loadEventsForVisibleRange()
+    }
+
+    func setDisplayedMonth(_ month: Date) {
+        guard let monthStart = calendar.dateInterval(of: .month, for: month)?.start else {
+            return
+        }
+        guard !calendar.isDate(monthStart, equalTo: displayedMonth, toGranularity: .month) else {
+            return
+        }
+        displayedMonth = monthStart
+        loadEventsForVisibleRange()
+    }
+
+    func selectMonth(_ month: Int) {
+        guard (1...12).contains(month) else { return }
+        jumpTo(month: month, year: displayedYear)
+    }
+
+    func selectYear(_ year: Int) {
+        guard year >= 1 else { return }
+        jumpTo(month: displayedMonthNumber, year: year)
+    }
+
+    private func jumpTo(month: Int, year: Int) {
+        guard let rawMonthStart = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+              let targetMonthStart = calendar.dateInterval(of: .month, for: rawMonthStart)?.start else {
+            return
+        }
+
+        switch displayMode {
+        case .month:
+            setDisplayedMonth(targetMonthStart)
+            scrollToDisplayedMonthTrigger += 1
+
+        case .week, .day:
+            let currentDay = calendar.component(.day, from: selectedDate)
+            let daysInTargetMonth = calendar.range(of: .day, in: .month, for: targetMonthStart)?.count ?? 28
+            let clampedDay = min(currentDay, daysInTargetMonth)
+            guard let targetDate = calendar.date(from: DateComponents(year: year, month: month, day: clampedDay)) else {
+                return
+            }
+            let normalized = calendar.startOfDay(for: targetDate)
+            selectedDate = normalized
+            displayedMonth = targetMonthStart
+            scrollToDisplayedMonthTrigger += 1
+            loadEventsForVisibleRange()
+        }
     }
 
     // MARK: - Search & Filtering
@@ -530,6 +672,7 @@ final class CalendarViewModel {
         if let monthStart = calendar.dateInterval(of: .month, for: targetDay)?.start {
             displayedMonth = monthStart
         }
+        scrollToDisplayedMonthTrigger += 1
         loadEventsForVisibleRange()
         pendingDetailEventAfterSearch = event
         isShowingSearch = false

@@ -1,0 +1,43 @@
+# Vertical Month Scrolling & Header Date Pickers
+
+## Overview
+
+Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first navigation across all display modes:
+
+- **Month mode:** Continuous vertical touch scrolling between months (free scrolling with no paging snap) with a pinned weekday header (`SUN MON TUE ...`) and adjacent-month event pre-fetching.
+- **Header Month & Year pickers:** Tapping the month label opens a 12-month selection menu; tapping the year label opens a scrollable year picker popover centered on the current year (±50 years). Both keep the existing plain bold header text style.
+- **Week & Day modes:** Horizontal swipe gestures step between previous/next weeks (`±7` days) and days (`±1` day).
+- **Smooth programmatic scrolling:** Jumping via **Today**, **Search**, or Month/Year selection smoothly scrolls the Month grid to the target month when within the loaded window.
+
+## Architecture & Key Types
+
+- **`CalendarViewModel`** (`Kalendar/ViewModels/CalendarViewModel.swift`)
+  - `visibleDateRange`: In `.month` mode, expands to cover the full grids of `[displayedMonth - 1, displayedMonth, displayedMonth + 1]` so event dots are already populated while dragging between months.
+  - `daysInMonthGrid(for:)`: Generates the week-aligned `CalendarDay` grid for any month start date, respecting `settings.weekStart`.
+  - `monthWindow(centeredOn:radius:)`: Produces a contiguous array of normalized month-start `Date`s (default radius `24`, 49 months).
+  - `setDisplayedMonth(_:)`: Normalizes any date to its month start and reloads events only when the month actually changes.
+  - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` and `.day` modes, updates `selectedDate` (clamping days like Jan 31 → Feb 28/29) and aligns `displayedMonth`.
+  - Header formatting helpers: `headerMonthLabel`, `headerYearLabel`, `dayHeaderWeekdayLabel`, `dayHeaderDayLabel`, `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
+- **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
+  - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth, anchor: .center)` without paging snap so users can rest midway between months.
+  - Each month occupies the full viewport height (`316pt`, top-aligned) so landing on any 4-, 5-, or 6-week month shows only that month with no adjacent-month dates peeking in at the top or bottom, while keeping `AgendaListView` anchored below.
+  - Renders only each month's own days (leading/trailing out-of-month slots are empty spacer cells) so dates, selection circles, and event dots are never duplicated across adjacent months.
+  - Automatically recenters the sliding month window when scrolling within 4 months of either edge.
+  - Uses `ScrollViewReader` with `anchor: .top` on programmatic jumps (`Today`, `Search`, and Month/Year pickers via `scrollToDisplayedMonthTrigger`) so upward and downward jumps land identically flush to the top.
+- **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
+  - Removes `chevron.left` and `chevron.right` buttons across all modes.
+  - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.
+- **`WeekTimelineView` & `DayTimelineView`**
+  - Attach `.simultaneousGesture(DragGesture(minimumDistance: 24))` with a horizontal-intent threshold (`abs(dx) > 50` and `abs(dx) > abs(dy) * 1.5`) to `weekHeaderStrip` and `HourlyTimelineView`, leaving vertical timeline scrolling and horizontal `AllDayBannerView` scrolling unaffected.
+
+## Edge Cases Handled
+
+- **Day clamping on month/year jumps in Week & Day modes:** Jan 31 → February clamps to Feb 28 (or Feb 29 in leap years); Feb 29, 2028 → 2027 clamps to Feb 28, 2027.
+- **Invalid month/year inputs:** Out-of-range values (`month < 1`, `month > 12`, `year < 1`) are safely ignored.
+- **Cross-month & cross-year weeks:** `headerMonthLabel` and `headerYearLabel` format ranges (`Jun – Jul`, `2026 – 2027`) cleanly while still allowing direct Month/Year selection.
+- **Distant year jumps:** Jumping outside the ±24-month window recenters `anchorMonth` directly on the target month without broken scroll positions.
+- **Custom themes:** Header labels preserve `theme.resolvedDateTextColor(isCurrentMonth: true)` with no added button chrome.
+
+## Verification
+
+- Unit tests in `KalendarTests/CalendarViewModelTests.swift` cover adjacent-month prefetching, `monthWindow` across year rollovers, `setDisplayedMonth`, `selectMonth`/`selectYear` with leap-year and end-of-month clamping, and header labels across Month, Week, and Day modes.

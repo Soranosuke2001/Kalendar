@@ -17,6 +17,11 @@ struct WeekTimelineView: View {
             weekHeaderStrip
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
+                .contentShape(Rectangle())
+                .onHorizontalSwipe(
+                    onNext: { viewModel.goToNext() },
+                    onPrevious: { viewModel.goToPrevious() }
+                )
 
             Divider()
 
@@ -41,6 +46,10 @@ struct WeekTimelineView: View {
                 viewModel.editingEvent = event
             }
             .id(viewModel.selectedDate)
+            .onHorizontalSwipe(
+                onNext: { viewModel.goToNext() },
+                onPrevious: { viewModel.goToPrevious() }
+            )
         }
     }
 

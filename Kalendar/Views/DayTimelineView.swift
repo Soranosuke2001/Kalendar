@@ -35,6 +35,10 @@ struct DayTimelineView: View {
                 viewModel.editingEvent = event
             }
             .id(viewModel.selectedDate)
+            .onHorizontalSwipe(
+                onNext: { viewModel.goToNext() },
+                onPrevious: { viewModel.goToPrevious() }
+            )
         }
     }
 }
