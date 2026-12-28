@@ -3,13 +3,12 @@
 //  Kalendar
 //
 
-import EventKit
 import SwiftUI
 
 struct CalendarFilterView: View {
     @Environment(\.dismiss) private var dismiss
 
-    let calendarService: CalendarService
+    let calendarService: any CalendarServicing
 
     private var groups: [CalendarSourceGroup] {
         _ = calendarService.storeChangeToken
@@ -33,15 +32,15 @@ struct CalendarFilterView: View {
                     List {
                         ForEach(groups) { group in
                             Section(group.title) {
-                                ForEach(group.calendars, id: \.calendarIdentifier) { ekCalendar in
+                                ForEach(group.calendars) { item in
                                     Toggle(
                                         isOn: Binding(
                                             get: {
-                                                calendarService.isCalendarEnabled(ekCalendar.calendarIdentifier)
+                                                calendarService.isCalendarEnabled(item.id)
                                             },
                                             set: { isEnabled in
                                                 calendarService.setCalendar(
-                                                    ekCalendar.calendarIdentifier,
+                                                    item.id,
                                                     enabled: isEnabled
                                                 )
                                             }
@@ -49,14 +48,20 @@ struct CalendarFilterView: View {
                                     ) {
                                         HStack(spacing: 10) {
                                             Circle()
-                                                .fill(Color(cgColor: ekCalendar.cgColor))
+                                                .fill(item.color)
                                                 .frame(width: 12, height: 12)
 
-                                            Text(ekCalendar.title)
+                                            Text(item.title)
                                                 .foregroundStyle(.primary)
+
+                                            if !item.allowsContentModifications {
+                                                Text("Read-only")
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.secondary)
+                                            }
                                         }
                                     }
-                                    .tint(Color(cgColor: ekCalendar.cgColor))
+                                    .tint(item.color)
                                 }
                             }
                         }
@@ -87,5 +92,5 @@ struct CalendarFilterView: View {
 }
 
 #Preview {
-    CalendarFilterView(calendarService: CalendarService())
+    CalendarFilterView(calendarService: MockCalendarService())
 }

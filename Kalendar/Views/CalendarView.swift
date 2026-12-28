@@ -26,6 +26,12 @@ struct CalendarView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 10)
 
+                if viewModel.isSampleDataModeActive {
+                    sampleDataBanner
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                }
+
                 if viewModel.hasCalendarAccess {
                     navigationHeader
                         .padding(.horizontal, 16)
@@ -95,7 +101,7 @@ struct CalendarView: View {
                 AddEventView(
                     initialDate: viewModel.selectedDate,
                     writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
                     defaultReminder: viewModel.settings.defaultReminder,
                     defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
                     calendar: viewModel.calendar,
@@ -122,7 +128,7 @@ struct CalendarView: View {
                     initialDate: event.startDate,
                     editingEvent: event,
                     writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
                     defaultReminder: viewModel.settings.defaultReminder,
                     defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
                     calendar: viewModel.calendar,
@@ -160,7 +166,12 @@ struct CalendarView: View {
                     .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(isPresented: $viewModel.isShowingSettings) {
-                SettingsView(settings: viewModel.settings)
+                SettingsView(
+                    settings: viewModel.settings,
+                    onResetSampleData: {
+                        viewModel.resetSampleData()
+                    }
+                )
             }
             .alert(
                 "Calendar Error",
@@ -178,11 +189,37 @@ struct CalendarView: View {
             .onChange(of: viewModel.settings.weekStart) { _, _ in
                 viewModel.loadEventsForVisibleRange()
             }
+            .onChange(of: viewModel.isSampleDataModeActive) { _, _ in
+                viewModel.loadEventsForVisibleRange()
+            }
             .task {
                 await viewModel.requestAccessAndLoad()
             }
         }
         .preferredColorScheme(viewModel.settings.appearance.colorScheme)
+    }
+
+    private var sampleDataBanner: some View {
+        Button {
+            viewModel.isShowingSettings = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "flask.fill")
+                    .font(.caption2)
+                Text("Sample Data")
+                    .font(.caption.weight(.semibold))
+                Text("· Tap to manage")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .foregroundStyle(Color.orange)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
     }
 
     @ViewBuilder

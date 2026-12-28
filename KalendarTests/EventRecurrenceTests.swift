@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import Kalendar
 
+@MainActor
 struct EventRecurrenceTests {
     private static func utcCalendar(firstWeekday: Int = 1) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)

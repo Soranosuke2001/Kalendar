@@ -158,6 +158,9 @@ final class AppSettings {
         static let timeFormat = "settings.timeFormat"
         static let defaultReminder = "settings.defaultReminder"
         static let defaultEventDuration = "settings.defaultEventDuration"
+        #if DEBUG
+        static let useSampleData = "settings.debug.useSampleData"
+        #endif
     }
 
     @ObservationIgnored private let userDefaults: UserDefaults?
@@ -186,6 +189,12 @@ final class AppSettings {
         didSet { persist(defaultEventDuration.rawValue, forKey: Keys.defaultEventDuration) }
     }
 
+    #if DEBUG
+    var useSampleData: Bool {
+        didSet { persist(useSampleData, forKey: Keys.useSampleData) }
+    }
+    #endif
+
     init(userDefaults: UserDefaults = .standard, inMemory: Bool = false) {
         self.userDefaults = inMemory ? nil : userDefaults
 
@@ -196,6 +205,9 @@ final class AppSettings {
             self.timeFormat = .system
             self.defaultReminder = .none
             self.defaultEventDuration = .oneHour
+            #if DEBUG
+            self.useSampleData = false
+            #endif
         } else {
             self.appearance = userDefaults.string(forKey: Keys.appearance)
                 .flatMap(AppAppearance.init(rawValue:)) ?? .system
@@ -209,6 +221,9 @@ final class AppSettings {
                 .flatMap(EventReminderOption.init(rawValue:)) ?? .none
             let savedMinutes = userDefaults.integer(forKey: Keys.defaultEventDuration)
             self.defaultEventDuration = DefaultEventDuration(rawValue: savedMinutes) ?? .oneHour
+            #if DEBUG
+            self.useSampleData = userDefaults.bool(forKey: Keys.useSampleData)
+            #endif
         }
     }
 
@@ -219,6 +234,9 @@ final class AppSettings {
         timeFormat = .system
         defaultReminder = .none
         defaultEventDuration = .oneHour
+        #if DEBUG
+        useSampleData = false
+        #endif
     }
 
     private func persist(_ value: Any, forKey key: String) {

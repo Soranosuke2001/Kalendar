@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import Kalendar
 
+@MainActor
 struct EventReminderTests {
     private static func utcCalendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)

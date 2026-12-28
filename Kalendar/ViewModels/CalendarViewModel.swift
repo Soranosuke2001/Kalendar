@@ -56,7 +56,8 @@ final class CalendarViewModel {
     var errorMessage: String?
 
     private let baseCalendar: Calendar
-    let calendarService: CalendarService
+    private let liveCalendarService: any CalendarServicing
+    private let mockCalendarService: MockCalendarService
     let settings: AppSettings
 
     var calendar: Calendar {
@@ -65,16 +66,40 @@ final class CalendarViewModel {
 
     @ObservationIgnored private let isPreviewMode: Bool
 
+    var isSampleDataModeActive: Bool {
+        #if DEBUG
+        return !isPreviewMode && settings.useSampleData
+        #else
+        return false
+        #endif
+    }
+
+    var calendarService: any CalendarServicing {
+        if isPreviewMode || isSampleDataModeActive {
+            return mockCalendarService
+        }
+        return liveCalendarService
+    }
+
     init(
         referenceDate: Date = .now,
         calendar: Calendar = .current,
-        calendarService: CalendarService = CalendarService(),
+        calendarService: (any CalendarServicing)? = nil,
+        mockCalendarService: MockCalendarService? = nil,
         settings: AppSettings? = nil,
         previewEvents: [CalendarEvent]? = nil
     ) {
         let resolvedSettings = settings ?? (previewEvents != nil ? AppSettings(inMemory: true) : AppSettings())
+        let resolvedMock = mockCalendarService ?? MockCalendarService(
+            events: previewEvents,
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+        let resolvedLive: any CalendarServicing = calendarService ?? (previewEvents != nil ? resolvedMock : CalendarService())
+
         self.baseCalendar = calendar
-        self.calendarService = calendarService
+        self.liveCalendarService = resolvedLive
+        self.mockCalendarService = resolvedMock
         self.settings = resolvedSettings
         self.isPreviewMode = previewEvents != nil
         self.displayMode = resolvedSettings.defaultLaunchView
@@ -84,12 +109,15 @@ final class CalendarViewModel {
         self.selectedDate = today
         self.displayedMonth = effectiveCalendar.dateInterval(of: .month, for: today)?.start ?? today
 
-        if let previewEvents {
-            self.events = previewEvents
+        self.liveCalendarService.onStoreChanged = { [weak self] in
+            self?.loadEventsForVisibleRange()
+        }
+        self.mockCalendarService.onStoreChanged = { [weak self] in
+            self?.loadEventsForVisibleRange()
         }
 
-        self.calendarService.onStoreChanged = { [weak self] in
-            self?.loadEventsForVisibleRange()
+        if isPreviewMode || isSampleDataModeActive || liveCalendarService.hasReadAccess {
+            loadEventsForVisibleRange()
         }
     }
 
@@ -100,11 +128,10 @@ final class CalendarViewModel {
     }
 
     var hasCalendarAccess: Bool {
-        isPreviewMode || calendarService.hasReadAccess
+        calendarService.hasReadAccess
     }
 
     func requestAccessAndLoad() async {
-        guard !isPreviewMode else { return }
         let granted = await calendarService.requestAccess()
         if granted {
             loadEventsForVisibleRange()
@@ -114,7 +141,6 @@ final class CalendarViewModel {
     }
 
     func loadEventsForVisibleRange() {
-        guard !isPreviewMode else { return }
         guard calendarService.hasReadAccess else {
             events = []
             return
@@ -122,6 +148,11 @@ final class CalendarViewModel {
 
         let range = visibleDateRange
         events = calendarService.fetchEvents(from: range.start, to: range.end)
+    }
+
+    func resetSampleData() {
+        mockCalendarService.resetToSampleData()
+        loadEventsForVisibleRange()
     }
 
     var visibleDateRange: (start: Date, end: Date) {
@@ -467,22 +498,14 @@ final class CalendarViewModel {
 
     func groupedSearchResults(
         query: String,
-        window: EventSearchWindow = .oneYear
+        window: EventSearchWindow = .oneYear,
+        referenceDate: Date = .now
     ) -> [SearchResultSection] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
-        let matches: [CalendarEvent]
-        if isPreviewMode {
-            matches = events.filter { event in
-                event.title.localizedCaseInsensitiveContains(trimmed)
-                    || (event.location?.localizedCaseInsensitiveContains(trimmed) ?? false)
-                    || (event.notes?.localizedCaseInsensitiveContains(trimmed) ?? false)
-            }
-        } else {
-            let range = window.dateRange(around: .now, calendar: calendar)
-            matches = calendarService.searchEvents(matching: trimmed, from: range.start, to: range.end)
-        }
+        let range = window.dateRange(around: referenceDate, calendar: calendar)
+        let matches = calendarService.searchEvents(matching: trimmed, from: range.start, to: range.end)
 
         let grouped = Dictionary(grouping: matches) { event in
             calendar.startOfDay(for: event.startDate)
@@ -531,23 +554,6 @@ final class CalendarViewModel {
         reminder: EventReminder,
         recurrence: EventRecurrence = .never
     ) {
-        if isPreviewMode {
-            let previewEvent = CalendarEvent(
-                title: title,
-                startDate: startDate,
-                endDate: endDate,
-                isAllDay: isAllDay,
-                location: location,
-                notes: notes,
-                calendarIdentifier: calendarIdentifier,
-                reminder: reminder,
-                recurrence: recurrence
-            )
-            events.append(previewEvent)
-            selectDate(startDate)
-            return
-        }
-
         do {
             try calendarService.saveEvent(
                 title: title,
@@ -581,28 +587,6 @@ final class CalendarViewModel {
         recurrence: EventRecurrence = .never,
         span: EKSpan
     ) {
-        if isPreviewMode {
-            if let index = events.firstIndex(where: { $0.id == originalEvent.id }) {
-                events[index] = CalendarEvent(
-                    id: originalEvent.id,
-                    eventIdentifier: originalEvent.eventIdentifier,
-                    title: title,
-                    startDate: startDate,
-                    endDate: endDate,
-                    isAllDay: isAllDay,
-                    location: location,
-                    notes: notes,
-                    calendarIdentifier: calendarIdentifier,
-                    calendarTitle: originalEvent.calendarTitle,
-                    calendarColor: originalEvent.calendarColor,
-                    reminder: reminder,
-                    recurrence: recurrence
-                )
-            }
-            selectDate(startDate)
-            return
-        }
-
         do {
             try calendarService.updateEvent(
                 originalEvent: originalEvent,
@@ -627,12 +611,6 @@ final class CalendarViewModel {
 
     func deleteSelectedDayEvents(at offsets: IndexSet) {
         let dayEvents = selectedDayEvents
-
-        if isPreviewMode {
-            let idsToDelete = Set(offsets.map { dayEvents[$0].id })
-            events.removeAll { idsToDelete.contains($0.id) }
-            return
-        }
 
         for index in offsets {
             do {

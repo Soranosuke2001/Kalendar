@@ -34,7 +34,7 @@ struct AddEventView: View {
     @State private var isShowingRecurrenceDialog = false
 
     private let editingEvent: CalendarEvent?
-    private let writableCalendars: [EKCalendar]
+    private let writableCalendars: [CalendarItem]
     private let calendar: Calendar
     private let timeFormat: TimeFormatOption
     private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
@@ -42,7 +42,7 @@ struct AddEventView: View {
     init(
         initialDate: Date,
         editingEvent: CalendarEvent? = nil,
-        writableCalendars: [EKCalendar],
+        writableCalendars: [CalendarItem],
         defaultCalendarIdentifier: String?,
         defaultReminder: EventReminderOption = .none,
         defaultDurationMinutes: Int = DefaultEventDuration.oneHour.minutes,
@@ -66,7 +66,7 @@ struct AddEventView: View {
             _selectedCalendarIdentifier = State(
                 initialValue: editingEvent.calendarIdentifier
                     ?? defaultCalendarIdentifier
-                    ?? writableCalendars.first?.calendarIdentifier
+                    ?? writableCalendars.first?.id
                     ?? ""
             )
             _reminder = State(initialValue: editingEvent.reminder)
@@ -89,7 +89,7 @@ struct AddEventView: View {
             _endDate = State(initialValue: defaultEnd)
             _selectedCalendarIdentifier = State(
                 initialValue: defaultCalendarIdentifier
-                    ?? writableCalendars.first?.calendarIdentifier
+                    ?? writableCalendars.first?.id
                     ?? ""
             )
             _reminder = State(initialValue: EventReminder(preset: defaultReminder))
@@ -158,14 +158,14 @@ struct AddEventView: View {
 
                     if !writableCalendars.isEmpty {
                         Picker("Calendar", selection: $selectedCalendarIdentifier) {
-                            ForEach(writableCalendars, id: \.calendarIdentifier) { ekCalendar in
+                            ForEach(writableCalendars) { item in
                                 HStack(spacing: 8) {
                                     Circle()
-                                        .fill(Color(cgColor: ekCalendar.cgColor))
+                                        .fill(item.color)
                                         .frame(width: 10, height: 10)
-                                    Text(ekCalendar.title)
+                                    Text(item.title)
                                 }
-                                .tag(ekCalendar.calendarIdentifier)
+                                .tag(item.id)
                             }
                         }
                     }
