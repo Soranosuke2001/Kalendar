@@ -23,55 +23,6 @@ enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {
     case oneDayBefore = "1 day before"
 
     var id: String { rawValue }
-
-    var relativeOffset: TimeInterval? {
-        switch self {
-        case .none:
-            return nil
-        case .atTime:
-            return 0
-        case .tenMinutesBefore:
-            return -10 * 60
-        case .thirtyMinutesBefore:
-            return -30 * 60
-        case .oneHourBefore:
-            return -60 * 60
-        case .oneDayBefore:
-            return -24 * 60 * 60
-        }
-    }
-
-    func makeEKAlarm() -> EKAlarm? {
-        guard let relativeOffset else { return nil }
-        return EKAlarm(relativeOffset: relativeOffset)
-    }
-
-    static func from(alarms: [EKAlarm]?, eventStartDate: Date?) -> EventReminderOption {
-        guard let firstAlarm = alarms?.first else {
-            return .none
-        }
-
-        let offset: TimeInterval
-        if let absoluteDate = firstAlarm.absoluteDate, let eventStartDate {
-            offset = absoluteDate.timeIntervalSince(eventStartDate)
-        } else {
-            offset = firstAlarm.relativeOffset
-        }
-
-        let candidates: [(EventReminderOption, TimeInterval)] = [
-            (.atTime, 0),
-            (.tenMinutesBefore, -10 * 60),
-            (.thirtyMinutesBefore, -30 * 60),
-            (.oneHourBefore, -60 * 60),
-            (.oneDayBefore, -24 * 60 * 60)
-        ]
-
-        if let exactMatch = candidates.first(where: { abs($0.1 - offset) < 1 }) {
-            return exactMatch.0
-        }
-
-        return candidates.min(by: { abs($0.1 - offset) < abs($1.1 - offset) })?.0 ?? .none
-    }
 }
 
 struct CalendarEvent: Identifiable, Hashable {

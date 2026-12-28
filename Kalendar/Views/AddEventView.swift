@@ -214,6 +214,12 @@ struct AddEventView: View {
                 if endDate < newStart {
                     endDate = calendar.date(byAdding: .hour, value: 1, to: newStart) ?? newStart
                 }
+                if case .custom(var rule) = recurrence,
+                   case .onDate(let recurrenceEndDate) = rule.end,
+                   recurrenceEndDate < newStart {
+                    rule.end = .onDate(newStart)
+                    recurrence = .custom(rule)
+                }
             }
         }
     }

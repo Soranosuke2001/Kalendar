@@ -134,7 +134,21 @@ struct CustomRecurrenceView: View {
                 _occurrenceCount = State(initialValue: max(1, count))
             }
         } else {
-            _frequency = State(initialValue: .weekly)
+            let initialFrequency: RecurrenceFrequency
+            switch recurrence.wrappedValue {
+            case .daily:
+                initialFrequency = .daily
+            case .weekly:
+                initialFrequency = .weekly
+            case .monthly:
+                initialFrequency = .monthly
+            case .yearly:
+                initialFrequency = .yearly
+            case .never, .custom, .unsupportedExisting:
+                initialFrequency = .weekly
+            }
+
+            _frequency = State(initialValue: initialFrequency)
             _interval = State(initialValue: 1)
             _weekdays = State(initialValue: [defaultWeekday])
             _endMode = State(initialValue: .never)
