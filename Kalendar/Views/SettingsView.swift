@@ -119,26 +119,32 @@ struct SettingsView: View {
 
     private var themeSummaryBadge: some View {
         HStack(spacing: 6) {
-            switch settings.backgroundStyle {
-            case .system:
-                EmptyView()
-            case .color:
-                Circle()
-                    .fill(settings.backgroundColor.color)
-                    .frame(width: 14, height: 14)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Color(.separator), lineWidth: 0.5)
-                    )
-            case .image:
-                Image(systemName: "photo")
-                    .font(.caption)
+            if let dateTextColor = settings.dateTextColor {
+                colorSwatchDot(dateTextColor.color)
+            }
+            if let holidayDateTextColor = settings.holidayDateTextColor {
+                colorSwatchDot(holidayDateTextColor.color)
+            }
+            if let todayHighlightColor = settings.todayHighlightColor {
+                colorSwatchDot(todayHighlightColor.color)
+            }
+            if settings.dateTextColor == nil
+                && settings.holidayDateTextColor == nil
+                && settings.todayHighlightColor == nil {
+                Text("Default")
                     .foregroundStyle(.secondary)
             }
-
-            Text(settings.backgroundStyle.rawValue)
-                .foregroundStyle(.secondary)
         }
+    }
+
+    private func colorSwatchDot(_ color: Color) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: 14, height: 14)
+            .overlay(
+                Circle()
+                    .strokeBorder(Color(.separator), lineWidth: 0.5)
+            )
     }
 }
 

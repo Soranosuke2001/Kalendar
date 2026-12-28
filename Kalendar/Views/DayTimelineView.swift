@@ -17,8 +17,7 @@ struct DayTimelineView: View {
             if !viewModel.selectedDayAllDayEvents.isEmpty {
                 AllDayBannerView(
                     events: viewModel.selectedDayAllDayEvents,
-                    theme: theme,
-                    hasCustomBackground: theme.hasCustomBackground
+                    theme: theme
                 ) { event in
                     viewModel.editingEvent = event
                 }
@@ -31,8 +30,7 @@ struct DayTimelineView: View {
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
                 theme: theme,
-                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor,
-                hasCustomBackground: theme.hasCustomBackground
+                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
                 viewModel.editingEvent = event
             }

@@ -4,15 +4,10 @@
 //
 
 import Foundation
-import PhotosUI
 import SwiftUI
 
 struct ThemeSettingsView: View {
     @Bindable var settings: AppSettings
-
-    @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var isLoadingPhoto = false
-    @State private var photoErrorMessage: String?
 
     var body: some View {
         Form {
@@ -21,115 +16,10 @@ struct ThemeSettingsView: View {
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             }
 
-            Section {
-                Picker("Background", selection: $settings.backgroundStyle) {
-                    ForEach(CalendarBackgroundStyle.allCases) { style in
-                        Text(style.rawValue).tag(style)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                switch settings.backgroundStyle {
-                case .system:
-                    Text("Matches your system Light or Dark appearance.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
-                case .color:
-                    PresetSwatchStrip(
-                        presets: ThemeColor.backgroundPresets,
-                        selectedColor: settings.backgroundColor,
-                        showsAutomaticOption: false
-                    ) { selected in
-                        if let selected {
-                            settings.backgroundColor = selected
-                        }
-                    }
-
-                    ColorPicker(
-                        "Custom Color",
-                        selection: backgroundColorBinding,
-                        supportsOpacity: false
-                    )
-
-                case .image:
-                    PhotosPicker(
-                        selection: $selectedPhotoItem,
-                        matching: .images
-                    ) {
-                        HStack {
-                            Label(
-                                settings.backgroundImageData == nil ? "Choose Photo" : "Change Photo",
-                                systemImage: "photo.on.rectangle"
-                            )
-                            Spacer()
-                            if isLoadingPhoto {
-                                ProgressView()
-                            }
-                        }
-                    }
-
-                    if settings.backgroundImageData != nil {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Dim Overlay")
-                                Spacer()
-                                Text("\(Int((settings.backgroundDimOpacity * 100).rounded()))%")
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
-                            Slider(
-                                value: $settings.backgroundDimOpacity,
-                                in: CalendarTheme.dimOpacityRange,
-                                step: 0.05
-                            )
-                        }
-
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Blur")
-                                Spacer()
-                                Text("\(Int(settings.backgroundBlurRadius.rounded())) pt")
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
-                            Slider(
-                                value: $settings.backgroundBlurRadius,
-                                in: CalendarTheme.blurRadiusRange,
-                                step: 1
-                            )
-                        }
-
-                        Button("Remove Photo", role: .destructive) {
-                            settings.removeBackgroundImage()
-                            selectedPhotoItem = nil
-                            photoErrorMessage = nil
-                        }
-                    } else {
-                        Text("Pick a photo from your library to use behind your Month, Week, and Day views.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if let photoErrorMessage {
-                        Text(photoErrorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-                }
-            } header: {
-                Text("Background")
-            } footer: {
-                if settings.backgroundStyle == .image && settings.backgroundImageData != nil {
-                    Text("Adjust Dim Overlay and Blur to keep dates and events easy to read over bright or detailed photos.")
-                }
-            }
-
             Section("Date Text Color") {
                 PresetSwatchStrip(
                     presets: ThemeColor.dateTextPresets,
-                    selectedColor: settings.dateTextColor,
-                    showsAutomaticOption: true
+                    selectedColor: settings.dateTextColor
                 ) { selected in
                     settings.dateTextColor = selected
                 }
@@ -145,7 +35,6 @@ struct ThemeSettingsView: View {
                 PresetSwatchStrip(
                     presets: ThemeColor.holidayDateTextPresets,
                     selectedColor: settings.holidayDateTextColor,
-                    showsAutomaticOption: true,
                     automaticLabel: "Default",
                     automaticSwatchColor: .red
                 ) { selected in
@@ -168,8 +57,7 @@ struct ThemeSettingsView: View {
             Section("Current Day Highlight") {
                 PresetSwatchStrip(
                     presets: ThemeColor.todayHighlightPresets,
-                    selectedColor: settings.todayHighlightColor,
-                    showsAutomaticOption: true
+                    selectedColor: settings.todayHighlightColor
                 ) { selected in
                     settings.todayHighlightColor = selected
                 }
@@ -184,24 +72,11 @@ struct ThemeSettingsView: View {
             Section {
                 Button("Reset Theme", role: .destructive) {
                     settings.resetThemeToDefaults()
-                    selectedPhotoItem = nil
-                    photoErrorMessage = nil
                 }
             }
         }
         .navigationTitle("Calendar Theme")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: selectedPhotoItem) {
-            guard let item = selectedPhotoItem else { return }
-            await loadSelectedPhoto(item)
-        }
-    }
-
-    private var backgroundColorBinding: Binding<Color> {
-        Binding(
-            get: { settings.backgroundColor.color },
-            set: { settings.backgroundColor = ThemeColor(color: $0) }
-        )
     }
 
     private var dateTextColorBinding: Binding<Color> {
@@ -224,33 +99,11 @@ struct ThemeSettingsView: View {
             set: { settings.todayHighlightColor = ThemeColor(color: $0) }
         )
     }
-
-    private func loadSelectedPhoto(_ item: PhotosPickerItem) async {
-        isLoadingPhoto = true
-        photoErrorMessage = nil
-        defer { isLoadingPhoto = false }
-
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
-                guard !Task.isCancelled else { return }
-                photoErrorMessage = ThemeImageStorageError.invalidImageData.localizedDescription
-                return
-            }
-            guard !Task.isCancelled else { return }
-            try await settings.setBackgroundImageDataAsync(data)
-        } catch is CancellationError {
-            return
-        } catch {
-            guard !Task.isCancelled else { return }
-            photoErrorMessage = error.localizedDescription
-        }
-    }
 }
 
 private struct PresetSwatchStrip: View {
     let presets: [ThemeColorPreset]
     let selectedColor: ThemeColor?
-    let showsAutomaticOption: Bool
     var automaticLabel: String = "Auto"
     var automaticSwatchColor: Color? = nil
     let onSelect: (ThemeColor?) -> Void
@@ -258,45 +111,43 @@ private struct PresetSwatchStrip: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
-                if showsAutomaticOption {
-                    Button {
-                        onSelect(nil)
-                    } label: {
-                        VStack(spacing: 4) {
-                            ZStack {
-                                Circle()
-                                    .fill(automaticSwatchColor ?? Color(.secondarySystemBackground))
-                                    .frame(width: 32, height: 32)
-                                    .overlay(
-                                        Circle()
-                                            .strokeBorder(
-                                                selectedColor == nil ? Color.accentColor : Color(.separator),
-                                                lineWidth: selectedColor == nil ? 2.5 : 1
-                                            )
-                                    )
+                Button {
+                    onSelect(nil)
+                } label: {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            Circle()
+                                .fill(automaticSwatchColor ?? Color(.secondarySystemBackground))
+                                .frame(width: 32, height: 32)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(
+                                            selectedColor == nil ? Color.accentColor : Color(.separator),
+                                            lineWidth: selectedColor == nil ? 2.5 : 1
+                                        )
+                                )
 
-                                if automaticSwatchColor != nil {
-                                    if selectedColor == nil {
-                                        Image(systemName: "checkmark")
-                                            .font(.caption2.weight(.bold))
-                                            .foregroundStyle(.white)
-                                    }
-                                } else {
-                                    Image(systemName: "circle.lefthalf.filled")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.primary)
+                            if automaticSwatchColor != nil {
+                                if selectedColor == nil {
+                                    Image(systemName: "checkmark")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(.white)
                                 }
+                            } else {
+                                Image(systemName: "circle.lefthalf.filled")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.primary)
                             }
-
-                            Text(automaticLabel)
-                                .font(.caption2)
-                                .foregroundStyle(selectedColor == nil ? .primary : .secondary)
                         }
-                        .frame(minWidth: 44)
+
+                        Text(automaticLabel)
+                            .font(.caption2)
+                            .foregroundStyle(selectedColor == nil ? .primary : .secondary)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(automaticLabel) color")
+                    .frame(minWidth: 44)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(automaticLabel) color")
 
                 ForEach(presets) { preset in
                     let isSelected = selectedColor == preset.color
@@ -422,17 +273,10 @@ private struct ThemePreviewCard: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(
-                theme.hasCustomBackground
-                    ? AnyShapeStyle(.ultraThinMaterial)
-                    : AnyShapeStyle(Color(.secondarySystemBackground)),
-                in: RoundedRectangle(cornerRadius: 10)
-            )
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
         }
         .padding(14)
-        .background {
-            CalendarBackgroundView(theme: theme)
-        }
+        .background(Color(.systemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
