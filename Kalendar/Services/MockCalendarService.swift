@@ -22,12 +22,12 @@ final class MockCalendarService: CalendarServicing {
     private let fixtureCalendar: Calendar
 
     init(
-        calendars: [CalendarItem] = SampleCalendarData.calendars,
+        calendars: [CalendarItem]? = nil,
         events: [CalendarEvent]? = nil,
         referenceDate: Date = .now,
         calendar: Calendar = .current
     ) {
-        self.calendars = calendars
+        self.calendars = calendars ?? SampleCalendarData.calendars
         self.referenceDate = referenceDate
         self.fixtureCalendar = calendar
         self.storedEvents = events ?? SampleCalendarData.makeEvents(relativeTo: referenceDate, calendar: calendar)
