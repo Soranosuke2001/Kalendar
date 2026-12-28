@@ -26,10 +26,7 @@ struct WeekTimelineView: View {
             Divider()
 
             if !viewModel.selectedDayAllDayEvents.isEmpty {
-                AllDayBannerView(
-                    events: viewModel.selectedDayAllDayEvents,
-                    hasCustomBackground: theme.hasCustomBackground
-                ) { event in
+                AllDayBannerView(events: viewModel.selectedDayAllDayEvents) { event in
                     viewModel.editingEvent = event
                 }
                 Divider()
@@ -40,8 +37,7 @@ struct WeekTimelineView: View {
                 layouts: viewModel.selectedDayTimedLayouts,
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
-                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor,
-                hasCustomBackground: theme.hasCustomBackground
+                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
                 viewModel.editingEvent = event
             }

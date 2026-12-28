@@ -43,11 +43,6 @@ struct CalendarView: View {
                     calendarAccessUnavailableView
                 }
             }
-            .background {
-                CalendarBackgroundView(theme: viewModel.settings.theme)
-                    .ignoresSafeArea()
-            }
-            .navigationTitle("Kalendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -220,16 +215,7 @@ struct CalendarView: View {
             .foregroundStyle(Color.orange)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(
-                viewModel.settings.theme.hasCustomBackground
-                    ? AnyShapeStyle(.ultraThinMaterial)
-                    : AnyShapeStyle(Color.orange.opacity(0.12)),
-                in: RoundedRectangle(cornerRadius: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(Color.orange.opacity(viewModel.settings.theme.hasCustomBackground ? 0.35 : 0), lineWidth: 0.75)
-            )
+            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
