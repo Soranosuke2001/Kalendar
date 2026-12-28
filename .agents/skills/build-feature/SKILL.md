@@ -31,3 +31,10 @@ Follow this sequence for any non-trivial feature in Kalendar. Keep changes small
 
 5. **Review before commit (`code-review`)**
    - Run `code-review` against the diff to catch `AGENTS.md` violations, missing edge cases, or unintended edits before committing.
+
+6. **Commit, push, and open a PR**
+   - If currently on `main`, create and switch to a descriptive feature branch (e.g., `feat/<feature-name>`).
+   - Stage and commit the changes with a clear, concise commit message.
+   - Push the branch to `origin` (`git push -u origin <branch>`).
+   - Open a pull request against `main` using `gh pr create` with a clear title, summary of changes, link to `docs/specs/<feature>.md` (if present), and verification notes.
+
