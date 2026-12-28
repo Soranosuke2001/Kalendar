@@ -51,13 +51,14 @@ enum TestFixtures {
         isAllDay: Bool = false,
         location: String? = nil,
         notes: String? = nil,
-        calendarIdentifier: String? = SampleCalendarData.workCalendar.id,
-        calendarTitle: String = SampleCalendarData.workCalendar.title,
-        calendarColor: Color = SampleCalendarData.workCalendar.color,
+        calendarIdentifier: String? = nil,
+        calendarTitle: String? = nil,
+        calendarColor: Color? = nil,
         reminder: EventReminder = .none,
         recurrence: EventRecurrence = .never
     ) -> CalendarEvent {
-        CalendarEvent(
+        let defaultCalendar = SampleCalendarData.workCalendar
+        return CalendarEvent(
             id: id,
             eventIdentifier: eventIdentifier,
             title: title,
@@ -66,9 +67,9 @@ enum TestFixtures {
             isAllDay: isAllDay,
             location: location,
             notes: notes,
-            calendarIdentifier: calendarIdentifier,
-            calendarTitle: calendarTitle,
-            calendarColor: calendarColor,
+            calendarIdentifier: calendarIdentifier ?? defaultCalendar.id,
+            calendarTitle: calendarTitle ?? defaultCalendar.title,
+            calendarColor: calendarColor ?? defaultCalendar.color,
             reminder: reminder,
             recurrence: recurrence
         )
