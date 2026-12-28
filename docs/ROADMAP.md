@@ -8,13 +8,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] Event search with configurable date windows (`EventSearchView`)
 - [x] Calendar source filtering persisted in `UserDefaults` (`CalendarFilterView`)
 - [x] Repo-specific agent skills under `.agents/skills/`
+- [x] **Settings v1** (PR #1, spec: [docs/specs/settings.md](./specs/settings.md)): Appearance (System / Light / Dark), default launch view, start of week, 12h/24h time format, default reminder & duration, and updated toolbar layout
 
 ## In Progress
-- [ ] **Settings v1** (PR #1, spec: [docs/specs/settings.md](./specs/settings.md))
-  - Appearance (System / Light / Dark) + Dark Mode contrast pass
-  - Default launch view, start of week, and 12h/24h time format
-  - Default reminder and default duration for new events
-  - Toolbar layout update (Search left of Today, Settings right of Add)
+- [ ] **Sample Dummy Data Mode & `CalendarServicing` seam** (`DEBUG` toggle + Reset Sample Data in Settings, rich multi-month sandbox fixtures, subtle "Sample Data" banner, and initial `KalendarTests` unit tests)
 
 ## Future Backlog (Unordered)
 

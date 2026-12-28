@@ -8,6 +8,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var settings: AppSettings
+    var onResetSampleData: (() -> Void)? = nil
 
     @State private var isShowingResetConfirmation = false
 
@@ -60,6 +61,22 @@ struct SettingsView: View {
                         }
                     }
                 }
+
+                #if DEBUG
+                Section {
+                    Toggle("Use Sample Data", isOn: $settings.useSampleData)
+
+                    if settings.useSampleData {
+                        Button("Reset Sample Data") {
+                            onResetSampleData?()
+                        }
+                    }
+                } header: {
+                    Text("Developer")
+                } footer: {
+                    Text("Uses an in-memory sandbox with sample calendars and events. Changes never touch your real Apple Calendar.")
+                }
+                #endif
 
                 Section {
                     Button("Reset to Defaults", role: .destructive) {
