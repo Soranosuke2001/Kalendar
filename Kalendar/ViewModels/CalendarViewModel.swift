@@ -662,7 +662,7 @@ final class CalendarViewModel {
     // MARK: - Private Helpers
 
     private var calendarFormatStyle: Date.FormatStyle {
-        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+        CalendarDateHelper.formatStyle(for: calendar)
     }
 
     private func handleStoreChanged() {

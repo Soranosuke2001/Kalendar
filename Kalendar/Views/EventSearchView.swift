@@ -115,10 +115,7 @@ struct EventSearchView: View {
     }
 
     private func sectionHeader(for date: Date) -> String {
-        let style = Date.FormatStyle(
-            calendar: viewModel.calendar,
-            timeZone: viewModel.calendar.timeZone
-        )
+        let style = CalendarDateHelper.formatStyle(for: viewModel.calendar)
             .weekday(.abbreviated)
             .month(.abbreviated)
             .day()

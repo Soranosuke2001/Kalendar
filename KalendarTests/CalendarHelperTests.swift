@@ -1,0 +1,147 @@
+//
+//  CalendarHelperTests.swift
+//  KalendarTests
+//
+
+import Foundation
+import Testing
+@testable import Kalendar
+
+@MainActor
+struct CalendarHelperTests {
+    @Test func headerLabelsCoverMonthDayAndWeekSpanVariants() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+
+        // Same-month week (Jun 14 – Jun 20, 2026)
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let juneMonth = TestFixtures.date(2026, 6, 1, calendar: calendar)
+        let sameMonthWeek = CalendarDateHelper.daysInWeek(containing: june15, calendar: calendar)
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .month,
+            displayedMonth: juneMonth,
+            selectedDate: june15,
+            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "June")
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .week,
+            displayedMonth: juneMonth,
+            selectedDate: june15,
+            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "June")
+        #expect(CalendarDateHelper.headerYearLabel(
+            displayMode: .week,
+            displayedYear: 2026,
+            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "2026")
+
+        // Cross-month same-year week (Jun 28 – Jul 4, 2026)
+        let july1 = TestFixtures.date(2026, 7, 1, calendar: calendar)
+        let crossMonthWeek = CalendarDateHelper.daysInWeek(containing: july1, calendar: calendar)
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .week,
+            displayedMonth: TestFixtures.date(2026, 7, 1, calendar: calendar),
+            selectedDate: july1,
+            weekDays: crossMonthWeek,
+            calendar: calendar
+        ) == "Jun – Jul")
+        #expect(CalendarDateHelper.headerYearLabel(
+            displayMode: .week,
+            displayedYear: 2026,
+            weekDays: crossMonthWeek,
+            calendar: calendar
+        ) == "2026")
+
+        // Cross-year week (Dec 27, 2026 – Jan 2, 2027)
+        let dec30 = TestFixtures.date(2026, 12, 30, calendar: calendar)
+        let crossYearWeek = CalendarDateHelper.daysInWeek(containing: dec30, calendar: calendar)
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .week,
+            displayedMonth: TestFixtures.date(2026, 12, 1, calendar: calendar),
+            selectedDate: dec30,
+            weekDays: crossYearWeek,
+            calendar: calendar
+        ) == "Dec – Jan")
+        #expect(CalendarDateHelper.headerYearLabel(
+            displayMode: .week,
+            displayedYear: 2026,
+            weekDays: crossYearWeek,
+            calendar: calendar
+        ) == "2026 – 2027")
+
+        // Day mode uses abbreviated month and single year
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .day,
+            displayedMonth: juneMonth,
+            selectedDate: june15,
+            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "Jun")
+        #expect(CalendarDateHelper.headerYearLabel(
+            displayMode: .day,
+            displayedYear: 2026,
+            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "2026")
+    }
+
+    @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
+        let calendar = TestFixtures.calendar()
+        let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
+
+        let allDay = TestFixtures.event(
+            id: "all-day",
+            title: "All Day",
+            start: day,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true
+        )
+        let overnight = TestFixtures.event(
+            id: "overnight",
+            title: "Overnight",
+            start: TestFixtures.date(2026, 6, 14, hour: 23, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 2, calendar: calendar)
+        )
+        let clusterA = TestFixtures.event(
+            id: "a",
+            title: "A",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let clusterB = TestFixtures.event(
+            id: "b",
+            title: "B",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, minute: 30, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        )
+        let clusterC = TestFixtures.event(
+            id: "c",
+            title: "C",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 10, minute: 30, calendar: calendar)
+        )
+
+        let layouts = TimelineLayoutEngine.layout(
+            events: [allDay, overnight, clusterA, clusterB, clusterC],
+            for: day,
+            calendar: calendar
+        )
+        let byID = Dictionary(uniqueKeysWithValues: layouts.map { ($0.id, $0) })
+
+        #expect(byID["all-day"] == nil)
+
+        // Overnight event is clamped to start of day in its own 1-column cluster.
+        #expect(byID["overnight"]?.clampedStartDate == day)
+        #expect(byID["overnight"]?.columnCount == 1)
+
+        // Cluster A/B/C shares 2 columns; C reuses B's column after 10:00.
+        #expect(byID["a"]?.columnCount == 2)
+        #expect(byID["a"]?.columnIndex == 0)
+        #expect(byID["b"]?.columnCount == 2)
+        #expect(byID["b"]?.columnIndex == 1)
+        #expect(byID["c"]?.columnCount == 2)
+        #expect(byID["c"]?.columnIndex == 1)
+    }
+}

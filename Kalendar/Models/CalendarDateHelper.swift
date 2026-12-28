@@ -14,7 +14,11 @@ struct CalendarDay: Identifiable, Hashable {
 
 enum CalendarDateHelper {
     static func formatStyle(for calendar: Calendar) -> Date.FormatStyle {
-        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+        Date.FormatStyle(
+            locale: calendar.locale ?? .autoupdatingCurrent,
+            calendar: calendar,
+            timeZone: calendar.timeZone
+        )
     }
 
     static func weekdaySymbols(calendar: Calendar) -> [String] {
