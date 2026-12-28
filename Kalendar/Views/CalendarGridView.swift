@@ -9,27 +9,82 @@ struct CalendarGridView: View {
     let viewModel: CalendarViewModel
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+    private let pageHeight: CGFloat = 316
+    private let windowRadius = 24
+    private let recenterEdgeThreshold = 4
+
+    @State private var anchorMonth: Date
+    @State private var scrolledMonth: Date?
+
+    init(viewModel: CalendarViewModel) {
+        self.viewModel = viewModel
+        _anchorMonth = State(initialValue: viewModel.displayedMonth)
+        _scrolledMonth = State(initialValue: viewModel.displayedMonth)
+    }
+
+    private var months: [Date] {
+        viewModel.monthWindow(centeredOn: anchorMonth, radius: windowRadius)
+    }
 
     var body: some View {
         VStack(spacing: 8) {
             weekdayHeader
 
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(viewModel.daysInMonthGrid) { day in
-                    DayCellView(
-                        dayNumber: viewModel.dayNumber(for: day.date),
-                        isCurrentMonth: day.isCurrentMonth,
-                        isToday: viewModel.isToday(day.date),
-                        isSelected: viewModel.isSelected(day.date),
-                        eventColors: viewModel.eventColors(for: day.date),
-                        theme: viewModel.settings.theme
-                    ) {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            viewModel.selectDate(day.date)
-                        }
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVStack(spacing: 0) {
+                    ForEach(months, id: \.self) { month in
+                        monthGrid(for: month)
+                            .frame(height: pageHeight, alignment: .top)
+                            .id(month)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $scrolledMonth)
+            .frame(height: pageHeight)
+            .onChange(of: scrolledMonth) { _, newMonth in
+                guard let newMonth else { return }
+                viewModel.setDisplayedMonth(newMonth)
+                recenterWindowIfNeeded(for: newMonth)
+            }
+            .onChange(of: viewModel.displayedMonth) { _, newMonth in
+                guard scrolledMonth != newMonth else { return }
+                if months.contains(newMonth) {
+                    withAnimation(.snappy(duration: 0.35)) {
+                        scrolledMonth = newMonth
+                    }
+                } else {
+                    anchorMonth = newMonth
+                    scrolledMonth = newMonth
+                }
+            }
+        }
+    }
+
+    private func monthGrid(for month: Date) -> some View {
+        LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(viewModel.daysInMonthGrid(for: month)) { day in
+                DayCellView(
+                    dayNumber: viewModel.dayNumber(for: day.date),
+                    isCurrentMonth: day.isCurrentMonth,
+                    isToday: viewModel.isToday(day.date),
+                    isSelected: viewModel.isSelected(day.date),
+                    eventColors: viewModel.eventColors(for: day.date),
+                    theme: viewModel.settings.theme
+                ) {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        viewModel.selectDate(day.date)
                     }
                 }
             }
+        }
+    }
+
+    private func recenterWindowIfNeeded(for month: Date) {
+        guard let index = months.firstIndex(of: month) else { return }
+        if index < recenterEdgeThreshold || index >= months.count - recenterEdgeThreshold {
+            anchorMonth = month
         }
     }
 

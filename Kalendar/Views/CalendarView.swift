@@ -8,6 +8,7 @@ import SwiftUI
 
 struct CalendarView: View {
     @State private var viewModel: CalendarViewModel
+    @State private var isShowingYearPicker = false
 
     init(viewModel: CalendarViewModel = CalendarViewModel()) {
         _viewModel = State(initialValue: viewModel)
@@ -256,48 +257,87 @@ struct CalendarView: View {
     }
 
     private var navigationHeader: some View {
-        let theme = viewModel.settings.theme
-        let buttonBackground: AnyShapeStyle = theme.hasCustomBackground
-            ? AnyShapeStyle(.ultraThinMaterial)
-            : AnyShapeStyle(Color(.secondarySystemBackground))
+        let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
-        return HStack {
-            Text(viewModel.headerTitle)
+        return HStack(spacing: 6) {
+            if viewModel.displayMode == .day {
+                Text("\(viewModel.dayHeaderWeekdayLabel),")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(headerColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .contentTransition(.numericText())
+            }
+
+            monthPickerButton(color: headerColor)
+
+            if viewModel.displayMode == .day {
+                Text("\(viewModel.dayHeaderDayLabel),")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(headerColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .contentTransition(.numericText())
+            }
+
+            yearPickerButton(color: headerColor)
+
+            Spacer()
+        }
+    }
+
+    private func monthPickerButton(color: Color) -> some View {
+        Menu {
+            ForEach(Array(viewModel.monthNames.enumerated()), id: \.offset) { index, name in
+                let monthNumber = index + 1
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) {
+                        viewModel.selectMonth(monthNumber)
+                    }
+                } label: {
+                    if monthNumber == viewModel.displayedMonthNumber {
+                        Label(name, systemImage: "checkmark")
+                    } else {
+                        Text(name)
+                    }
+                }
+            }
+        } label: {
+            Text(viewModel.headerMonthLabel)
                 .font(.title3.weight(.bold))
-                .foregroundStyle(theme.resolvedDateTextColor(isCurrentMonth: true))
+                .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .contentTransition(.numericText())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Select month, currently \(viewModel.headerMonthLabel)")
+    }
 
-            Spacer()
-
-            HStack(spacing: 4) {
-                Button {
-                    withAnimation(.snappy(duration: 0.25)) {
-                        viewModel.goToPrevious()
-                    }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 34, height: 34)
-                        .background(buttonBackground, in: Circle())
+    private func yearPickerButton(color: Color) -> some View {
+        Button {
+            isShowingYearPicker = true
+        } label: {
+            Text(viewModel.headerYearLabel)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .contentTransition(.numericText())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Select year, currently \(viewModel.headerYearLabel)")
+        .popover(isPresented: $isShowingYearPicker, arrowEdge: .top) {
+            YearPickerPopoverView(
+                years: viewModel.selectableYears(),
+                selectedYear: viewModel.displayedYear
+            ) { year in
+                isShowingYearPicker = false
+                withAnimation(.snappy(duration: 0.25)) {
+                    viewModel.selectYear(year)
                 }
-                .accessibilityLabel("Previous \(viewModel.displayMode.rawValue)")
-
-                Button {
-                    withAnimation(.snappy(duration: 0.25)) {
-                        viewModel.goToNext()
-                    }
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 34, height: 34)
-                        .background(buttonBackground, in: Circle())
-                }
-                .accessibilityLabel("Next \(viewModel.displayMode.rawValue)")
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.primary)
+            .presentationCompactAdaptation(.popover)
         }
     }
 
@@ -320,6 +360,49 @@ struct CalendarView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct YearPickerPopoverView: View {
+    let years: [Int]
+    let selectedYear: Int
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 2) {
+                    ForEach(years, id: \.self) { year in
+                        let isSelected = year == selectedYear
+                        Button {
+                            onSelect(year)
+                        } label: {
+                            HStack {
+                                Text(String(year))
+                                    .font(.body.weight(isSelected ? .semibold : .regular))
+                                    .monospacedDigit()
+                                Spacer()
+                                if isSelected {
+                                    Image(systemName: "checkmark")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .id(year)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .frame(width: 150, height: 260)
+            .onAppear {
+                proxy.scrollTo(selectedYear, anchor: .center)
+            }
+        }
     }
 }
 

@@ -50,11 +50,12 @@ struct CalendarViewModelTests {
         let wednesday = TestFixtures.date(2026, 6, 17, hour: 10, calendar: calendar)
         let viewModel = TestFixtures.viewModel(referenceDate: wednesday, calendar: calendar)
 
-        // Month mode covers full grid (inclusive first day -> exclusive day after last grid day).
+        // Month mode pre-fetches previous, current, and next month grids:
+        // May 2026 Sunday-first grid begins Apr 26; July 2026 ends Aug 1 -> exclusive end Aug 2.
         viewModel.displayMode = .month
         let monthRange = viewModel.visibleDateRange
-        #expect(monthRange.start == TestFixtures.date(2026, 5, 31, calendar: calendar))
-        #expect(monthRange.end == TestFixtures.date(2026, 7, 5, calendar: calendar))
+        #expect(monthRange.start == TestFixtures.date(2026, 4, 26, calendar: calendar))
+        #expect(monthRange.end == TestFixtures.date(2026, 8, 2, calendar: calendar))
 
         // Week mode covers Sunday Jun 14 -> Sunday Jun 21 (exclusive).
         viewModel.displayMode = .week
@@ -71,6 +72,118 @@ struct CalendarViewModelTests {
         let dayRange = viewModel.visibleDateRange
         #expect(dayRange.start == TestFixtures.date(2026, 6, 17, calendar: calendar))
         #expect(dayRange.end == TestFixtures.date(2026, 6, 18, calendar: calendar))
+    }
+
+    @Test func monthModePrefetchesAdjacentMonthEvents() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let june15 = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        let may10 = TestFixtures.date(2026, 5, 10, hour: 9, calendar: calendar)
+        let july20 = TestFixtures.date(2026, 7, 20, hour: 14, calendar: calendar)
+        let april10 = TestFixtures.date(2026, 4, 10, hour: 9, calendar: calendar)
+
+        let events = [
+            TestFixtures.event(id: "apr", title: "April", start: april10, end: april10.addingTimeInterval(3600), calendarColor: .gray),
+            TestFixtures.event(id: "may", title: "May", start: may10, end: may10.addingTimeInterval(3600), calendarColor: .green),
+            TestFixtures.event(id: "jun", title: "June", start: june15, end: june15.addingTimeInterval(3600), calendarColor: .blue),
+            TestFixtures.event(id: "jul", title: "July", start: july20, end: july20.addingTimeInterval(3600), calendarColor: .orange)
+        ]
+
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: events)
+        viewModel.displayMode = .month
+
+        #expect(viewModel.events(for: may10).map(\.id) == ["may"])
+        #expect(viewModel.events(for: june15).map(\.id) == ["jun"])
+        #expect(viewModel.events(for: july20).map(\.id) == ["jul"])
+        #expect(viewModel.eventColors(for: july20) == [.orange])
+        #expect(viewModel.events(for: april10).isEmpty)
+    }
+
+    @Test func monthWindowGeneratesContiguousMonthStartsAcrossYearBoundary() {
+        let calendar = TestFixtures.calendar()
+        let dec15 = TestFixtures.date(2026, 12, 15, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: dec15, calendar: calendar)
+
+        let window = viewModel.monthWindow(centeredOn: dec15, radius: 2)
+        #expect(window == [
+            TestFixtures.date(2026, 10, 1, calendar: calendar),
+            TestFixtures.date(2026, 11, 1, calendar: calendar),
+            TestFixtures.date(2026, 12, 1, calendar: calendar),
+            TestFixtures.date(2027, 1, 1, calendar: calendar),
+            TestFixtures.date(2027, 2, 1, calendar: calendar)
+        ])
+    }
+
+    @Test func setDisplayedMonthNormalizesAndSelectMonthYearClampsDays() {
+        let calendar = TestFixtures.calendar()
+        let jan31 = TestFixtures.date(2026, 1, 31, hour: 9, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: jan31, calendar: calendar)
+
+        // Month mode: setDisplayedMonth normalizes mid-month date to the 1st of that month.
+        viewModel.displayMode = .month
+        viewModel.setDisplayedMonth(TestFixtures.date(2026, 8, 19, calendar: calendar))
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 8, 1, calendar: calendar))
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 1, 31, calendar: calendar))
+
+        // Month mode: selectMonth & selectYear update displayedMonth without mutating selectedDate.
+        viewModel.selectMonth(2)
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 2, 1, calendar: calendar))
+        viewModel.selectYear(2028)
+        #expect(viewModel.displayedMonth == TestFixtures.date(2028, 2, 1, calendar: calendar))
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 1, 31, calendar: calendar))
+
+        // Invalid month/year values are ignored.
+        viewModel.selectMonth(0)
+        viewModel.selectMonth(13)
+        viewModel.selectYear(0)
+        #expect(viewModel.displayedMonth == TestFixtures.date(2028, 2, 1, calendar: calendar))
+
+        // Day mode: Jan 31 -> selectMonth(2) clamps to Feb 28 in non-leap year 2026.
+        viewModel.displayMode = .day
+        viewModel.selectDate(jan31)
+        viewModel.selectMonth(2)
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 2, 28, calendar: calendar))
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 2, 1, calendar: calendar))
+
+        // Week mode: Feb 29, 2028 -> selectYear(2027) clamps to Feb 28, 2027.
+        viewModel.displayMode = .week
+        viewModel.selectDate(TestFixtures.date(2028, 2, 29, calendar: calendar))
+        viewModel.selectYear(2027)
+        #expect(viewModel.selectedDate == TestFixtures.date(2027, 2, 28, calendar: calendar))
+        #expect(viewModel.displayedMonth == TestFixtures.date(2027, 2, 1, calendar: calendar))
+    }
+
+    @Test func headerMonthAndYearLabelsCoverMonthWeekAndDayModes() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar)
+
+        #expect(viewModel.monthNames.count == 12)
+        #expect(viewModel.selectableYears(radius: 50).count == 101)
+        #expect(viewModel.displayedMonthNumber == 6)
+        #expect(viewModel.displayedYear == 2026)
+        #expect(!viewModel.headerMonthLabel.isEmpty)
+        #expect(viewModel.headerYearLabel == "2026")
+
+        // Same-month week: no dash in month or year label.
+        viewModel.displayMode = .week
+        #expect(!viewModel.headerMonthLabel.contains("–"))
+        #expect(viewModel.headerYearLabel == "2026")
+
+        // Cross-month same-year week (Jun 28 – Jul 4): dash in month label, single year.
+        viewModel.selectDate(TestFixtures.date(2026, 7, 1, calendar: calendar))
+        #expect(viewModel.headerMonthLabel.contains("–"))
+        #expect(viewModel.headerYearLabel == "2026")
+
+        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): dash in both month and year labels.
+        viewModel.selectDate(TestFixtures.date(2026, 12, 30, calendar: calendar))
+        #expect(viewModel.headerMonthLabel.contains("–"))
+        #expect(viewModel.headerYearLabel == "2026 – 2027")
+
+        // Day mode: single year and non-empty weekday/day labels.
+        viewModel.displayMode = .day
+        #expect(viewModel.headerYearLabel == "2026")
+        #expect(!viewModel.dayHeaderWeekdayLabel.isEmpty)
+        #expect(viewModel.dayHeaderDayLabel == "30")
     }
 
     // MARK: - Navigation & Formatting
