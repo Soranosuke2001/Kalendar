@@ -29,10 +29,16 @@ Follow this sequence for any non-trivial feature in Kalendar. Keep changes small
    - Run the `verify-kalendar` skill: build the app, run `KalendarTests`, and verify the affected user journey.
    - Never declare a feature done based only on reading the code.
 
-5. **Review before commit (`code-review`)**
-   - Run `code-review` against the diff to catch `AGENTS.md` violations, missing edge cases, or unintended edits before committing.
+5. **Sync documentation**
+   - Create or update `docs/specs/<feature>.md` so it reflects the final implemented behavior, types, and edge cases.
+   - Update `docs/ROADMAP.md` (move merged items to **Shipped**, remove completed items from **Future Backlog**, and add/update the current feature under **In Progress**).
+   - Update `AGENTS.md` or `README.md` (if present) when architecture, conventions, or setup change.
 
-6. **Commit, push, and open a PR**
+6. **Review before commit (`code-review`)**
+   - Run `code-review` against the diff to catch `AGENTS.md` violations, missing edge cases, stale docs, or unintended edits before committing.
+
+7. **Commit, push, and open a PR**
+   - Before committing on an existing feature branch, check its PR status (`gh pr view --json state` or `git fetch origin`); if the PR is already merged or closed, pull the latest `main` and cut a new branch instead of pushing to a merged branch.
    - If currently on `main`, create and switch to a descriptive feature branch (e.g., `feat/<feature-name>`).
    - Stage and commit the changes with a clear, concise commit message.
    - Push the branch to `origin` (`git push -u origin <branch>`).

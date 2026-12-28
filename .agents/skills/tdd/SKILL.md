@@ -56,8 +56,9 @@ xcodebuild test \
 
 When `/tdd` is invoked as a standalone task (not already wrapped by `build-feature`):
 
-1. If currently on `main`, create and switch to a descriptive branch (e.g., `test/<topic>`).
-2. Stage and commit the changes with a clear, concise commit message.
-3. Push the branch to `origin` (`git push -u origin <branch>`).
-4. Open a pull request against `main` using `gh pr create` with a clear title, summary of tested seams, and verification notes.
+1. Before committing on an existing branch, check its PR status (`gh pr view --json state` or `git fetch origin`); if the PR is already merged or closed, pull the latest `main` and cut a new branch instead.
+2. If currently on `main`, create and switch to a descriptive branch (e.g., `test/<topic>`).
+3. Stage and commit the changes with a clear, concise commit message.
+4. Push the branch to `origin` (`git push -u origin <branch>`).
+5. Open a pull request against `main` using `gh pr create` with a clear title, summary of tested seams, and verification notes.
 

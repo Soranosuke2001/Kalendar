@@ -31,6 +31,7 @@ Check every changed file against `AGENTS.md` and `swift-swiftui-best-practices`:
 ## Axis 2: Intent / Spec Adherence
 
 - Compare the diff against the user's request, `docs/specs/<feature>.md` (if one exists), or the agreed `grill-me` / `architect` summary.
+- Check that documentation is synced with the change: `docs/specs/<feature>.md` matches the final implementation, `docs/ROADMAP.md` has no stale shipped/backlog duplicates, and `AGENTS.md` / `README.md` are updated if architecture or conventions changed.
 - Flag missing requirements, unintended scope creep, or dead code left behind.
 - If no spec was provided, review against the commit messages or ask the user what the change is intended to accomplish.
 
