@@ -22,6 +22,16 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+
+                    NavigationLink {
+                        ThemeSettingsView(settings: settings)
+                    } label: {
+                        HStack {
+                            Text("Calendar Theme")
+                            Spacer()
+                            themeSummaryBadge
+                        }
+                    }
                 }
 
                 Section {
@@ -105,6 +115,30 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(settings.appearance.colorScheme)
+    }
+
+    private var themeSummaryBadge: some View {
+        HStack(spacing: 6) {
+            switch settings.backgroundStyle {
+            case .system:
+                EmptyView()
+            case .color:
+                Circle()
+                    .fill(settings.backgroundColor.color)
+                    .frame(width: 14, height: 14)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(Color(.separator), lineWidth: 0.5)
+                    )
+            case .image:
+                Image(systemName: "photo")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(settings.backgroundStyle.rawValue)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

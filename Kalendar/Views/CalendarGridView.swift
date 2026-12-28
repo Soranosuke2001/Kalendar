@@ -21,7 +21,8 @@ struct CalendarGridView: View {
                         isCurrentMonth: day.isCurrentMonth,
                         isToday: viewModel.isToday(day.date),
                         isSelected: viewModel.isSelected(day.date),
-                        eventColors: viewModel.eventColors(for: day.date)
+                        eventColors: viewModel.eventColors(for: day.date),
+                        theme: viewModel.settings.theme
                     ) {
                         withAnimation(.snappy(duration: 0.2)) {
                             viewModel.selectDate(day.date)
@@ -50,6 +51,7 @@ private struct DayCellView: View {
     let isToday: Bool
     let isSelected: Bool
     let eventColors: [Color]
+    let theme: CalendarTheme
     let onTap: () -> Void
 
     var body: some View {
@@ -80,22 +82,22 @@ private struct DayCellView: View {
 
     private var textColor: Color {
         if isSelected {
-            return isToday ? .white : Color(.systemBackground)
+            return isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
         }
         if isToday {
-            return .accentColor
+            return theme.resolvedTodayHighlightColor
         }
-        return isCurrentMonth ? .primary : .secondary.opacity(0.4)
+        return theme.resolvedDateTextColor(isCurrentMonth: isCurrentMonth)
     }
 
     @ViewBuilder
     private var backgroundCircle: some View {
         if isSelected {
             Circle()
-                .fill(isToday ? Color.accentColor : Color.primary)
+                .fill(isToday ? theme.resolvedTodayHighlightColor : theme.resolvedSelectedDayCircleColor)
         } else if isToday {
             Circle()
-                .fill(Color.accentColor.opacity(0.14))
+                .fill(theme.resolvedTodayHighlightColor.opacity(0.16))
         } else {
             Color.clear
         }

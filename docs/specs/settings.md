@@ -36,10 +36,9 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 - Includes a destructive **Reset to Defaults** button with a confirmation dialog.
 
 ## Planned / Later for Settings
-- **Theming & Visual Customization:**
+- **Theming & Visual Customization** *(custom background color/image, dim/blur readability controls, date text color, and current-day highlight color are implemented — see [docs/specs/theming.md](./theming.md))*:
   - Custom app icon selector
-  - Custom calendar background color or background image
-  - Custom default date color, current-day highlight color, and holiday date color
+  - Holiday date color
   - Custom accent color / theme presets
 - **Calendar & Event Defaults:**
   - Default calendar override for new events (when EventKit access is granted)

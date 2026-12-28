@@ -14,16 +14,12 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Expanded Unit Test Suite** (PR #5): Deterministic `@MainActor` Swift Testing coverage across `AppSettings`, `CalendarViewModel`, `CalendarService`/`MockCalendarService`, `EventReminder`, and `EventRecurrence`
 
 ## In Progress
-*(None currently)*
+- [ ] **Calendar Theming & Custom Backgrounds** (spec: [docs/specs/theming.md](./specs/theming.md)): Custom background color & photo (`PhotosPicker`), dim/blur readability controls, translucent surfaces across Month/Week/Day views, and custom date text & current-day highlight colors
 
 ## Future Backlog (Unordered)
 
 ### Theming & Visual Customization
 - [ ] Custom app icon selector
-- [ ] Custom calendar background color
-- [ ] Custom calendar background image
-- [ ] Custom default date text color
-- [ ] Custom highlight color for the current day
 - [ ] Custom date color for holidays
 
 ### Calendar Views, Navigation & Motion

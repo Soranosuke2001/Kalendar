@@ -8,6 +8,10 @@ import SwiftUI
 struct AgendaListView: View {
     let viewModel: CalendarViewModel
 
+    private var theme: CalendarTheme {
+        viewModel.settings.theme
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             agendaHeader
@@ -35,6 +39,7 @@ struct AgendaListView: View {
                         .buttonStyle(.plain)
                         .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                         .listRowSeparatorTint(Color(.separator).opacity(0.5))
+                        .listRowBackground(rowBackground)
                     }
                     .onDelete { offsets in
                         withAnimation {
@@ -43,7 +48,18 @@ struct AgendaListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(theme.hasCustomBackground ? .hidden : .automatic)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        if theme.hasCustomBackground {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+        } else {
+            Color(.systemBackground)
         }
     }
 
@@ -55,10 +71,10 @@ struct AgendaListView: View {
             if viewModel.isSelectedDateToday {
                 Text("Today")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(theme.resolvedTodayHighlightColor)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+                    .background(theme.resolvedTodayHighlightColor.opacity(0.14), in: Capsule())
             }
 
             Spacer()
@@ -70,7 +86,11 @@ struct AgendaListView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Color(.secondarySystemBackground).opacity(0.5))
+        .background(
+            theme.hasCustomBackground
+                ? AnyShapeStyle(.ultraThinMaterial)
+                : AnyShapeStyle(Color(.secondarySystemBackground).opacity(0.5))
+        )
     }
 }
 
