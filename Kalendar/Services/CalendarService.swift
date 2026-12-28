@@ -97,7 +97,7 @@ final class CalendarService: CalendarServicing {
     }
 
     var allCalendars: [CalendarItem] {
-        allEKCalendars.map(CalendarItem.init(ekCalendar:))
+        allEKCalendars.map { CalendarItem(ekCalendar: $0) }
     }
 
     var calendarGroups: [CalendarSourceGroup] {
@@ -183,7 +183,7 @@ final class CalendarService: CalendarServicing {
 
         return eventStore
             .events(matching: predicate)
-            .map(CalendarEvent.init(ekEvent:))
+            .map { CalendarEvent(ekEvent: $0) }
     }
 
     func searchEvents(
