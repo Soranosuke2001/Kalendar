@@ -20,9 +20,10 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - Header formatting helpers: `headerMonthLabel`, `headerYearLabel`, `dayHeaderWeekdayLabel`, `dayHeaderDayLabel`, `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
   - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 16)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth)` without paging snap so users can rest midway between months.
+  - Renders only each month's own days (leading/trailing out-of-month slots are empty spacer cells) so dates, selection circles, and event dots are never duplicated across adjacent months.
   - Fixed scroll viewport height keeps `AgendaListView` below anchored while months flow at their natural 5- or 6-row heights.
   - Automatically recenters the sliding month window when scrolling within 4 months of either edge.
-  - Animates `scrolledMonth` smoothly when `viewModel.displayedMonth` changes programmatically (Today, Search, Month/Year picker, or tapping an adjacent-month day cell), ignoring intermediate scroll callbacks until the target settles or the user interacts.
+  - Animates `scrolledMonth` smoothly when `viewModel.displayedMonth` changes programmatically (Today, Search, or Month/Year picker), ignoring intermediate scroll callbacks until the target settles or the user interacts.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Removes `chevron.left` and `chevron.right` buttons across all modes.
   - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.

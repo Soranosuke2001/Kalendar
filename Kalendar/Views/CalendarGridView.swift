@@ -78,17 +78,22 @@ struct CalendarGridView: View {
     private func monthGrid(for month: Date) -> some View {
         LazyVGrid(columns: columns, spacing: 6) {
             ForEach(viewModel.daysInMonthGrid(for: month)) { day in
-                DayCellView(
-                    dayNumber: viewModel.dayNumber(for: day.date),
-                    isCurrentMonth: day.isCurrentMonth,
-                    isToday: viewModel.isToday(day.date),
-                    isSelected: viewModel.isSelected(day.date),
-                    eventColors: viewModel.eventColors(for: day.date),
-                    theme: viewModel.settings.theme
-                ) {
-                    withAnimation(.snappy(duration: 0.2)) {
-                        viewModel.selectDate(day.date)
+                if day.isCurrentMonth {
+                    DayCellView(
+                        dayNumber: viewModel.dayNumber(for: day.date),
+                        isToday: viewModel.isToday(day.date),
+                        isSelected: viewModel.isSelected(day.date),
+                        eventColors: viewModel.eventColors(for: day.date),
+                        theme: viewModel.settings.theme
+                    ) {
+                        withAnimation(.snappy(duration: 0.2)) {
+                            viewModel.selectDate(day.date)
+                        }
                     }
+                } else {
+                    Color.clear
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 47)
                 }
             }
         }
@@ -115,7 +120,6 @@ struct CalendarGridView: View {
 
 private struct DayCellView: View {
     let dayNumber: String
-    let isCurrentMonth: Bool
     let isToday: Bool
     let isSelected: Bool
     let eventColors: [Color]
@@ -135,7 +139,7 @@ private struct DayCellView: View {
                 HStack(spacing: 3) {
                     ForEach(Array(eventColors.enumerated()), id: \.offset) { _, color in
                         Circle()
-                            .fill(color.opacity(isCurrentMonth ? 1.0 : 0.35))
+                            .fill(color)
                             .frame(width: 5, height: 5)
                     }
                 }
@@ -155,7 +159,7 @@ private struct DayCellView: View {
         if isToday {
             return theme.resolvedTodayHighlightColor
         }
-        return theme.resolvedDateTextColor(isCurrentMonth: isCurrentMonth)
+        return theme.resolvedDateTextColor(isCurrentMonth: true)
     }
 
     @ViewBuilder
