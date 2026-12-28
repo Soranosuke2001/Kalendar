@@ -26,17 +26,21 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 6. **Default Event Duration (New Events):** `30 minutes` / `1 hour` / `2 hours` (default: `1 hour`)
    - Pre-filled in `AddEventView` for new events only.
 
-### Developer / Testing (`#if DEBUG`, Shipped — PR #3)
+### Calendar Theme (Shipped, PR #6)
+- **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays the active background style summary (with a color swatch or photo icon when customized).
+- Covers custom background color and photo, dim and blur controls, date text color, and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
+
+### Developer / Testing (`#if DEBUG`, Shipped, PR #3)
 - **Use Sample Data** toggle (`AppSettings.useSampleData`) switches the active service to `MockCalendarService` with multi-month sandbox fixtures without touching live EventKit.
 - **Reset Sample Data** action restores the baseline sample fixtures and calendar visibility.
 
 ### Persistence & Reset
-- Stored locally in `UserDefaults` via `@Observable final class AppSettings` (`Kalendar/Models/AppSettings.swift`).
-- Uses `AppSettings(inMemory: true)` in SwiftUI `#Preview` blocks and unit tests so they never mutate `UserDefaults.standard`.
-- Includes a destructive **Reset to Defaults** button with a confirmation dialog.
+- Stored locally in `UserDefaults` via `@Observable final class AppSettings` (`Kalendar/Models/AppSettings.swift`), with custom background photos stored via `ThemeImageStoring` (`DiskThemeImageStorage` in production).
+- Uses `AppSettings(inMemory: true)` (with `InMemoryThemeImageStorage`) in SwiftUI `#Preview` blocks and unit tests so they never mutate `UserDefaults.standard` or disk storage.
+- Includes a destructive **Reset to Defaults** button with a confirmation dialog that resets all preferences, clears calendar theme customizations, deletes any stored background photo, and resets `useSampleData` in `DEBUG`.
 
 ## Planned / Later for Settings
-- **Theming & Visual Customization** *(custom background color/image, dim/blur readability controls, date text color, and current-day highlight color are implemented — see [docs/specs/theming.md](./theming.md))*:
+- **Theming & Visual Customization** *(background color and photo, dim and blur controls, date text color, and current-day highlight color shipped in PR #6; see [docs/specs/theming.md](./theming.md))*:
   - Custom app icon selector
   - Holiday date color
   - Custom accent color / theme presets
