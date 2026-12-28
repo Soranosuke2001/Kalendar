@@ -9,6 +9,7 @@ struct CalendarFilterView: View {
     @Environment(\.dismiss) private var dismiss
 
     let calendarService: any CalendarServicing
+    var theme: CalendarTheme = .default
 
     private var groups: [CalendarSourceGroup] {
         _ = calendarService.storeChangeToken
@@ -33,6 +34,7 @@ struct CalendarFilterView: View {
                         ForEach(groups) { group in
                             Section(group.title) {
                                 ForEach(group.calendars) { item in
+                                    let itemColor = theme.resolvedCalendarColor(for: item)
                                     Toggle(
                                         isOn: Binding(
                                             get: {
@@ -48,7 +50,7 @@ struct CalendarFilterView: View {
                                     ) {
                                         HStack(spacing: 10) {
                                             Circle()
-                                                .fill(item.color)
+                                                .fill(itemColor)
                                                 .frame(width: 12, height: 12)
 
                                             Text(item.title)
@@ -61,7 +63,7 @@ struct CalendarFilterView: View {
                                             }
                                         }
                                     }
-                                    .tint(item.color)
+                                    .tint(itemColor)
                                 }
                             }
                         }

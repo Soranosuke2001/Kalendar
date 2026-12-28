@@ -40,6 +40,7 @@ struct CalendarEvent: Identifiable, Hashable {
     var reminder: EventReminder
     var hasAlarm: Bool
     var recurrence: EventRecurrence
+    var isHoliday: Bool
 
     var isRecurring: Bool {
         recurrence.isRecurring
@@ -59,7 +60,8 @@ struct CalendarEvent: Identifiable, Hashable {
         calendarColor: Color = .blue,
         reminder: EventReminder = .none,
         hasAlarm: Bool? = nil,
-        recurrence: EventRecurrence = .never
+        recurrence: EventRecurrence = .never,
+        isHoliday: Bool = false
     ) {
         self.id = id
         self.eventIdentifier = eventIdentifier
@@ -75,6 +77,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.reminder = reminder
         self.hasAlarm = hasAlarm ?? (reminder != .none)
         self.recurrence = recurrence
+        self.isHoliday = isHoliday
     }
 
     init(ekEvent: EKEvent) {
@@ -103,6 +106,7 @@ struct CalendarEvent: Identifiable, Hashable {
             rules: ekEvent.recurrenceRules,
             hasRecurrenceRules: ekEvent.hasRecurrenceRules
         )
+        self.isHoliday = ekEvent.calendar.map { CalendarItem.detectHolidayCalendar(ekCalendar: $0) } ?? false
     }
 }
 

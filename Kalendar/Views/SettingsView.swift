@@ -122,10 +122,15 @@ struct SettingsView: View {
             if let dateTextColor = settings.dateTextColor {
                 colorSwatchDot(dateTextColor.color)
             }
+            if let holidayDateTextColor = settings.holidayDateTextColor {
+                colorSwatchDot(holidayDateTextColor.color)
+            }
             if let todayHighlightColor = settings.todayHighlightColor {
                 colorSwatchDot(todayHighlightColor.color)
             }
-            if settings.dateTextColor == nil && settings.todayHighlightColor == nil {
+            if settings.dateTextColor == nil
+                && settings.holidayDateTextColor == nil
+                && settings.todayHighlightColor == nil {
                 Text("Default")
                     .foregroundStyle(.secondary)
             }

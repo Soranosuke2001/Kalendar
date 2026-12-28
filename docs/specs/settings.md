@@ -28,7 +28,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 
 ### Calendar Theme
 - **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays active custom color swatches (or `Default`).
-- Covers date text color and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
+- Covers date text color, holiday date color (defaulting to red, with optional holiday calendar color sync), and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
 
 ### Developer / Testing (`#if DEBUG`, Shipped, PR #3)
 - **Use Sample Data** toggle (`AppSettings.useSampleData`) switches the active service to `MockCalendarService` with multi-month sandbox fixtures without touching live EventKit.
@@ -40,9 +40,8 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 - Includes a destructive **Reset to Defaults** button with a confirmation dialog that resets all preferences, clears calendar theme customizations, and resets `useSampleData` in `DEBUG`.
 
 ## Planned / Later for Settings
-- **Theming & Visual Customization** *(date text color and current-day highlight color shipped; see [docs/specs/theming.md](./theming.md))*:
+- **Theming & Visual Customization** *(date text color, holiday date color, and current-day highlight color; see [docs/specs/theming.md](./theming.md))*:
   - Custom app icon selector
-  - Holiday date color
   - Custom accent color / theme presets
 - **Calendar & Event Defaults:**
   - Default calendar override for new events (when EventKit access is granted)

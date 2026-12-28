@@ -101,7 +101,8 @@ enum SampleCalendarData {
                 calendarTitle: calendarItem.title,
                 calendarColor: calendarItem.color,
                 reminder: reminder,
-                recurrence: recurrence
+                recurrence: recurrence,
+                isHoliday: calendarItem.isHolidayCalendar
             )
         }
 

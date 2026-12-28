@@ -58,7 +58,8 @@ enum TestFixtures {
         calendarTitle: String? = nil,
         calendarColor: Color? = nil,
         reminder: EventReminder = .none,
-        recurrence: EventRecurrence = .never
+        recurrence: EventRecurrence = .never,
+        isHoliday: Bool = false
     ) -> CalendarEvent {
         let defaultCalendar = SampleCalendarData.workCalendar
         return CalendarEvent(
@@ -74,7 +75,8 @@ enum TestFixtures {
             calendarTitle: calendarTitle ?? defaultCalendar.title,
             calendarColor: calendarColor ?? defaultCalendar.color,
             reminder: reminder,
-            recurrence: recurrence
+            recurrence: recurrence,
+            isHoliday: isHoliday
         )
     }
 

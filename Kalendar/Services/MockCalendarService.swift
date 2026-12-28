@@ -177,7 +177,8 @@ final class MockCalendarService: CalendarServicing {
             calendarTitle: targetCalendar?.title ?? "Calendar",
             calendarColor: targetCalendar?.color ?? .blue,
             reminder: reminder,
-            recurrence: recurrence
+            recurrence: recurrence,
+            isHoliday: targetCalendar?.isHolidayCalendar ?? false
         )
 
         storedEvents.append(created)
@@ -231,7 +232,8 @@ final class MockCalendarService: CalendarServicing {
                     calendarTitle: targetCalendar?.title ?? candidate.calendarTitle,
                     calendarColor: targetCalendar?.color ?? candidate.calendarColor,
                     reminder: reminder,
-                    recurrence: resolvedRecurrence
+                    recurrence: resolvedRecurrence,
+                    isHoliday: targetCalendar?.isHolidayCalendar ?? candidate.isHoliday
                 )
             }
         } else if let index = storedEvents.firstIndex(where: { $0.id == originalEvent.id }) {
@@ -250,7 +252,8 @@ final class MockCalendarService: CalendarServicing {
                 calendarTitle: targetCalendar?.title ?? existing.calendarTitle,
                 calendarColor: targetCalendar?.color ?? existing.calendarColor,
                 reminder: reminder,
-                recurrence: resolvedRecurrence
+                recurrence: resolvedRecurrence,
+                isHoliday: targetCalendar?.isHolidayCalendar ?? existing.isHoliday
             )
         }
 

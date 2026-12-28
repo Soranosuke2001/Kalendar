@@ -15,7 +15,10 @@ struct DayTimelineView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !viewModel.selectedDayAllDayEvents.isEmpty {
-                AllDayBannerView(events: viewModel.selectedDayAllDayEvents) { event in
+                AllDayBannerView(
+                    events: viewModel.selectedDayAllDayEvents,
+                    theme: theme
+                ) { event in
                     viewModel.editingEvent = event
                 }
                 Divider()
@@ -26,6 +29,7 @@ struct DayTimelineView: View {
                 layouts: viewModel.selectedDayTimedLayouts,
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
+                theme: theme,
                 currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
                 viewModel.editingEvent = event

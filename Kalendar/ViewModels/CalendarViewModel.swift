@@ -414,11 +414,13 @@ final class CalendarViewModel {
 
     func eventColors(for date: Date) -> [Color] {
         let dayEvents = events(for: date)
+        let theme = settings.theme
         var colors: [Color] = []
 
         for event in dayEvents {
-            if !colors.contains(event.calendarColor) {
-                colors.append(event.calendarColor)
+            let color = theme.resolvedEventColor(for: event)
+            if !colors.contains(color) {
+                colors.append(color)
                 if colors.count == 3 {
                     break
                 }
@@ -426,6 +428,10 @@ final class CalendarViewModel {
         }
 
         return colors
+    }
+
+    func isHoliday(_ date: Date) -> Bool {
+        events(for: date).contains(where: \.isHoliday)
     }
 
     func timelineLayout(for date: Date) -> [TimelineEventLayout] {

@@ -26,7 +26,10 @@ struct WeekTimelineView: View {
             Divider()
 
             if !viewModel.selectedDayAllDayEvents.isEmpty {
-                AllDayBannerView(events: viewModel.selectedDayAllDayEvents) { event in
+                AllDayBannerView(
+                    events: viewModel.selectedDayAllDayEvents,
+                    theme: theme
+                ) { event in
                     viewModel.editingEvent = event
                 }
                 Divider()
@@ -37,6 +40,7 @@ struct WeekTimelineView: View {
                 layouts: viewModel.selectedDayTimedLayouts,
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
+                theme: theme,
                 currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
                 viewModel.editingEvent = event
@@ -54,6 +58,7 @@ struct WeekTimelineView: View {
             ForEach(viewModel.daysInSelectedWeek, id: \.self) { day in
                 let isSelected = viewModel.isSelected(day)
                 let isToday = viewModel.isToday(day)
+                let isHoliday = viewModel.isHoliday(day)
                 let colors = viewModel.eventColors(for: day)
 
                 Button {
@@ -69,7 +74,7 @@ struct WeekTimelineView: View {
                         Text(viewModel.dayNumber(for: day))
                             .font(.subheadline.weight(isSelected || isToday ? .semibold : .regular))
                             .monospacedDigit()
-                            .foregroundStyle(dayTextColor(isSelected: isSelected, isToday: isToday))
+                            .foregroundStyle(dayTextColor(isSelected: isSelected, isToday: isToday, isHoliday: isHoliday))
                             .frame(width: 34, height: 34)
                             .background(dayBackground(isSelected: isSelected, isToday: isToday))
 
@@ -90,14 +95,14 @@ struct WeekTimelineView: View {
         }
     }
 
-    private func dayTextColor(isSelected: Bool, isToday: Bool) -> Color {
+    private func dayTextColor(isSelected: Bool, isToday: Bool, isHoliday: Bool) -> Color {
         if isSelected {
             return isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
         }
         if isToday {
             return theme.resolvedTodayHighlightColor
         }
-        return theme.resolvedDateTextColor(isCurrentMonth: true)
+        return theme.resolvedDateTextColor(isCurrentMonth: true, isHoliday: isHoliday)
     }
 
     @ViewBuilder

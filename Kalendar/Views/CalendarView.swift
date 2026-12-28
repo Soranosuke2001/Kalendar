@@ -161,7 +161,10 @@ struct CalendarView: View {
                     .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(isPresented: $viewModel.isShowingCalendarFilter) {
-                CalendarFilterView(calendarService: viewModel.calendarService)
+                CalendarFilterView(
+                    calendarService: viewModel.calendarService,
+                    theme: viewModel.settings.theme
+                )
                     .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(isPresented: $viewModel.isShowingSettings) {

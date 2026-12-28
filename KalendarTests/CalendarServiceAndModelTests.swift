@@ -196,4 +196,26 @@ struct CalendarServiceAndModelTests {
         try seriesMock.deleteEvent(seriesEvents[2], span: .futureEvents)
         #expect(seriesMock.fetchEvents(from: rangeStart, to: rangeEnd).map(\.id) == ["series-1"])
     }
+
+    @Test func holidayCalendarDetectionMatchesReadOnlyAndSubscribedHolidayCalendars() {
+        #expect(CalendarItem.detectHolidayCalendar(title: "US Holidays", allowsContentModifications: false) == true)
+        #expect(CalendarItem.detectHolidayCalendar(title: "Japanese Holidays", allowsContentModifications: false) == true)
+        #expect(CalendarItem.detectHolidayCalendar(title: "日本の祝日", allowsContentModifications: false) == true)
+        #expect(CalendarItem.detectHolidayCalendar(title: "Holidays", allowsContentModifications: true, isSubscribed: true) == true)
+
+        // Writable personal calendars or non-holiday read-only calendars are not flagged as holiday calendars.
+        #expect(CalendarItem.detectHolidayCalendar(title: "Holiday Plans", allowsContentModifications: true) == false)
+        #expect(CalendarItem.detectHolidayCalendar(title: "Birthdays", allowsContentModifications: false) == false)
+        #expect(CalendarItem.detectHolidayCalendar(title: "Work", allowsContentModifications: true) == false)
+
+        // Sample data marks the read-only Holidays calendar and its events as holidays.
+        #expect(SampleCalendarData.holidaysCalendar.isHolidayCalendar == true)
+        #expect(SampleCalendarData.workCalendar.isHolidayCalendar == false)
+        let sampleEvents = SampleCalendarData.makeEvents(
+            relativeTo: TestFixtures.date(2026, 6, 15, calendar: TestFixtures.calendar()),
+            calendar: TestFixtures.calendar()
+        )
+        #expect(sampleEvents.contains { $0.isHoliday && $0.calendarIdentifier == SampleCalendarData.holidaysCalendar.id })
+        #expect(sampleEvents.filter { $0.calendarIdentifier == SampleCalendarData.workCalendar.id }.allSatisfy { !$0.isHoliday })
+    }
 }
