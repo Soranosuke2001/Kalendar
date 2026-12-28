@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import Kalendar
 
+@MainActor
 struct KalendarTests {
     private func makeFixedCalendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)

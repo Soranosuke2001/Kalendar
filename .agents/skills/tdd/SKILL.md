@@ -28,6 +28,7 @@ Before writing tests for a new area, state the seam(s) you plan to test and what
 
 - **Always inject** a fixed `Calendar` (with an explicit `TimeZone`, e.g., `TimeZone(identifier: "UTC")!` or `"America/Los_Angeles"` for DST tests) and a fixed `referenceDate`.
 - **Never** rely on `Date.now` or `Calendar.current` inside test assertions.
+- **Annotate test suites touching app types with `@MainActor`** (the `Kalendar` app target uses `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, while `KalendarTests` is nonisolated by default).
 - Include boundary cases where relevant: month/year rollovers, leap days, DST spring-forward/fall-back, all-day events, zero-duration events, and events spanning midnight.
 
 ## Rules of the Loop
