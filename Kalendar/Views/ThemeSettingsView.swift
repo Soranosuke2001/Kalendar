@@ -167,11 +167,9 @@ struct ThemeSettingsView: View {
         }
         .navigationTitle("Calendar Theme")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let newItem else { return }
-            Task {
-                await loadSelectedPhoto(newItem)
-            }
+        .task(id: selectedPhotoItem) {
+            guard let item = selectedPhotoItem else { return }
+            await loadSelectedPhoto(item)
         }
     }
 
@@ -203,11 +201,16 @@ struct ThemeSettingsView: View {
 
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
+                guard !Task.isCancelled else { return }
                 photoErrorMessage = ThemeImageStorageError.invalidImageData.localizedDescription
                 return
             }
-            try settings.setBackgroundImageData(data)
+            guard !Task.isCancelled else { return }
+            try await settings.setBackgroundImageDataAsync(data)
+        } catch is CancellationError {
+            return
         } catch {
+            guard !Task.isCancelled else { return }
             photoErrorMessage = error.localizedDescription
         }
     }

@@ -317,6 +317,12 @@ final class AppSettings {
         backgroundStyle = .image
     }
 
+    func setBackgroundImageDataAsync(_ rawData: Data) async throws {
+        let preparedData = try await imageStorage.saveBackgroundImageDataAsync(rawData)
+        backgroundImageData = preparedData
+        backgroundStyle = .image
+    }
+
     func removeBackgroundImage() {
         imageStorage.deleteBackgroundImage()
         backgroundImageData = nil

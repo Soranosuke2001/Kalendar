@@ -9,7 +9,14 @@ import UIKit
 protocol ThemeImageStoring: AnyObject {
     func loadBackgroundImageData() -> Data?
     func saveBackgroundImageData(_ data: Data) throws -> Data
+    func saveBackgroundImageDataAsync(_ data: Data) async throws -> Data
     func deleteBackgroundImage()
+}
+
+extension ThemeImageStoring {
+    func saveBackgroundImageDataAsync(_ data: Data) async throws -> Data {
+        try saveBackgroundImageData(data)
+    }
 }
 
 enum ThemeImageStorageError: LocalizedError {
@@ -75,11 +82,30 @@ final class DiskThemeImageStorage: ThemeImageStoring {
         return preparedData
     }
 
+    @discardableResult
+    func saveBackgroundImageDataAsync(_ data: Data) async throws -> Data {
+        let directoryURL = self.directoryURL
+        let fileURL = self.fileURL
+        let maxPixelDimension = self.maxPixelDimension
+        let compressionQuality = self.compressionQuality
+
+        return try await Task.detached(priority: .userInitiated) {
+            let preparedData = try Self.prepareJPEGData(
+                from: data,
+                maxPixelDimension: maxPixelDimension,
+                compressionQuality: compressionQuality
+            )
+            try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+            try preparedData.write(to: fileURL, options: .atomic)
+            return preparedData
+        }.value
+    }
+
     func deleteBackgroundImage() {
         try? fileManager.removeItem(at: fileURL)
     }
 
-    static func prepareJPEGData(
+    nonisolated static func prepareJPEGData(
         from rawData: Data,
         maxPixelDimension: CGFloat = 2048,
         compressionQuality: CGFloat = 0.82
@@ -95,7 +121,7 @@ final class DiskThemeImageStorage: ThemeImageStoring {
         return jpegData
     }
 
-    private static func downscaledImage(_ image: UIImage, maxPixelDimension: CGFloat) -> UIImage {
+    nonisolated private static func downscaledImage(_ image: UIImage, maxPixelDimension: CGFloat) -> UIImage {
         let pixelWidth = image.size.width * image.scale
         let pixelHeight = image.size.height * image.scale
         let maxSide = max(pixelWidth, pixelHeight)

@@ -10,7 +10,22 @@ import UIKit
 struct CalendarBackgroundView: View {
     let theme: CalendarTheme
 
+    @State private var cachedImage: UIImage?
+
+    init(theme: CalendarTheme) {
+        self.theme = theme
+        _cachedImage = State(initialValue: theme.backgroundImageData.flatMap(UIImage.init(data:)))
+    }
+
     var body: some View {
+        backgroundContent
+            .onChange(of: theme.backgroundImageData) { _, newData in
+                cachedImage = newData.flatMap(UIImage.init(data:))
+            }
+    }
+
+    @ViewBuilder
+    private var backgroundContent: some View {
         switch theme.backgroundStyle {
         case .system:
             Color(.systemBackground)
@@ -19,16 +34,10 @@ struct CalendarBackgroundView: View {
             theme.backgroundColor.color
 
         case .image:
-            if let data = theme.backgroundImageData,
-               let uiImage = UIImage(data: data) {
+            if let uiImage = cachedImage {
                 GeometryReader { proxy in
                     ZStack {
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: proxy.size.width, height: proxy.size.height)
-                            .blur(radius: theme.backgroundBlurRadius, opaque: true)
-                            .clipped()
+                        imageLayer(uiImage: uiImage, size: proxy.size)
 
                         if theme.backgroundDimOpacity > 0 {
                             Color.black.opacity(theme.backgroundDimOpacity)
@@ -38,6 +47,23 @@ struct CalendarBackgroundView: View {
             } else {
                 Color(.systemBackground)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func imageLayer(uiImage: UIImage, size: CGSize) -> some View {
+        let base = Image(uiImage: uiImage)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size.width, height: size.height)
+
+        if theme.backgroundBlurRadius > 0 {
+            base
+                .blur(radius: theme.backgroundBlurRadius, opaque: true)
+                .clipped()
+        } else {
+            base
+                .clipped()
         }
     }
 }

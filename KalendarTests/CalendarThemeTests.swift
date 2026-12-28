@@ -284,4 +284,23 @@ struct CalendarThemeTests {
         #expect(width == 32)
         #expect(height == 24)
     }
+
+    @Test func appSettingsAsyncImageSavePersistsToDiskStorage() async throws {
+        let (defaults, suiteName) = try makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kalendar-theme-async-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let storage = DiskThemeImageStorage(directoryURL: tempDir, maxPixelDimension: 128)
+        let settings = AppSettings(userDefaults: defaults, imageStorage: storage)
+
+        let pngData = try makeSamplePNGData(size: CGSize(width: 256, height: 128))
+        try await settings.setBackgroundImageDataAsync(pngData)
+
+        #expect(settings.backgroundStyle == .image)
+        let saved = try #require(settings.backgroundImageData)
+        #expect(storage.loadBackgroundImageData() == saved)
+    }
 }
