@@ -33,3 +33,5 @@ Only ask the items that apply to the feature being discussed:
 ## Output
 
 End the interview with a concise **Decision Summary** (bullet list of agreed behavior, out-of-scope items, and edge cases) and ask for confirmation before moving to `architect` or `build-feature`.
+
+For non-trivial or multi-iteration features, offer to save the confirmed Decision Summary to `docs/specs/<feature>.md` and update `docs/ROADMAP.md` so future sessions share the same context.
