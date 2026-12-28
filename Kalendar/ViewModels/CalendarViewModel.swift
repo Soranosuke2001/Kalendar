@@ -50,12 +50,18 @@ final class CalendarViewModel {
     var isShowingAddEvent = false
     var isShowingSearch = false
     var isShowingCalendarFilter = false
+    var isShowingSettings = false
     var editingEvent: CalendarEvent?
     var pendingDetailEventAfterSearch: CalendarEvent?
     var errorMessage: String?
 
-    let calendar: Calendar
+    private let baseCalendar: Calendar
     let calendarService: CalendarService
+    let settings: AppSettings
+
+    var calendar: Calendar {
+        settings.weekStart.configuredCalendar(from: baseCalendar)
+    }
 
     @ObservationIgnored private let isPreviewMode: Bool
 
@@ -63,15 +69,20 @@ final class CalendarViewModel {
         referenceDate: Date = .now,
         calendar: Calendar = .current,
         calendarService: CalendarService = CalendarService(),
+        settings: AppSettings? = nil,
         previewEvents: [CalendarEvent]? = nil
     ) {
-        self.calendar = calendar
+        let resolvedSettings = settings ?? (previewEvents != nil ? AppSettings(inMemory: true) : AppSettings())
+        self.baseCalendar = calendar
         self.calendarService = calendarService
+        self.settings = resolvedSettings
         self.isPreviewMode = previewEvents != nil
+        self.displayMode = resolvedSettings.defaultLaunchView
 
-        let today = calendar.startOfDay(for: referenceDate)
+        let effectiveCalendar = resolvedSettings.weekStart.configuredCalendar(from: calendar)
+        let today = effectiveCalendar.startOfDay(for: referenceDate)
         self.selectedDate = today
-        self.displayedMonth = calendar.dateInterval(of: .month, for: today)?.start ?? today
+        self.displayedMonth = effectiveCalendar.dateInterval(of: .month, for: today)?.start ?? today
 
         if let previewEvents {
             self.events = previewEvents

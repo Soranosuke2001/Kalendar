@@ -1,0 +1,227 @@
+//
+//  AppSettings.swift
+//  Kalendar
+//
+
+import Observation
+import SwiftUI
+
+enum AppAppearance: String, CaseIterable, Identifiable, Hashable {
+    case system = "System"
+    case light = "Light"
+    case dark = "Dark"
+
+    var id: String { rawValue }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system:
+            return nil
+        case .light:
+            return .light
+        case .dark:
+            return .dark
+        }
+    }
+}
+
+enum WeekStartOption: String, CaseIterable, Identifiable, Hashable {
+    case system = "System"
+    case sunday = "Sunday"
+    case monday = "Monday"
+
+    var id: String { rawValue }
+
+    var firstWeekday: Int? {
+        switch self {
+        case .system:
+            return nil
+        case .sunday:
+            return 1
+        case .monday:
+            return 2
+        }
+    }
+
+    func configuredCalendar(from baseCalendar: Calendar = .current) -> Calendar {
+        guard let firstWeekday else { return baseCalendar }
+        var copy = baseCalendar
+        copy.firstWeekday = firstWeekday
+        return copy
+    }
+}
+
+enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
+    case system = "System"
+    case twelveHour = "12-Hour"
+    case twentyFourHour = "24-Hour"
+
+    var id: String { rawValue }
+
+    var overrideLocale: Locale? {
+        switch self {
+        case .system:
+            return nil
+        case .twelveHour:
+            return Locale(identifier: "en_US")
+        case .twentyFourHour:
+            return Locale(identifier: "en_GB")
+        }
+    }
+
+    func formatTime(_ date: Date, calendar: Calendar = .current) -> String {
+        switch self {
+        case .system:
+            return date.formatted(
+                Date.FormatStyle(
+                    date: .omitted,
+                    time: .shortened,
+                    calendar: calendar,
+                    timeZone: calendar.timeZone
+                )
+            )
+        case .twelveHour:
+            return date.formatted(
+                Date.FormatStyle(
+                    date: .omitted,
+                    time: .shortened,
+                    locale: Locale(identifier: "en_US"),
+                    calendar: calendar,
+                    timeZone: calendar.timeZone
+                )
+            )
+        case .twentyFourHour:
+            return date.formatted(
+                Date.FormatStyle(
+                    date: .omitted,
+                    time: .shortened,
+                    locale: Locale(identifier: "en_GB"),
+                    calendar: calendar,
+                    timeZone: calendar.timeZone
+                )
+            )
+        }
+    }
+
+    func formatHourLabel(hour: Int, calendar: Calendar = .current) -> String {
+        switch self {
+        case .twentyFourHour:
+            return String(format: "%02d:00", hour)
+        case .twelveHour:
+            let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
+            return sampleDate.formatted(
+                Date.FormatStyle(
+                    locale: Locale(identifier: "en_US"),
+                    calendar: calendar,
+                    timeZone: calendar.timeZone
+                ).hour()
+            )
+        case .system:
+            let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
+            return sampleDate.formatted(
+                Date.FormatStyle(
+                    calendar: calendar,
+                    timeZone: calendar.timeZone
+                ).hour()
+            )
+        }
+    }
+}
+
+enum DefaultEventDuration: Int, CaseIterable, Identifiable, Hashable {
+    case thirtyMinutes = 30
+    case oneHour = 60
+    case twoHours = 120
+
+    var id: Int { rawValue }
+
+    var minutes: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .thirtyMinutes:
+            return "30 minutes"
+        case .oneHour:
+            return "1 hour"
+        case .twoHours:
+            return "2 hours"
+        }
+    }
+}
+
+@Observable
+final class AppSettings {
+    private enum Keys {
+        static let appearance = "settings.appearance"
+        static let defaultLaunchView = "settings.defaultLaunchView"
+        static let weekStart = "settings.weekStart"
+        static let timeFormat = "settings.timeFormat"
+        static let defaultReminder = "settings.defaultReminder"
+        static let defaultEventDuration = "settings.defaultEventDuration"
+    }
+
+    @ObservationIgnored private let userDefaults: UserDefaults?
+
+    var appearance: AppAppearance {
+        didSet { persist(appearance.rawValue, forKey: Keys.appearance) }
+    }
+
+    var defaultLaunchView: CalendarDisplayMode {
+        didSet { persist(defaultLaunchView.rawValue, forKey: Keys.defaultLaunchView) }
+    }
+
+    var weekStart: WeekStartOption {
+        didSet { persist(weekStart.rawValue, forKey: Keys.weekStart) }
+    }
+
+    var timeFormat: TimeFormatOption {
+        didSet { persist(timeFormat.rawValue, forKey: Keys.timeFormat) }
+    }
+
+    var defaultReminder: EventReminderOption {
+        didSet { persist(defaultReminder.rawValue, forKey: Keys.defaultReminder) }
+    }
+
+    var defaultEventDuration: DefaultEventDuration {
+        didSet { persist(defaultEventDuration.rawValue, forKey: Keys.defaultEventDuration) }
+    }
+
+    init(userDefaults: UserDefaults = .standard, inMemory: Bool = false) {
+        self.userDefaults = inMemory ? nil : userDefaults
+
+        if inMemory {
+            self.appearance = .system
+            self.defaultLaunchView = .month
+            self.weekStart = .system
+            self.timeFormat = .system
+            self.defaultReminder = .none
+            self.defaultEventDuration = .oneHour
+        } else {
+            self.appearance = userDefaults.string(forKey: Keys.appearance)
+                .flatMap(AppAppearance.init(rawValue:)) ?? .system
+            self.defaultLaunchView = userDefaults.string(forKey: Keys.defaultLaunchView)
+                .flatMap(CalendarDisplayMode.init(rawValue:)) ?? .month
+            self.weekStart = userDefaults.string(forKey: Keys.weekStart)
+                .flatMap(WeekStartOption.init(rawValue:)) ?? .system
+            self.timeFormat = userDefaults.string(forKey: Keys.timeFormat)
+                .flatMap(TimeFormatOption.init(rawValue:)) ?? .system
+            self.defaultReminder = userDefaults.string(forKey: Keys.defaultReminder)
+                .flatMap(EventReminderOption.init(rawValue:)) ?? .none
+            let savedMinutes = userDefaults.integer(forKey: Keys.defaultEventDuration)
+            self.defaultEventDuration = DefaultEventDuration(rawValue: savedMinutes) ?? .oneHour
+        }
+    }
+
+    func resetToDefaults() {
+        appearance = .system
+        defaultLaunchView = .month
+        weekStart = .system
+        timeFormat = .system
+        defaultReminder = .none
+        defaultEventDuration = .oneHour
+    }
+
+    private func persist(_ value: Any, forKey key: String) {
+        userDefaults?.set(value, forKey: key)
+    }
+}

@@ -20,7 +20,8 @@ struct DayTimelineView: View {
             HourlyTimelineView(
                 date: viewModel.selectedDate,
                 layouts: viewModel.selectedDayTimedLayouts,
-                calendar: viewModel.calendar
+                calendar: viewModel.calendar,
+                timeFormat: viewModel.settings.timeFormat
             ) { event in
                 viewModel.editingEvent = event
             }

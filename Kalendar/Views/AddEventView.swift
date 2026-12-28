@@ -19,6 +19,7 @@ struct EventDraft {
 
 struct AddEventView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     @State private var title: String
     @State private var location: String
@@ -32,6 +33,7 @@ struct AddEventView: View {
 
     private let editingEvent: CalendarEvent?
     private let writableCalendars: [EKCalendar]
+    private let timeFormat: TimeFormatOption
     private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
 
     init(
@@ -39,10 +41,14 @@ struct AddEventView: View {
         editingEvent: CalendarEvent? = nil,
         writableCalendars: [EKCalendar],
         defaultCalendarIdentifier: String?,
+        defaultReminder: EventReminderOption = .none,
+        defaultDurationMinutes: Int = DefaultEventDuration.oneHour.minutes,
+        timeFormat: TimeFormatOption = .system,
         onSave: @escaping (_ draft: EventDraft, _ span: EKSpan) -> Void
     ) {
         self.editingEvent = editingEvent
         self.writableCalendars = writableCalendars
+        self.timeFormat = timeFormat
         self.onSave = onSave
 
         if let editingEvent {
@@ -68,7 +74,7 @@ struct AddEventView: View {
                 second: 0,
                 of: initialDate
             ) ?? initialDate
-            let defaultEnd = calendar.date(byAdding: .hour, value: 1, to: defaultStart) ?? defaultStart
+            let defaultEnd = calendar.date(byAdding: .minute, value: defaultDurationMinutes, to: defaultStart) ?? defaultStart
 
             _title = State(initialValue: "")
             _location = State(initialValue: "")
@@ -81,7 +87,7 @@ struct AddEventView: View {
                     ?? writableCalendars.first?.calendarIdentifier
                     ?? ""
             )
-            _reminder = State(initialValue: .none)
+            _reminder = State(initialValue: defaultReminder)
         }
     }
 
@@ -113,6 +119,7 @@ struct AddEventView: View {
                         displayedComponents: isAllDay ? [.date] : [.date, .hourAndMinute]
                     )
                 }
+                .environment(\.locale, timeFormat.overrideLocale ?? locale)
 
                 Section {
                     Picker("Reminder", selection: $reminder) {

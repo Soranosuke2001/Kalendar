@@ -40,7 +40,15 @@ struct CalendarView: View {
             .navigationTitle("Kalendar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        viewModel.isShowingSearch = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .disabled(!viewModel.hasCalendarAccess)
+                    .accessibilityLabel("Search Events")
+
                     Button("Today") {
                         withAnimation(.snappy(duration: 0.25)) {
                             viewModel.goToToday()
@@ -51,14 +59,6 @@ struct CalendarView: View {
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
-                        viewModel.isShowingSearch = true
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .disabled(!viewModel.hasCalendarAccess)
-                    .accessibilityLabel("Search Events")
-
-                    Button {
                         viewModel.isShowingAddEvent = true
                     } label: {
                         Image(systemName: "plus")
@@ -66,6 +66,13 @@ struct CalendarView: View {
                     }
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Add Event")
+
+                    Button {
+                        viewModel.isShowingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
                 }
 
                 ToolbarItem(placement: .bottomBar) {
@@ -88,7 +95,10 @@ struct CalendarView: View {
                 AddEventView(
                     initialDate: viewModel.selectedDate,
                     writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
+                    defaultReminder: viewModel.settings.defaultReminder,
+                    defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                    timeFormat: viewModel.settings.timeFormat
                 ) { draft, _ in
                     withAnimation(.snappy) {
                         viewModel.createEvent(
@@ -103,13 +113,17 @@ struct CalendarView: View {
                         )
                     }
                 }
+                .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(item: $viewModel.editingEvent) { event in
                 AddEventView(
                     initialDate: event.startDate,
                     editingEvent: event,
                     writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier
+                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
+                    defaultReminder: viewModel.settings.defaultReminder,
+                    defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                    timeFormat: viewModel.settings.timeFormat
                 ) { draft, span in
                     withAnimation(.snappy) {
                         viewModel.updateEvent(
@@ -126,6 +140,7 @@ struct CalendarView: View {
                         )
                     }
                 }
+                .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(
                 isPresented: $viewModel.isShowingSearch,
@@ -134,9 +149,14 @@ struct CalendarView: View {
                 }
             ) {
                 EventSearchView(viewModel: viewModel)
+                    .preferredColorScheme(viewModel.settings.appearance.colorScheme)
             }
             .sheet(isPresented: $viewModel.isShowingCalendarFilter) {
                 CalendarFilterView(calendarService: viewModel.calendarService)
+                    .preferredColorScheme(viewModel.settings.appearance.colorScheme)
+            }
+            .sheet(isPresented: $viewModel.isShowingSettings) {
+                SettingsView(settings: viewModel.settings)
             }
             .alert(
                 "Calendar Error",
@@ -151,10 +171,14 @@ struct CalendarView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
+            .onChange(of: viewModel.settings.weekStart) { _, _ in
+                viewModel.loadEventsForVisibleRange()
+            }
             .task {
                 await viewModel.requestAccessAndLoad()
             }
         }
+        .preferredColorScheme(viewModel.settings.appearance.colorScheme)
     }
 
     @ViewBuilder
