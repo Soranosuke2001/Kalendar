@@ -400,7 +400,9 @@ private struct YearPickerPopoverView: View {
             }
             .frame(width: 150, height: 260)
             .onAppear {
-                proxy.scrollTo(selectedYear, anchor: .center)
+                DispatchQueue.main.async {
+                    proxy.scrollTo(selectedYear, anchor: .center)
+                }
             }
         }
     }

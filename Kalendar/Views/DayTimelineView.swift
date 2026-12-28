@@ -35,26 +35,11 @@ struct DayTimelineView: View {
                 viewModel.editingEvent = event
             }
             .id(viewModel.selectedDate)
-            .simultaneousGesture(horizontalSwipeGesture)
+            .onHorizontalSwipe(
+                onNext: { viewModel.goToNext() },
+                onPrevious: { viewModel.goToPrevious() }
+            )
         }
-    }
-
-    private var horizontalSwipeGesture: some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onEnded { value in
-                let horizontal = value.translation.width
-                let vertical = value.translation.height
-                guard abs(horizontal) > 50, abs(horizontal) > abs(vertical) * 1.5 else {
-                    return
-                }
-                withAnimation(.snappy(duration: 0.25)) {
-                    if horizontal < 0 {
-                        viewModel.goToNext()
-                    } else {
-                        viewModel.goToPrevious()
-                    }
-                }
-            }
     }
 }
 

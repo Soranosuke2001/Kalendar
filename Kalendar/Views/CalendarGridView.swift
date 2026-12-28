@@ -15,6 +15,7 @@ struct CalendarGridView: View {
 
     @State private var anchorMonth: Date
     @State private var scrolledMonth: Date?
+    @State private var programmaticTargetMonth: Date?
 
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
@@ -43,18 +44,32 @@ struct CalendarGridView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledMonth)
             .frame(height: pageHeight)
+            .onScrollPhaseChange { _, newPhase in
+                if newPhase == .interacting {
+                    programmaticTargetMonth = nil
+                }
+            }
             .onChange(of: scrolledMonth) { _, newMonth in
                 guard let newMonth else { return }
+                if let target = programmaticTargetMonth {
+                    if newMonth == target {
+                        programmaticTargetMonth = nil
+                        recenterWindowIfNeeded(for: newMonth)
+                    }
+                    return
+                }
                 viewModel.setDisplayedMonth(newMonth)
                 recenterWindowIfNeeded(for: newMonth)
             }
             .onChange(of: viewModel.displayedMonth) { _, newMonth in
                 guard scrolledMonth != newMonth else { return }
                 if months.contains(newMonth) {
+                    programmaticTargetMonth = newMonth
                     withAnimation(.snappy(duration: 0.35)) {
                         scrolledMonth = newMonth
                     }
                 } else {
+                    programmaticTargetMonth = nil
                     anchorMonth = newMonth
                     scrolledMonth = newMonth
                 }
