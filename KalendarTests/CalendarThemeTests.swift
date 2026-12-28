@@ -182,4 +182,106 @@ struct CalendarThemeTests {
         storage.deleteBackgroundImage()
         #expect(storage.loadBackgroundImageData() == nil)
     }
+
+    @Test func themeColorConvertsFromSwiftUIColorAndValidatesRGBAComponents() throws {
+        let valid = try #require(ThemeColor(rgbaComponents: [0.2, 0.4, 0.6, 0.8]))
+        #expect(valid.rgbaComponents == [0.2, 0.4, 0.6, 0.8])
+
+        let clamped = try #require(ThemeColor(rgbaComponents: [-1.0, 2.0, 0.5, 1.5]))
+        #expect(clamped.rgbaComponents == [0.0, 1.0, 0.5, 1.0])
+
+        #expect(ThemeColor(rgbaComponents: [0.2, 0.4]) == nil)
+        #expect(ThemeColor(rgbaComponents: [0.1, 0.2, 0.3, 0.4, 0.5]) == nil)
+
+        let swiftUIColor = Color(.sRGB, red: 0.25, green: 0.5, blue: 0.75, opacity: 1.0)
+        let converted = ThemeColor(color: swiftUIColor)
+        #expect(abs(converted.red - 0.25) < 0.01)
+        #expect(abs(converted.green - 0.5) < 0.01)
+        #expect(abs(converted.blue - 0.75) < 0.01)
+        #expect(abs(converted.alpha - 1.0) < 0.01)
+    }
+
+    @Test func calendarThemeResolvedColorsAndPresetUniqueness() {
+        let defaults = CalendarTheme.default
+        #expect(defaults.resolvedTodayHighlightColor == .accentColor)
+        #expect(defaults.resolvedTodaySelectedTextColor == .white)
+        #expect(defaults.resolvedSelectedDayCircleColor == .primary)
+        #expect(defaults.resolvedCurrentTimeIndicatorColor == .red)
+        #expect(defaults.resolvedDateTextColor(isCurrentMonth: true) == .primary)
+
+        let brightToday = ThemeColor(red: 0.95, green: 0.92, blue: 0.70)
+        let darkDate = ThemeColor(red: 0.12, green: 0.18, blue: 0.28)
+        let custom = CalendarTheme(
+            backgroundStyle: .color,
+            dateTextColor: darkDate,
+            todayHighlightColor: brightToday
+        )
+        #expect(custom.resolvedTodayHighlightColor == brightToday.color)
+        #expect(custom.resolvedTodaySelectedTextColor == .black)
+        #expect(custom.resolvedCurrentTimeIndicatorColor == brightToday.color)
+        #expect(custom.resolvedSelectedDayCircleColor == darkDate.color)
+        #expect(custom.resolvedSelectedDayTextColor == .white)
+        #expect(custom.resolvedDateTextColor(isCurrentMonth: true) == darkDate.color)
+
+        let presetGroups = [
+            ThemeColor.backgroundPresets,
+            ThemeColor.dateTextPresets,
+            ThemeColor.todayHighlightPresets
+        ]
+        for group in presetGroups {
+            #expect(!group.isEmpty)
+            #expect(Set(group.map(\.id)).count == group.count)
+        }
+    }
+
+    @Test func appSettingsInMemoryIsolationAndFullResetClearsThemeAndImage() throws {
+        let (defaults, suiteName) = try makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let inMemory = AppSettings(userDefaults: defaults, inMemory: true)
+        inMemory.backgroundStyle = .color
+        inMemory.backgroundColor = ThemeColor(red: 0.3, green: 0.4, blue: 0.5)
+        inMemory.backgroundDimOpacity = 0.55
+        inMemory.backgroundBlurRadius = 10.0
+        inMemory.dateTextColor = ThemeColor(red: 0.1, green: 0.1, blue: 0.1)
+        inMemory.todayHighlightColor = ThemeColor(red: 0.9, green: 0.2, blue: 0.2)
+        try inMemory.setBackgroundImageData(Data([0x01, 0x02, 0x03]))
+
+        #expect(defaults.object(forKey: "settings.theme.backgroundStyle") == nil)
+        #expect(defaults.object(forKey: "settings.theme.backgroundColor") == nil)
+        #expect(defaults.object(forKey: "settings.theme.backgroundDimOpacity") == nil)
+        #expect(defaults.object(forKey: "settings.theme.backgroundBlurRadius") == nil)
+        #expect(defaults.object(forKey: "settings.theme.dateTextColor") == nil)
+        #expect(defaults.object(forKey: "settings.theme.todayHighlightColor") == nil)
+
+        let imageStorage = InMemoryThemeImageStorage()
+        let persisted = AppSettings(userDefaults: defaults, imageStorage: imageStorage)
+        persisted.dateTextColor = ThemeColor(red: 0.2, green: 0.2, blue: 0.2)
+        persisted.todayHighlightColor = ThemeColor(red: 0.8, green: 0.3, blue: 0.3)
+        try persisted.setBackgroundImageData(Data([0xAA, 0xBB]))
+        #expect(imageStorage.loadBackgroundImageData() == Data([0xAA, 0xBB]))
+
+        persisted.resetToDefaults()
+        #expect(persisted.backgroundStyle == .system)
+        #expect(persisted.backgroundImageData == nil)
+        #expect(persisted.dateTextColor == nil)
+        #expect(persisted.todayHighlightColor == nil)
+        #expect(imageStorage.loadBackgroundImageData() == nil)
+    }
+
+    @Test func diskThemeImageStorageDoesNotUpscaleSmallerImages() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kalendar-theme-small-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let storage = DiskThemeImageStorage(directoryURL: tempDir, maxPixelDimension: 512)
+        let smallPNG = try makeSamplePNGData(size: CGSize(width: 32, height: 24))
+        let saved = try storage.saveBackgroundImageData(smallPNG)
+
+        let decodedImage = try #require(UIImage(data: saved))
+        let width = decodedImage.size.width * decodedImage.scale
+        let height = decodedImage.size.height * decodedImage.scale
+        #expect(width == 32)
+        #expect(height == 24)
+    }
 }
