@@ -16,13 +16,36 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
   - Default reminder and default duration for new events
   - Toolbar layout update (Search left of Today, Settings right of Add)
 
-## Next Candidates
-- [ ] Baseline unit tests in `KalendarTests` (`events(for:)`, `timelineLayout(for:)`, `daysInMonthGrid`, `EventReminderOption`)
-- [ ] Creating and editing recurrence rules (`EKRecurrenceRule`: Daily, Weekly, Monthly, Yearly)
-- [ ] Settings v2+ additions (see [docs/specs/settings.md](./specs/settings.md#planned--later-for-settings))
-- [ ] Timeline interactions (tap empty hour slot to quick-add, drag to reschedule)
+## Future Backlog (Unordered)
 
-## Later
+### Theming & Visual Customization
+- [ ] Custom calendar background color
+- [ ] Custom calendar background image
+- [ ] Custom default date text color
+- [ ] Custom highlight color for the current day
+- [ ] Custom date color for holidays
+
+### Calendar Views, Navigation & Motion
+- [ ] Year view showing all 12 months and dates (Apple Calendar style)
+- [ ] Vertical touch scroll between months
+- [ ] Horizontal touch scroll between months *(maybe)*
+- [ ] Transitions and animations when switching between Year / Month / Week / Day
+- [ ] Timeline interactions (tap empty hour slot to quick-add, drag to reschedule)
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
-- [ ] Natural-language quick event entry
+
+### Events, Search & Voice
+- [ ] Custom reminder time (beyond fixed presets)
+- [ ] Custom date range picker in event search
+- [ ] Creating and editing recurrence rules (`EKRecurrenceRule`: Daily, Weekly, Monthly, Yearly)
+- [ ] Location search and autocomplete via Apple Maps, Google Maps, or another location service
+- [ ] Quick-add events using speech-to-text (and natural-language parsing)
+- [ ] Siri integration (App Intents / Shortcuts)
+
+### Settings, Localization, Account & Support
+- [ ] Change default app language in Settings
+- [ ] Support page with a ticket submission form for bug reports and feature requests
+- [ ] Social login and cloud backup option
+
+### Engineering & Quality
+- [ ] Baseline unit tests in `KalendarTests` (`events(for:)`, `timelineLayout(for:)`, `daysInMonthGrid`, `EventReminderOption`)
 - [ ] Extract `CalendarService` protocol seam and split `CalendarViewModel` helpers as features grow

@@ -32,7 +32,16 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 - Includes a destructive **Reset to Defaults** button with a confirmation dialog.
 
 ## Planned / Later for Settings
-- Default calendar override for new events (when EventKit access is granted)
-- Custom accent color / theme presets
-- Default search window preference (`±6 Months`, `±1 Year`, `±2 Years`)
-- iCloud settings sync (`NSUbiquitousKeyValueStore`) if needed across devices
+- **Theming & Visual Customization:**
+  - Custom calendar background color or background image
+  - Custom default date color, current-day highlight color, and holiday date color
+  - Custom accent color / theme presets
+- **Calendar & Event Defaults:**
+  - Default calendar override for new events (when EventKit access is granted)
+  - Custom reminder time option
+  - Default search window preference (`±6 Months`, `±1 Year`, `±2 Years`)
+- **Localization, Account & Support:**
+  - App language selector (override default language)
+  - Social login + cloud backup option (settings and app data)
+  - Support page with a form to submit bug reports and improvement tickets
+
