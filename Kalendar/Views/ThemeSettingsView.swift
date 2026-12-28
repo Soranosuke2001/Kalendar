@@ -239,9 +239,18 @@ private struct ThemePreviewCard: View {
                         Text(day.number)
                             .font(.caption.weight(day.isToday || day.isSelected ? .semibold : .regular))
                             .monospacedDigit()
-                            .foregroundStyle(previewDayTextColor(day: day))
+                            .foregroundStyle(
+                                theme.dayForegroundColor(
+                                    isSelected: day.isSelected,
+                                    isToday: day.isToday,
+                                    isHoliday: day.isHoliday,
+                                    isCurrentMonth: day.isCurrentMonth
+                                )
+                            )
                             .frame(width: 28, height: 28)
-                            .background(previewDayBackground(day: day))
+                            .background(
+                                Circle().fill(theme.dayBackgroundColor(isSelected: day.isSelected, isToday: day.isToday))
+                            )
 
                         Circle()
                             .fill(
@@ -282,29 +291,6 @@ private struct ThemePreviewCard: View {
             RoundedRectangle(cornerRadius: 14)
                 .strokeBorder(Color(.separator).opacity(0.4), lineWidth: 0.5)
         )
-    }
-
-    private func previewDayTextColor(day: PreviewDay) -> Color {
-        if day.isSelected {
-            return day.isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
-        }
-        if day.isToday {
-            return theme.resolvedTodayHighlightColor
-        }
-        return theme.resolvedDateTextColor(isCurrentMonth: day.isCurrentMonth, isHoliday: day.isHoliday)
-    }
-
-    @ViewBuilder
-    private func previewDayBackground(day: PreviewDay) -> some View {
-        if day.isSelected {
-            Circle()
-                .fill(day.isToday ? theme.resolvedTodayHighlightColor : theme.resolvedSelectedDayCircleColor)
-        } else if day.isToday {
-            Circle()
-                .fill(theme.resolvedTodayHighlightColor.opacity(0.16))
-        } else {
-            Color.clear
-        }
     }
 }
 

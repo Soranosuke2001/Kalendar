@@ -1,0 +1,122 @@
+//
+//  CalendarDateHelper.swift
+//  Kalendar
+//
+
+import Foundation
+
+struct CalendarDay: Identifiable, Hashable {
+    let date: Date
+    let isCurrentMonth: Bool
+
+    var id: Date { date }
+}
+
+enum CalendarDateHelper {
+    static func formatStyle(for calendar: Calendar) -> Date.FormatStyle {
+        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+    }
+
+    static func weekdaySymbols(calendar: Calendar) -> [String] {
+        let symbols = calendar.shortWeekdaySymbols
+        let firstWeekdayIndex = calendar.firstWeekday - 1
+        return Array(symbols[firstWeekdayIndex...]) + Array(symbols[..<firstWeekdayIndex])
+    }
+
+    static func daysInMonthGrid(for month: Date, calendar: Calendar) -> [CalendarDay] {
+        guard
+            let monthInterval = calendar.dateInterval(of: .month, for: month),
+            let monthFirstWeek = calendar.dateInterval(of: .weekOfMonth, for: monthInterval.start),
+            let lastDayOfMonth = calendar.date(byAdding: .day, value: -1, to: monthInterval.end),
+            let monthLastWeek = calendar.dateInterval(of: .weekOfMonth, for: lastDayOfMonth)
+        else {
+            return []
+        }
+
+        var days: [CalendarDay] = []
+        var current = monthFirstWeek.start
+
+        while current < monthLastWeek.end {
+            let isCurrentMonth = calendar.isDate(current, equalTo: month, toGranularity: .month)
+            days.append(CalendarDay(date: current, isCurrentMonth: isCurrentMonth))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: current) else { break }
+            current = next
+        }
+
+        return days
+    }
+
+    static func monthWindow(
+        centeredOn anchor: Date,
+        radius: Int = 24,
+        calendar: Calendar
+    ) -> [Date] {
+        guard let anchorStart = calendar.dateInterval(of: .month, for: anchor)?.start else {
+            return [anchor]
+        }
+        return (-radius...radius).compactMap { offset in
+            guard let shifted = calendar.date(byAdding: .month, value: offset, to: anchorStart) else {
+                return nil
+            }
+            return calendar.dateInterval(of: .month, for: shifted)?.start
+        }
+    }
+
+    static func daysInWeek(containing date: Date, calendar: Calendar) -> [Date] {
+        guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: date) else {
+            return [date]
+        }
+
+        return (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: weekInterval.start)
+        }
+    }
+
+    static func headerMonthLabel(
+        displayMode: CalendarDisplayMode,
+        displayedMonth: Date,
+        selectedDate: Date,
+        weekDays: [Date],
+        calendar: Calendar
+    ) -> String {
+        let style = formatStyle(for: calendar)
+        switch displayMode {
+        case .month:
+            return displayedMonth.formatted(style.month(.wide))
+        case .week:
+            guard let first = weekDays.first, let last = weekDays.last else {
+                return selectedDate.formatted(style.month(.wide))
+            }
+            if calendar.isDate(first, equalTo: last, toGranularity: .month) {
+                return first.formatted(style.month(.wide))
+            }
+            let startMonth = first.formatted(style.month(.abbreviated))
+            let endMonth = last.formatted(style.month(.abbreviated))
+            return "\(startMonth) – \(endMonth)"
+        case .day:
+            return selectedDate.formatted(style.month(.abbreviated))
+        }
+    }
+
+    static func headerYearLabel(
+        displayMode: CalendarDisplayMode,
+        displayedYear: Int,
+        weekDays: [Date],
+        calendar: Calendar
+    ) -> String {
+        switch displayMode {
+        case .month, .day:
+            return String(displayedYear)
+        case .week:
+            guard let first = weekDays.first, let last = weekDays.last else {
+                return String(displayedYear)
+            }
+            if calendar.isDate(first, equalTo: last, toGranularity: .year) {
+                return String(calendar.component(.year, from: first))
+            }
+            let startYear = calendar.component(.year, from: first)
+            let endYear = calendar.component(.year, from: last)
+            return "\(startYear) – \(endYear)"
+        }
+    }
+}

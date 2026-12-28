@@ -47,7 +47,7 @@ struct CalendarView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button {
-                        viewModel.isShowingSearch = true
+                        viewModel.activeSheet = .search
                     } label: {
                         Image(systemName: "magnifyingglass")
                     }
@@ -64,7 +64,7 @@ struct CalendarView: View {
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
-                        viewModel.isShowingAddEvent = true
+                        viewModel.activeSheet = .addEvent
                     } label: {
                         Image(systemName: "plus")
                             .fontWeight(.semibold)
@@ -73,7 +73,7 @@ struct CalendarView: View {
                     .accessibilityLabel("Add Event")
 
                     Button {
-                        viewModel.isShowingSettings = true
+                        viewModel.activeSheet = .settings
                     } label: {
                         Image(systemName: "gearshape")
                     }
@@ -82,7 +82,7 @@ struct CalendarView: View {
 
                 ToolbarItem(placement: .bottomBar) {
                     Button {
-                        viewModel.isShowingCalendarFilter = true
+                        viewModel.activeSheet = .calendarFilter
                     } label: {
                         HStack(spacing: 6) {
                             Text("Calendars")
@@ -96,91 +96,14 @@ struct CalendarView: View {
                     .disabled(!viewModel.hasCalendarAccess)
                 }
             }
-            .sheet(isPresented: $viewModel.isShowingAddEvent) {
-                AddEventView(
-                    initialDate: viewModel.selectedDate,
-                    writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
-                    defaultReminder: viewModel.settings.defaultReminder,
-                    defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
-                    calendar: viewModel.calendar,
-                    timeFormat: viewModel.settings.timeFormat
-                ) { draft, _ in
-                    withAnimation(.snappy) {
-                        viewModel.createEvent(
-                            title: draft.title,
-                            startDate: draft.startDate,
-                            endDate: draft.endDate,
-                            isAllDay: draft.isAllDay,
-                            location: draft.location,
-                            notes: draft.notes,
-                            calendarIdentifier: draft.calendarIdentifier,
-                            reminder: draft.reminder,
-                            recurrence: draft.recurrence
-                        )
-                    }
-                }
-                .preferredColorScheme(viewModel.settings.appearance.colorScheme)
-            }
-            .sheet(item: $viewModel.editingEvent) { event in
-                AddEventView(
-                    initialDate: event.startDate,
-                    editingEvent: event,
-                    isReadOnly: !viewModel.canModifyEvent(event),
-                    writableCalendars: viewModel.calendarService.writableCalendars,
-                    defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
-                    defaultReminder: viewModel.settings.defaultReminder,
-                    defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
-                    calendar: viewModel.calendar,
-                    timeFormat: viewModel.settings.timeFormat,
-                    onDelete: { span in
-                        withAnimation(.snappy) {
-                            viewModel.deleteEvent(event, span: span)
-                        }
-                    },
-                    onSave: { draft, span in
-                        withAnimation(.snappy) {
-                            viewModel.updateEvent(
-                                originalEvent: event,
-                                title: draft.title,
-                                startDate: draft.startDate,
-                                endDate: draft.endDate,
-                                isAllDay: draft.isAllDay,
-                                location: draft.location,
-                                notes: draft.notes,
-                                calendarIdentifier: draft.calendarIdentifier,
-                                reminder: draft.reminder,
-                                recurrence: draft.recurrence,
-                                span: span
-                            )
-                        }
-                    }
-                )
-                .preferredColorScheme(viewModel.settings.appearance.colorScheme)
-            }
             .sheet(
-                isPresented: $viewModel.isShowingSearch,
+                item: $viewModel.activeSheet,
                 onDismiss: {
                     viewModel.presentPendingSearchEventIfNeeded()
                 }
-            ) {
-                EventSearchView(viewModel: viewModel)
+            ) { sheet in
+                sheetContent(for: sheet)
                     .preferredColorScheme(viewModel.settings.appearance.colorScheme)
-            }
-            .sheet(isPresented: $viewModel.isShowingCalendarFilter) {
-                CalendarFilterView(
-                    calendarService: viewModel.calendarService,
-                    theme: viewModel.settings.theme
-                )
-                    .preferredColorScheme(viewModel.settings.appearance.colorScheme)
-            }
-            .sheet(isPresented: $viewModel.isShowingSettings) {
-                SettingsView(
-                    settings: viewModel.settings,
-                    onResetSampleData: {
-                        viewModel.resetSampleData()
-                    }
-                )
             }
             .alert(
                 "Calendar Error",
@@ -208,9 +131,91 @@ struct CalendarView: View {
         .preferredColorScheme(viewModel.settings.appearance.colorScheme)
     }
 
+    @ViewBuilder
+    private func sheetContent(for sheet: CalendarActiveSheet) -> some View {
+        switch sheet {
+        case .addEvent:
+            AddEventView(
+                initialDate: viewModel.selectedDate,
+                writableCalendars: viewModel.calendarService.writableCalendars,
+                defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
+                defaultReminder: viewModel.settings.defaultReminder,
+                defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                calendar: viewModel.calendar,
+                timeFormat: viewModel.settings.timeFormat
+            ) { draft, _ in
+                withAnimation(.snappy) {
+                    viewModel.createEvent(
+                        title: draft.title,
+                        startDate: draft.startDate,
+                        endDate: draft.endDate,
+                        isAllDay: draft.isAllDay,
+                        location: draft.location,
+                        notes: draft.notes,
+                        calendarIdentifier: draft.calendarIdentifier,
+                        reminder: draft.reminder,
+                        recurrence: draft.recurrence
+                    )
+                }
+            }
+
+        case .editEvent(let event):
+            AddEventView(
+                initialDate: event.startDate,
+                editingEvent: event,
+                isReadOnly: !viewModel.canModifyEvent(event),
+                writableCalendars: viewModel.calendarService.writableCalendars,
+                defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.id,
+                defaultReminder: viewModel.settings.defaultReminder,
+                defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                calendar: viewModel.calendar,
+                timeFormat: viewModel.settings.timeFormat,
+                onDelete: { span in
+                    withAnimation(.snappy) {
+                        viewModel.deleteEvent(event, span: span)
+                    }
+                },
+                onSave: { draft, span in
+                    withAnimation(.snappy) {
+                        viewModel.updateEvent(
+                            originalEvent: event,
+                            title: draft.title,
+                            startDate: draft.startDate,
+                            endDate: draft.endDate,
+                            isAllDay: draft.isAllDay,
+                            location: draft.location,
+                            notes: draft.notes,
+                            calendarIdentifier: draft.calendarIdentifier,
+                            reminder: draft.reminder,
+                            recurrence: draft.recurrence,
+                            span: span
+                        )
+                    }
+                }
+            )
+
+        case .search:
+            EventSearchView(viewModel: viewModel)
+
+        case .calendarFilter:
+            CalendarFilterView(
+                calendarService: viewModel.calendarService,
+                theme: viewModel.settings.theme
+            )
+
+        case .settings:
+            SettingsView(
+                settings: viewModel.settings,
+                onResetSampleData: {
+                    viewModel.resetSampleData()
+                }
+            )
+        }
+    }
+
     private var sampleDataBanner: some View {
         Button {
-            viewModel.isShowingSettings = true
+            viewModel.activeSheet = .settings
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "flask.fill")

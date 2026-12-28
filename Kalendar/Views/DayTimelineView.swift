@@ -19,7 +19,7 @@ struct DayTimelineView: View {
                     events: viewModel.selectedDayAllDayEvents,
                     theme: theme
                 ) { event in
-                    viewModel.editingEvent = event
+                    viewModel.activeSheet = .editEvent(event)
                 }
                 Divider()
             }
@@ -32,7 +32,7 @@ struct DayTimelineView: View {
                 theme: theme,
                 currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
-                viewModel.editingEvent = event
+                viewModel.activeSheet = .editEvent(event)
             }
             .id(viewModel.selectedDate)
             .onHorizontalSwipe(

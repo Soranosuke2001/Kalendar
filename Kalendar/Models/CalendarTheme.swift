@@ -156,6 +156,32 @@ struct CalendarTheme: Equatable, Sendable {
         }
         return isCurrentMonth ? .primary : .secondary.opacity(0.4)
     }
+
+    func dayForegroundColor(
+        isSelected: Bool,
+        isToday: Bool,
+        isHoliday: Bool = false,
+        isCurrentMonth: Bool = true
+    ) -> Color {
+        if isSelected {
+            return isToday ? resolvedTodaySelectedTextColor : resolvedSelectedDayTextColor
+        }
+        if isToday {
+            return resolvedTodayHighlightColor
+        }
+        return resolvedDateTextColor(isCurrentMonth: isCurrentMonth, isHoliday: isHoliday)
+    }
+
+    func dayBackgroundColor(isSelected: Bool, isToday: Bool) -> Color {
+        if isSelected {
+            return isToday ? resolvedTodayHighlightColor : resolvedSelectedDayCircleColor
+        }
+        if isToday {
+            return resolvedTodayHighlightColor.opacity(0.16)
+        }
+        return .clear
+    }
+
     func resolvedEventColor(for event: CalendarEvent) -> Color {
         if syncHolidayCalendarColor && event.isHoliday {
             return resolvedHolidayDateTextColor(isCurrentMonth: true)

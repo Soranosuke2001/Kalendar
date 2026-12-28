@@ -30,7 +30,7 @@ struct WeekTimelineView: View {
                     events: viewModel.selectedDayAllDayEvents,
                     theme: theme
                 ) { event in
-                    viewModel.editingEvent = event
+                    viewModel.activeSheet = .editEvent(event)
                 }
                 Divider()
             }
@@ -43,7 +43,7 @@ struct WeekTimelineView: View {
                 theme: theme,
                 currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
             ) { event in
-                viewModel.editingEvent = event
+                viewModel.activeSheet = .editEvent(event)
             }
             .id(viewModel.selectedDate)
             .onHorizontalSwipe(
@@ -74,9 +74,17 @@ struct WeekTimelineView: View {
                         Text(viewModel.dayNumber(for: day))
                             .font(.subheadline.weight(isSelected || isToday ? .semibold : .regular))
                             .monospacedDigit()
-                            .foregroundStyle(dayTextColor(isSelected: isSelected, isToday: isToday, isHoliday: isHoliday))
+                            .foregroundStyle(
+                                theme.dayForegroundColor(
+                                    isSelected: isSelected,
+                                    isToday: isToday,
+                                    isHoliday: isHoliday
+                                )
+                            )
                             .frame(width: 34, height: 34)
-                            .background(dayBackground(isSelected: isSelected, isToday: isToday))
+                            .background(
+                                Circle().fill(theme.dayBackgroundColor(isSelected: isSelected, isToday: isToday))
+                            )
 
                         HStack(spacing: 3) {
                             ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
@@ -92,29 +100,6 @@ struct WeekTimelineView: View {
                 }
                 .buttonStyle(.plain)
             }
-        }
-    }
-
-    private func dayTextColor(isSelected: Bool, isToday: Bool, isHoliday: Bool) -> Color {
-        if isSelected {
-            return isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
-        }
-        if isToday {
-            return theme.resolvedTodayHighlightColor
-        }
-        return theme.resolvedDateTextColor(isCurrentMonth: true, isHoliday: isHoliday)
-    }
-
-    @ViewBuilder
-    private func dayBackground(isSelected: Bool, isToday: Bool) -> some View {
-        if isSelected {
-            Circle()
-                .fill(isToday ? theme.resolvedTodayHighlightColor : theme.resolvedSelectedDayCircleColor)
-        } else if isToday {
-            Circle()
-                .fill(theme.resolvedTodayHighlightColor.opacity(0.16))
-        } else {
-            Color.clear
         }
     }
 }
