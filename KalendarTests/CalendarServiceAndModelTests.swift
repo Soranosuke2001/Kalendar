@@ -1,0 +1,187 @@
+//
+//  CalendarServiceAndModelTests.swift
+//  KalendarTests
+//
+
+import EventKit
+import Foundation
+import Testing
+@testable import Kalendar
+
+@MainActor
+struct CalendarServiceAndModelTests {
+    @Test func searchWindowDateRangeSpansExpectedMonths() {
+        let calendar = TestFixtures.calendar()
+        let reference = TestFixtures.date(2026, 6, 15, hour: 12, calendar: calendar)
+        let cases: [(EventSearchWindow, Int)] = [
+            (.sixMonths, 6),
+            (.oneYear, 12),
+            (.twoYears, 24)
+        ]
+
+        for (window, months) in cases {
+            let range = window.dateRange(around: reference, calendar: calendar)
+            #expect(range.start == calendar.date(byAdding: .month, value: -months, to: reference))
+            #expect(range.end == calendar.date(byAdding: .month, value: months, to: reference))
+        }
+    }
+
+    @Test func calendarServiceErrorProvidesUserFacingDescriptions() {
+        #expect(CalendarServiceError.accessDenied.errorDescription?.isEmpty == false)
+        #expect(CalendarServiceError.eventNotFound.errorDescription?.isEmpty == false)
+    }
+
+    @Test func calendarEventDefaultsAndMockEventsAreConsistent() {
+        let calendar = TestFixtures.calendar()
+        let start = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        let end = TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+
+        let plain = CalendarEvent(title: "Plain", startDate: start, endDate: end)
+        #expect(plain.hasAlarm == false)
+        #expect(plain.isRecurring == false)
+
+        let withReminder = CalendarEvent(title: "Alerted", startDate: start, endDate: end, reminder: .tenMinutesBefore, recurrence: .weekly)
+        #expect(withReminder.hasAlarm == true)
+        #expect(withReminder.isRecurring == true)
+
+        let overridden = CalendarEvent(title: "Override", startDate: start, endDate: end, reminder: .none, hasAlarm: true)
+        #expect(overridden.hasAlarm == true)
+
+        let mocks = CalendarEvent.mockEvents(relativeTo: start, calendar: calendar)
+        #expect(mocks.count == 5)
+        #expect(mocks.contains { $0.isAllDay })
+        #expect(mocks.contains { $0.isRecurring })
+    }
+
+    @Test func mockServiceCalendarTogglingAndDefaultCalendar() {
+        let calendar = TestFixtures.calendar()
+        let ref = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let mock = MockCalendarService(events: [], referenceDate: ref, calendar: calendar)
+
+        #expect(mock.defaultCalendar?.id == SampleCalendarData.workCalendar.id)
+        #expect(mock.isCalendarEnabled(SampleCalendarData.workCalendar.id) == true)
+
+        mock.setAllCalendars(enabled: false)
+        #expect(mock.enabledCalendars.isEmpty)
+        #expect(mock.isCalendarEnabled(SampleCalendarData.workCalendar.id) == false)
+
+        mock.setAllCalendars(enabled: true)
+        #expect(mock.enabledCalendars.count == mock.allCalendars.count)
+    }
+
+    @Test func mockServiceFetchAndSearchHandleBoundariesAndFields() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let june16 = TestFixtures.date(2026, 6, 16, calendar: calendar)
+
+        let byLocation = TestFixtures.event(
+            id: "loc",
+            title: "Beta",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar),
+            location: "Shibuya HQ"
+        )
+        let byNotes = TestFixtures.event(
+            id: "notes",
+            title: "Alpha",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar), // zero-duration
+            notes: "Meet near SHIBUYA station"
+        )
+        let hiddenCalendarEvent = TestFixtures.event(
+            id: "hidden",
+            title: "Shibuya Holiday",
+            start: june15,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true,
+            calendarIdentifier: SampleCalendarData.holidaysCalendar.id
+        )
+
+        let mock = MockCalendarService(
+            events: [byLocation, byNotes, hiddenCalendarEvent],
+            referenceDate: june15,
+            calendar: calendar
+        )
+
+        // Invalid range returns empty.
+        #expect(mock.fetchEvents(from: june16, to: june15).isEmpty)
+        #expect(mock.fetchEvents(from: june15, to: june15).isEmpty)
+        #expect(mock.fetchEvents(from: june15, to: june16).count == 3)
+
+        // Blank search returns empty; disabling holidays hides its match; ties sort by title.
+        #expect(mock.searchEvents(matching: "   ", from: june15, to: june16).isEmpty)
+        mock.setCalendar(SampleCalendarData.holidaysCalendar.id, enabled: false)
+        let matches = mock.searchEvents(matching: "shibuya", from: june15, to: june16)
+        #expect(matches.map(\.id) == ["notes", "loc"])
+    }
+
+    @Test func mockServiceSaveUpdateAndDeleteEnforceInvariantsAndSpans() throws {
+        let calendar = TestFixtures.calendar()
+        let start = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        let earlierEnd = TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar)
+
+        let mock = MockCalendarService(events: [], referenceDate: start, calendar: calendar)
+        var changeNotifications = 0
+        mock.onStoreChanged = { changeNotifications += 1 }
+        let initialToken = mock.storeChangeToken
+
+        // Saving with endDate < startDate clamps endDate, and read-only calendar falls back to defaultCalendar.
+        try mock.saveEvent(
+            title: "Clamped",
+            startDate: start,
+            endDate: earlierEnd,
+            isAllDay: false,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: SampleCalendarData.holidaysCalendar.id,
+            reminder: .none
+        )
+
+        #expect(changeNotifications == 1)
+        #expect(mock.storeChangeToken != initialToken)
+
+        let rangeStart = TestFixtures.date(2026, 6, 1, calendar: calendar)
+        let rangeEnd = TestFixtures.date(2026, 7, 1, calendar: calendar)
+        let saved = try #require(mock.fetchEvents(from: rangeStart, to: rangeEnd).first)
+        #expect(saved.endDate == start)
+        #expect(saved.calendarIdentifier == SampleCalendarData.workCalendar.id)
+
+        // Updating a non-existent event throws eventNotFound.
+        let ghost = TestFixtures.event(id: "missing", title: "Ghost", start: start, end: start)
+        #expect(throws: CalendarServiceError.eventNotFound) {
+            try mock.updateEvent(
+                originalEvent: ghost,
+                title: "Nope",
+                startDate: start,
+                endDate: start,
+                isAllDay: false,
+                location: nil,
+                notes: nil,
+                calendarIdentifier: nil,
+                reminder: .none,
+                span: .thisEvent
+            )
+        }
+
+        // Recurring deletion: .thisEvent removes one occurrence; .futureEvents removes target and later ones.
+        let seriesEvents = (0..<4).map { week in
+            let occStart = TestFixtures.date(2026, 6, 1 + week * 7, hour: 9, calendar: calendar)
+            let occEnd = TestFixtures.date(2026, 6, 1 + week * 7, hour: 10, calendar: calendar)
+            return TestFixtures.event(
+                id: "series-\(week)",
+                eventIdentifier: "series-id",
+                title: "Weekly",
+                start: occStart,
+                end: occEnd,
+                recurrence: .weekly
+            )
+        }
+        let seriesMock = MockCalendarService(events: seriesEvents, referenceDate: start, calendar: calendar)
+
+        try seriesMock.deleteEvent(seriesEvents[0], span: .thisEvent)
+        #expect(seriesMock.fetchEvents(from: rangeStart, to: rangeEnd).map(\.id) == ["series-1", "series-2", "series-3"])
+
+        try seriesMock.deleteEvent(seriesEvents[2], span: .futureEvents)
+        #expect(seriesMock.fetchEvents(from: rangeStart, to: rangeEnd).map(\.id) == ["series-1"])
+    }
+}

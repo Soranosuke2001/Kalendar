@@ -1,0 +1,446 @@
+//
+//  CalendarViewModelTests.swift
+//  KalendarTests
+//
+
+import EventKit
+import Foundation
+import SwiftUI
+import Testing
+@testable import Kalendar
+
+@MainActor
+struct CalendarViewModelTests {
+    // MARK: - Date Grids, Weeks & Visible Ranges
+
+    @Test func monthGridAndWeekdaySymbolsRespectWeekStartAndLeapYear() {
+        let baseCalendar = TestFixtures.calendar(firstWeekday: 1)
+        let june15 = TestFixtures.date(2026, 6, 15, hour: 9, calendar: baseCalendar)
+        let settings = AppSettings(inMemory: true)
+        settings.weekStart = .sunday
+
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: baseCalendar, settings: settings)
+
+        // June 2026 starts on Monday; Sunday-first grid begins May 31 and spans 5 weeks (35 days).
+        let sundayGrid = viewModel.daysInMonthGrid
+        #expect(sundayGrid.count == 35)
+        #expect(sundayGrid.first?.date == TestFixtures.date(2026, 5, 31, calendar: baseCalendar))
+        #expect(sundayGrid.first?.isCurrentMonth == false)
+        #expect(sundayGrid.filter(\.isCurrentMonth).count == 30)
+        #expect(viewModel.weekdaySymbols == ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+
+        // Switching to Monday-first starts the grid on June 1 and rotates weekday symbols.
+        settings.weekStart = .monday
+        let mondayGrid = viewModel.daysInMonthGrid
+        #expect(mondayGrid.first?.date == TestFixtures.date(2026, 6, 1, calendar: baseCalendar))
+        #expect(mondayGrid.first?.isCurrentMonth == true)
+        #expect(viewModel.weekdaySymbols.first == "Mon")
+        #expect(viewModel.weekdaySymbols.last == "Sun")
+
+        // Leap month (Feb 2028) includes Feb 29.
+        let leapDay = TestFixtures.date(2028, 2, 29, calendar: baseCalendar)
+        viewModel.selectDate(leapDay)
+        let febGrid = viewModel.daysInMonthGrid
+        #expect(febGrid.filter(\.isCurrentMonth).count == 29)
+        #expect(febGrid.contains { $0.date == leapDay && $0.isCurrentMonth })
+    }
+
+    @Test func visibleDateRangeAndSelectedWeekMatchDisplayMode() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let wednesday = TestFixtures.date(2026, 6, 17, hour: 10, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: wednesday, calendar: calendar)
+
+        // Month mode covers full grid (inclusive first day -> exclusive day after last grid day).
+        viewModel.displayMode = .month
+        let monthRange = viewModel.visibleDateRange
+        #expect(monthRange.start == TestFixtures.date(2026, 5, 31, calendar: calendar))
+        #expect(monthRange.end == TestFixtures.date(2026, 7, 5, calendar: calendar))
+
+        // Week mode covers Sunday Jun 14 -> Sunday Jun 21 (exclusive).
+        viewModel.displayMode = .week
+        let weekDays = viewModel.daysInSelectedWeek
+        #expect(weekDays.count == 7)
+        #expect(weekDays.first == TestFixtures.date(2026, 6, 14, calendar: calendar))
+        #expect(weekDays.last == TestFixtures.date(2026, 6, 20, calendar: calendar))
+        let weekRange = viewModel.visibleDateRange
+        #expect(weekRange.start == TestFixtures.date(2026, 6, 14, calendar: calendar))
+        #expect(weekRange.end == TestFixtures.date(2026, 6, 21, calendar: calendar))
+
+        // Day mode covers start of selected day -> next day midnight.
+        viewModel.displayMode = .day
+        let dayRange = viewModel.visibleDateRange
+        #expect(dayRange.start == TestFixtures.date(2026, 6, 17, calendar: calendar))
+        #expect(dayRange.end == TestFixtures.date(2026, 6, 18, calendar: calendar))
+    }
+
+    // MARK: - Navigation & Formatting
+
+    @Test func navigationAdvancesAndRetreatsAcrossModesAndYearRollover() {
+        let calendar = TestFixtures.calendar()
+        let dec15 = TestFixtures.date(2026, 12, 15, hour: 9, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: dec15, calendar: calendar)
+
+        // Month mode: Dec 2026 -> Jan 2027 -> Dec 2026
+        viewModel.displayMode = .month
+        viewModel.goToNext()
+        #expect(viewModel.displayedMonth == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        viewModel.goToPrevious()
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 12, 1, calendar: calendar))
+
+        // Week mode: ±7 days
+        viewModel.displayMode = .week
+        viewModel.goToNext()
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 22, calendar: calendar))
+        viewModel.goToPrevious()
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 15, calendar: calendar))
+
+        // Day mode: ±1 day and returning to month aligns displayedMonth with selectedDate
+        viewModel.displayMode = .day
+        viewModel.selectDate(TestFixtures.date(2026, 12, 31, hour: 18, calendar: calendar))
+        viewModel.goToNext()
+        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(viewModel.displayedMonth == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        viewModel.goToPrevious()
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 31, calendar: calendar))
+        #expect(viewModel.isSelected(TestFixtures.date(2026, 12, 31, hour: 23, calendar: calendar)))
+        #expect(viewModel.dayNumber(for: viewModel.selectedDate) == "31")
+    }
+
+    @Test func headerTitleCoversMonthDayAndAllWeekRangeVariants() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let viewModel = TestFixtures.viewModel(
+            referenceDate: TestFixtures.date(2026, 6, 15, calendar: calendar),
+            calendar: calendar
+        )
+
+        #expect(!viewModel.headerTitle.isEmpty)
+        #expect(!viewModel.selectedDateTitle.isEmpty)
+
+        // Same-month week (Jun 14 – Jun 20): no range dash.
+        viewModel.displayMode = .week
+        #expect(!viewModel.headerTitle.contains("–"))
+
+        // Cross-month same-year week (Jun 28 – Jul 4): includes range dash.
+        viewModel.selectDate(TestFixtures.date(2026, 7, 1, calendar: calendar))
+        #expect(viewModel.headerTitle.contains("–"))
+
+        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): includes range dash.
+        viewModel.selectDate(TestFixtures.date(2026, 12, 30, calendar: calendar))
+        #expect(viewModel.headerTitle.contains("–"))
+
+        viewModel.displayMode = .day
+        #expect(!viewModel.headerTitle.isEmpty)
+    }
+
+    // MARK: - Event Queries & Color Indicators
+
+    @Test func eventsForDateHandlesAllDayZeroDurationMidnightSpansAndSorting() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+
+        let multiDayAllDay = TestFixtures.event(
+            id: "allday",
+            title: "Offsite",
+            start: TestFixtures.date(2026, 6, 14, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true
+        )
+        let midnightSpan = TestFixtures.event(
+            id: "midnight",
+            title: "Deploy",
+            start: TestFixtures.date(2026, 6, 14, hour: 23, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 1, calendar: calendar)
+        )
+        let shorterNineAM = TestFixtures.event(
+            id: "short-9",
+            title: "Standup",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 9, minute: 30, calendar: calendar)
+        )
+        let longerNineAM = TestFixtures.event(
+            id: "long-9",
+            title: "Workshop",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let zeroDuration = TestFixtures.event(
+            id: "zero",
+            title: "Ping",
+            start: TestFixtures.date(2026, 6, 15, hour: 12, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 12, calendar: calendar)
+        )
+        let endsAtMidnight = TestFixtures.event(
+            id: "prev-boundary",
+            title: "Yesterday Late",
+            start: TestFixtures.date(2026, 6, 14, hour: 22, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 0, calendar: calendar)
+        )
+        let startsNextMidnight = TestFixtures.event(
+            id: "next-boundary",
+            title: "Tomorrow Early",
+            start: TestFixtures.date(2026, 6, 16, hour: 0, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 1, calendar: calendar)
+        )
+
+        let viewModel = TestFixtures.viewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            events: [shorterNineAM, startsNextMidnight, zeroDuration, endsAtMidnight, longerNineAM, midnightSpan, multiDayAllDay]
+        )
+
+        let ids = viewModel.events(for: june15).map(\.id)
+        #expect(ids == ["allday", "midnight", "long-9", "short-9", "zero"])
+        #expect(viewModel.allDayEvents(for: june15).map(\.id) == ["allday"])
+    }
+
+    @Test func eventColorsDeduplicatesAndCapsAtThree() {
+        let calendar = TestFixtures.calendar()
+        let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let colors: [Color] = [.blue, .blue, .green, .orange, .red]
+
+        let events = colors.enumerated().map { index, color in
+            TestFixtures.event(
+                id: "ev-\(index)",
+                title: "Event \(index)",
+                start: TestFixtures.date(2026, 6, 15, hour: 9 + index, calendar: calendar),
+                end: TestFixtures.date(2026, 6, 15, hour: 10 + index, calendar: calendar),
+                calendarColor: color
+            )
+        }
+
+        let viewModel = TestFixtures.viewModel(referenceDate: day, calendar: calendar, events: events)
+        #expect(viewModel.eventColors(for: day) == [.blue, .green, .orange])
+    }
+
+    // MARK: - Timeline Layout
+
+    @Test func timelineLayoutReusesColumnsSeparatesClustersAndClampsBoundaries() throws {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let june16Start = TestFixtures.date(2026, 6, 16, calendar: calendar)
+
+        // All-day event should be excluded from timeline layout.
+        let allDay = TestFixtures.event(
+            id: "allday",
+            title: "Holiday",
+            start: june15,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true
+        )
+        // Midnight-crossing event from previous day -> clamps start to 00:00.
+        let overnight = TestFixtures.event(
+            id: "overnight",
+            title: "Overnight",
+            start: TestFixtures.date(2026, 6, 14, hour: 23, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 1, calendar: calendar)
+        )
+        // Cluster with column reuse: A (9–11), B (9–10), C (10–11) -> 2 columns total, C reuses col 1.
+        let eventA = TestFixtures.event(
+            id: "A",
+            title: "A",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let eventB = TestFixtures.event(
+            id: "B",
+            title: "B",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        )
+        let eventC = TestFixtures.event(
+            id: "C",
+            title: "C",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        // Zero-duration event -> expands to 15-minute minimum height.
+        let zeroDuration = TestFixtures.event(
+            id: "zero",
+            title: "Zero",
+            start: TestFixtures.date(2026, 6, 15, hour: 14, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 14, calendar: calendar)
+        )
+        // Near-midnight short event -> clamped end does not exceed next day's midnight.
+        let lateNight = TestFixtures.event(
+            id: "late",
+            title: "Late",
+            start: TestFixtures.date(2026, 6, 15, hour: 23, minute: 55, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 57, calendar: calendar)
+        )
+
+        let viewModel = TestFixtures.viewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            events: [allDay, overnight, eventA, eventB, eventC, zeroDuration, lateNight]
+        )
+
+        let layouts = Dictionary(uniqueKeysWithValues: viewModel.timelineLayout(for: june15).map { ($0.id, $0) })
+        #expect(layouts["allday"] == nil)
+
+        let overnightLayout = try #require(layouts["overnight"])
+        #expect(overnightLayout.clampedStartDate == june15)
+        #expect(overnightLayout.clampedEndDate == TestFixtures.date(2026, 6, 15, hour: 1, calendar: calendar))
+        #expect(overnightLayout.columnCount == 1)
+
+        let layoutA = try #require(layouts["A"])
+        let layoutB = try #require(layouts["B"])
+        let layoutC = try #require(layouts["C"])
+        #expect(layoutA.columnCount == 2 && layoutA.columnIndex == 0)
+        #expect(layoutB.columnCount == 2 && layoutB.columnIndex == 1)
+        #expect(layoutC.columnCount == 2 && layoutC.columnIndex == 1)
+
+        let zeroLayout = try #require(layouts["zero"])
+        #expect(zeroLayout.clampedEndDate == TestFixtures.date(2026, 6, 15, hour: 14, minute: 15, calendar: calendar))
+        #expect(zeroLayout.columnCount == 1)
+
+        let lateLayout = try #require(layouts["late"])
+        #expect(lateLayout.clampedEndDate == june16Start)
+    }
+
+    // MARK: - Search & Result Navigation
+
+    @Test func groupedSearchResultsAndResultNavigationFlow() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+
+        let timedLater = TestFixtures.event(
+            id: "timed",
+            title: "Sync Meeting",
+            start: TestFixtures.date(2026, 6, 20, hour: 14, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 20, hour: 15, calendar: calendar)
+        )
+        let allDaySameDay = TestFixtures.event(
+            id: "allday",
+            title: "Sync Summit",
+            start: TestFixtures.date(2026, 6, 20, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 20, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true
+        )
+        let earlierDay = TestFixtures.event(
+            id: "earlier",
+            title: "Sync Kickoff",
+            start: TestFixtures.date(2026, 6, 18, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 18, hour: 10, calendar: calendar)
+        )
+
+        let viewModel = TestFixtures.viewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            events: [timedLater, allDaySameDay, earlierDay]
+        )
+
+        #expect(viewModel.groupedSearchResults(query: "   ", referenceDate: june15).isEmpty)
+
+        let sections = viewModel.groupedSearchResults(query: "sync", window: .sixMonths, referenceDate: june15)
+        #expect(sections.count == 2)
+        #expect(sections[0].date == TestFixtures.date(2026, 6, 18, calendar: calendar))
+        #expect(sections[1].date == TestFixtures.date(2026, 6, 20, calendar: calendar))
+        #expect(sections[1].events.map(\.id) == ["allday", "timed"])
+
+        // Navigate to search result and present detail editor.
+        viewModel.isShowingSearch = true
+        viewModel.navigateToSearchResult(timedLater)
+        #expect(viewModel.isShowingSearch == false)
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 20, calendar: calendar))
+        #expect(viewModel.pendingDetailEventAfterSearch == timedLater)
+        #expect(viewModel.editingEvent == nil)
+
+        viewModel.presentPendingSearchEventIfNeeded()
+        #expect(viewModel.pendingDetailEventAfterSearch == nil)
+        #expect(viewModel.editingEvent == timedLater)
+    }
+
+    // MARK: - Deletion, Authorization & Error Handling
+
+    @Test func deleteSelectedDayEventsRemovesMatchingEvent() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let first = TestFixtures.event(
+            id: "first",
+            title: "Morning",
+            start: TestFixtures.date(2026, 6, 15, hour: 9, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        )
+        let second = TestFixtures.event(
+            id: "second",
+            title: "Afternoon",
+            start: TestFixtures.date(2026, 6, 15, hour: 14, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 15, calendar: calendar)
+        )
+
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: [first, second])
+        #expect(viewModel.selectedDayEvents.map(\.id) == ["first", "second"])
+
+        viewModel.deleteSelectedDayEvents(at: IndexSet(integer: 0))
+        #expect(viewModel.selectedDayEvents.map(\.id) == ["second"])
+    }
+
+    @Test func requestAccessAndMutationErrorsUpdateViewModelState() async {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let sample = TestFixtures.event(
+            id: "stub-1",
+            title: "Stubbed",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let stub = StubCalendarService(
+            authorizationStatus: .denied,
+            requestAccessResult: false,
+            fetchedEvents: [sample],
+            mutationError: CalendarServiceError.accessDenied
+        )
+
+        let viewModel = CalendarViewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            calendarService: stub,
+            settings: AppSettings(inMemory: true)
+        )
+
+        #expect(viewModel.hasCalendarAccess == false)
+        #expect(viewModel.events.isEmpty)
+
+        // Denied access keeps events empty.
+        await viewModel.requestAccessAndLoad()
+        #expect(viewModel.events.isEmpty)
+
+        // Granted access loads events.
+        stub.requestAccessResult = true
+        await viewModel.requestAccessAndLoad()
+        #expect(viewModel.hasCalendarAccess == true)
+        #expect(viewModel.events.map(\.id) == ["stub-1"])
+
+        // Mutation errors populate errorMessage.
+        viewModel.createEvent(
+            title: "Fail",
+            startDate: sample.startDate,
+            endDate: sample.endDate,
+            isAllDay: false,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: nil,
+            reminder: .none
+        )
+        #expect(viewModel.errorMessage == CalendarServiceError.accessDenied.errorDescription)
+
+        viewModel.errorMessage = nil
+        viewModel.updateEvent(
+            originalEvent: sample,
+            title: "Fail Update",
+            startDate: sample.startDate,
+            endDate: sample.endDate,
+            isAllDay: false,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: nil,
+            reminder: .none,
+            span: .thisEvent
+        )
+        #expect(viewModel.errorMessage == CalendarServiceError.accessDenied.errorDescription)
+
+        viewModel.errorMessage = nil
+        viewModel.deleteSelectedDayEvents(at: IndexSet(integer: 0))
+        #expect(viewModel.errorMessage == CalendarServiceError.accessDenied.errorDescription)
+    }
+}
