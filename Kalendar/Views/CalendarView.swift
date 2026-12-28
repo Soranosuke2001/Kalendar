@@ -98,6 +98,7 @@ struct CalendarView: View {
                     defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
                     defaultReminder: viewModel.settings.defaultReminder,
                     defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                    calendar: viewModel.calendar,
                     timeFormat: viewModel.settings.timeFormat
                 ) { draft, _ in
                     withAnimation(.snappy) {
@@ -109,7 +110,8 @@ struct CalendarView: View {
                             location: draft.location,
                             notes: draft.notes,
                             calendarIdentifier: draft.calendarIdentifier,
-                            reminder: draft.reminder
+                            reminder: draft.reminder,
+                            recurrence: draft.recurrence
                         )
                     }
                 }
@@ -123,6 +125,7 @@ struct CalendarView: View {
                     defaultCalendarIdentifier: viewModel.calendarService.defaultCalendar?.calendarIdentifier,
                     defaultReminder: viewModel.settings.defaultReminder,
                     defaultDurationMinutes: viewModel.settings.defaultEventDuration.minutes,
+                    calendar: viewModel.calendar,
                     timeFormat: viewModel.settings.timeFormat
                 ) { draft, span in
                     withAnimation(.snappy) {
@@ -136,6 +139,7 @@ struct CalendarView: View {
                             notes: draft.notes,
                             calendarIdentifier: draft.calendarIdentifier,
                             reminder: draft.reminder,
+                            recurrence: draft.recurrence,
                             span: span
                         )
                     }

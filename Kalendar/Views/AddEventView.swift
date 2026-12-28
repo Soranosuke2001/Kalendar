@@ -14,7 +14,8 @@ struct EventDraft {
     let location: String?
     let notes: String?
     let calendarIdentifier: String?
-    let reminder: EventReminderOption
+    let reminder: EventReminder
+    let recurrence: EventRecurrence
 }
 
 struct AddEventView: View {
@@ -28,11 +29,13 @@ struct AddEventView: View {
     @State private var startDate: Date
     @State private var endDate: Date
     @State private var selectedCalendarIdentifier: String
-    @State private var reminder: EventReminderOption
+    @State private var reminder: EventReminder
+    @State private var recurrence: EventRecurrence
     @State private var isShowingRecurrenceDialog = false
 
     private let editingEvent: CalendarEvent?
     private let writableCalendars: [EKCalendar]
+    private let calendar: Calendar
     private let timeFormat: TimeFormatOption
     private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
 
@@ -43,11 +46,13 @@ struct AddEventView: View {
         defaultCalendarIdentifier: String?,
         defaultReminder: EventReminderOption = .none,
         defaultDurationMinutes: Int = DefaultEventDuration.oneHour.minutes,
+        calendar: Calendar = .current,
         timeFormat: TimeFormatOption = .system,
         onSave: @escaping (_ draft: EventDraft, _ span: EKSpan) -> Void
     ) {
         self.editingEvent = editingEvent
         self.writableCalendars = writableCalendars
+        self.calendar = calendar
         self.timeFormat = timeFormat
         self.onSave = onSave
 
@@ -65,8 +70,8 @@ struct AddEventView: View {
                     ?? ""
             )
             _reminder = State(initialValue: editingEvent.reminder)
+            _recurrence = State(initialValue: editingEvent.recurrence)
         } else {
-            let calendar = Calendar.current
             let nowHour = calendar.component(.hour, from: .now)
             let defaultStart = calendar.date(
                 bySettingHour: min(nowHour + 1, 22),
@@ -87,7 +92,8 @@ struct AddEventView: View {
                     ?? writableCalendars.first?.calendarIdentifier
                     ?? ""
             )
-            _reminder = State(initialValue: defaultReminder)
+            _reminder = State(initialValue: EventReminder(preset: defaultReminder))
+            _recurrence = State(initialValue: .never)
         }
     }
 
@@ -122,9 +128,31 @@ struct AddEventView: View {
                 .environment(\.locale, timeFormat.overrideLocale ?? locale)
 
                 Section {
-                    Picker("Reminder", selection: $reminder) {
-                        ForEach(EventReminderOption.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                    NavigationLink {
+                        RecurrencePickerView(
+                            recurrence: $recurrence,
+                            eventStartDate: startDate,
+                            calendar: calendar
+                        )
+                    } label: {
+                        HStack {
+                            Text("Repeat")
+                            Spacer()
+                            Text(recurrence.displayTitle(calendar: calendar))
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
+
+                    NavigationLink {
+                        ReminderPickerView(reminder: $reminder)
+                    } label: {
+                        HStack {
+                            Text("Reminder")
+                            Spacer()
+                            Text(reminder.displayTitle)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.trailing)
                         }
                     }
 
@@ -184,7 +212,7 @@ struct AddEventView: View {
             }
             .onChange(of: startDate) { _, newStart in
                 if endDate < newStart {
-                    endDate = Calendar.current.date(byAdding: .hour, value: 1, to: newStart) ?? newStart
+                    endDate = calendar.date(byAdding: .hour, value: 1, to: newStart) ?? newStart
                 }
             }
         }
@@ -211,7 +239,8 @@ struct AddEventView: View {
             location: trimmedLocation.isEmpty ? nil : trimmedLocation,
             notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
             calendarIdentifier: selectedCalendarIdentifier.isEmpty ? nil : selectedCalendarIdentifier,
-            reminder: reminder
+            reminder: reminder,
+            recurrence: recurrence
         )
 
         onSave(draft, span)

@@ -15,6 +15,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
   - Default launch view, start of week, and 12h/24h time format
   - Default reminder and default duration for new events
   - Toolbar layout update (Search left of Today, Settings right of Add)
+- [ ] **Custom Reminder Time & Custom Event Recurrence** (spec: [docs/specs/custom-reminder-and-recurrence.md](./specs/custom-reminder-and-recurrence.md))
+  - Custom relative reminder offset (`EKAlarm`: minutes / hours / days / weeks before event)
+  - Event recurrence presets (Never / Daily / Weekly / Monthly / Yearly) + Custom (`EKRecurrenceRule`: interval, weekly weekdays, end Never / On Date / After N times)
+  - Safe preservation of unsupported Apple Calendar recurrence rules
 
 ## Future Backlog (Unordered)
 
@@ -36,9 +40,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
 
 ### Events, Search & Voice
-- [ ] Custom reminder time (beyond fixed presets)
 - [ ] Custom date range picker in event search
-- [ ] Creating and editing recurrence rules (`EKRecurrenceRule`: Daily, Weekly, Monthly, Yearly)
 - [ ] Location search and autocomplete via Apple Maps, Google Maps, or another location service
 - [ ] Quick-add events using speech-to-text (and natural-language parsing)
 - [ ] Siri integration (App Intents / Shortcuts)

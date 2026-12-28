@@ -1,0 +1,98 @@
+//
+//  EventReminderTests.swift
+//  KalendarTests
+//
+
+import EventKit
+import Foundation
+import Testing
+@testable import Kalendar
+
+struct EventReminderTests {
+    private static func utcCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    @Test func presetRelativeOffsetsAndAlarms() {
+        #expect(EventReminder.none.relativeOffset == nil)
+        #expect(EventReminder.none.makeEKAlarm() == nil)
+        #expect(EventReminder.atTime.makeEKAlarm()?.relativeOffset == 0)
+        #expect(EventReminder.tenMinutesBefore.makeEKAlarm()?.relativeOffset == -600)
+        #expect(EventReminder.thirtyMinutesBefore.makeEKAlarm()?.relativeOffset == -1800)
+        #expect(EventReminder.oneHourBefore.makeEKAlarm()?.relativeOffset == -3600)
+        #expect(EventReminder.oneDayBefore.makeEKAlarm()?.relativeOffset == -86_400)
+    }
+
+    @Test func customRelativeOffsetsAndDisplayTitles() {
+        let fifteenMinutes = EventReminder.custom(value: 15, unit: .minutes)
+        #expect(fifteenMinutes.displayTitle == "15 minutes before")
+        #expect(fifteenMinutes.relativeOffset == -900)
+        #expect(fifteenMinutes.makeEKAlarm()?.relativeOffset == -900)
+
+        let oneHour = EventReminder.custom(value: 1, unit: .hours)
+        #expect(oneHour.displayTitle == "1 hour before")
+        #expect(oneHour.relativeOffset == -3600)
+
+        let threeDays = EventReminder.custom(value: 3, unit: .days)
+        #expect(threeDays.displayTitle == "3 days before")
+        #expect(threeDays.relativeOffset == -259_200)
+
+        let twoWeeks = EventReminder.custom(value: 2, unit: .weeks)
+        #expect(twoWeeks.displayTitle == "2 weeks before")
+        #expect(twoWeeks.relativeOffset == -1_209_600)
+
+        let clamped = EventReminder.custom(value: 0, unit: .minutes)
+        #expect(clamped.displayTitle == "1 minute before")
+        #expect(clamped.relativeOffset == -60)
+    }
+
+    @Test func mapsEKAlarmsToPresetsAndCustomUnits() {
+        #expect(EventReminder.from(alarms: nil, eventStartDate: nil) == .none)
+        #expect(EventReminder.from(alarms: [], eventStartDate: nil) == .none)
+
+        #expect(EventReminder.from(alarms: [EKAlarm(relativeOffset: 0)], eventStartDate: nil) == .atTime)
+        #expect(EventReminder.from(alarms: [EKAlarm(relativeOffset: -600)], eventStartDate: nil) == .tenMinutesBefore)
+        #expect(EventReminder.from(alarms: [EKAlarm(relativeOffset: -3600)], eventStartDate: nil) == .oneHourBefore)
+        #expect(EventReminder.from(alarms: [EKAlarm(relativeOffset: -86_400)], eventStartDate: nil) == .oneDayBefore)
+
+        // Custom offsets pick the largest clean unit.
+        #expect(
+            EventReminder.from(alarms: [EKAlarm(relativeOffset: -900)], eventStartDate: nil)
+                == .custom(value: 15, unit: .minutes)
+        )
+        #expect(
+            EventReminder.from(alarms: [EKAlarm(relativeOffset: -7200)], eventStartDate: nil)
+                == .custom(value: 2, unit: .hours)
+        )
+        #expect(
+            EventReminder.from(alarms: [EKAlarm(relativeOffset: -259_200)], eventStartDate: nil)
+                == .custom(value: 3, unit: .days)
+        )
+        #expect(
+            EventReminder.from(alarms: [EKAlarm(relativeOffset: -1_209_600)], eventStartDate: nil)
+                == .custom(value: 2, unit: .weeks)
+        )
+    }
+
+    @Test func mapsAbsoluteDateAlarmUsingEventStartDate() throws {
+        let calendar = Self.utcCalendar()
+        let start = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 5, day: 10, hour: 14, minute: 0))
+        )
+        let alarmDate = try #require(calendar.date(byAdding: .minute, value: -45, to: start))
+        let alarm = EKAlarm(absoluteDate: alarmDate)
+
+        #expect(EventReminder.from(alarms: [alarm], eventStartDate: start) == .custom(value: 45, unit: .minutes))
+    }
+
+    @Test func convertsEverySettingsPresetOption() {
+        #expect(EventReminder(preset: .none) == .none)
+        #expect(EventReminder(preset: .atTime) == .atTime)
+        #expect(EventReminder(preset: .tenMinutesBefore) == .tenMinutesBefore)
+        #expect(EventReminder(preset: .thirtyMinutesBefore) == .thirtyMinutesBefore)
+        #expect(EventReminder(preset: .oneHourBefore) == .oneHourBefore)
+        #expect(EventReminder(preset: .oneDayBefore) == .oneDayBefore)
+    }
+}

@@ -528,7 +528,8 @@ final class CalendarViewModel {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never
     ) {
         if isPreviewMode {
             let previewEvent = CalendarEvent(
@@ -539,7 +540,8 @@ final class CalendarViewModel {
                 location: location,
                 notes: notes,
                 calendarIdentifier: calendarIdentifier,
-                reminder: reminder
+                reminder: reminder,
+                recurrence: recurrence
             )
             events.append(previewEvent)
             selectDate(startDate)
@@ -555,7 +557,9 @@ final class CalendarViewModel {
                 location: location,
                 notes: notes,
                 calendarIdentifier: calendarIdentifier,
-                reminder: reminder
+                reminder: reminder,
+                recurrence: recurrence,
+                calendar: calendar
             )
             selectDate(startDate)
             loadEventsForVisibleRange()
@@ -573,7 +577,8 @@ final class CalendarViewModel {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
         span: EKSpan
     ) {
         if isPreviewMode {
@@ -591,7 +596,7 @@ final class CalendarViewModel {
                     calendarTitle: originalEvent.calendarTitle,
                     calendarColor: originalEvent.calendarColor,
                     reminder: reminder,
-                    isRecurring: originalEvent.isRecurring
+                    recurrence: recurrence
                 )
             }
             selectDate(startDate)
@@ -609,7 +614,9 @@ final class CalendarViewModel {
                 notes: notes,
                 calendarIdentifier: calendarIdentifier,
                 reminder: reminder,
-                span: span
+                recurrence: recurrence,
+                span: span,
+                calendar: calendar
             )
             selectDate(startDate)
             loadEventsForVisibleRange()

@@ -86,9 +86,13 @@ struct CalendarEvent: Identifiable, Hashable {
     var calendarIdentifier: String?
     var calendarTitle: String
     var calendarColor: Color
-    var reminder: EventReminderOption
+    var reminder: EventReminder
     var hasAlarm: Bool
-    var isRecurring: Bool
+    var recurrence: EventRecurrence
+
+    var isRecurring: Bool {
+        recurrence.isRecurring
+    }
 
     init(
         id: String = UUID().uuidString,
@@ -102,9 +106,9 @@ struct CalendarEvent: Identifiable, Hashable {
         calendarIdentifier: String? = nil,
         calendarTitle: String = "Calendar",
         calendarColor: Color = .blue,
-        reminder: EventReminderOption = .none,
+        reminder: EventReminder = .none,
         hasAlarm: Bool? = nil,
-        isRecurring: Bool = false
+        recurrence: EventRecurrence = .never
     ) {
         self.id = id
         self.eventIdentifier = eventIdentifier
@@ -119,7 +123,7 @@ struct CalendarEvent: Identifiable, Hashable {
         self.calendarColor = calendarColor
         self.reminder = reminder
         self.hasAlarm = hasAlarm ?? (reminder != .none)
-        self.isRecurring = isRecurring
+        self.recurrence = recurrence
     }
 
     init(ekEvent: EKEvent) {
@@ -142,9 +146,12 @@ struct CalendarEvent: Identifiable, Hashable {
             self.calendarColor = .blue
         }
 
-        self.reminder = EventReminderOption.from(alarms: ekEvent.alarms, eventStartDate: ekEvent.startDate)
+        self.reminder = EventReminder.from(alarms: ekEvent.alarms, eventStartDate: ekEvent.startDate)
         self.hasAlarm = !(ekEvent.alarms?.isEmpty ?? true)
-        self.isRecurring = ekEvent.hasRecurrenceRules
+        self.recurrence = EventRecurrence.from(
+            rules: ekEvent.recurrenceRules,
+            hasRecurrenceRules: ekEvent.hasRecurrenceRules
+        )
     }
 }
 
@@ -170,7 +177,13 @@ extension CalendarEvent {
                 calendarTitle: "Work",
                 calendarColor: .blue,
                 reminder: .tenMinutesBefore,
-                isRecurring: true
+                recurrence: .custom(
+                    CustomRecurrenceRule(
+                        frequency: .weekly,
+                        interval: 1,
+                        weekdays: [.monday, .wednesday, .friday]
+                    )
+                )
             ),
             CalendarEvent(
                 title: "API Sync",
@@ -178,7 +191,8 @@ extension CalendarEvent {
                 endDate: makeDate(dayOffset: 0, hour: 11, minute: 0),
                 location: "Zoom",
                 calendarTitle: "Engineering",
-                calendarColor: .purple
+                calendarColor: .purple,
+                reminder: .custom(value: 15, unit: .minutes)
             ),
             CalendarEvent(
                 title: "Lunch with Alex",
@@ -204,7 +218,8 @@ extension CalendarEvent {
                 endDate: makeDate(dayOffset: 0, hour: 19, minute: 0),
                 location: "Riverside Park",
                 calendarTitle: "Health",
-                calendarColor: .green
+                calendarColor: .green,
+                recurrence: .daily
             )
         ]
     }

@@ -224,7 +224,9 @@ final class CalendarService {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        calendar: Calendar = .current
     ) throws {
         guard hasReadAccess else {
             throw CalendarServiceError.accessDenied
@@ -240,6 +242,8 @@ final class CalendarService {
             notes: notes,
             calendarIdentifier: calendarIdentifier,
             reminder: reminder,
+            recurrence: recurrence,
+            calendar: calendar,
             to: ekEvent
         )
 
@@ -255,8 +259,10 @@ final class CalendarService {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
-        span: EKSpan
+        reminder: EventReminder,
+        recurrence: EventRecurrence = .never,
+        span: EKSpan,
+        calendar: Calendar = .current
     ) throws {
         guard hasReadAccess else {
             throw CalendarServiceError.accessDenied
@@ -275,6 +281,8 @@ final class CalendarService {
             notes: notes,
             calendarIdentifier: calendarIdentifier,
             reminder: reminder,
+            recurrence: recurrence,
+            calendar: calendar,
             to: ekEvent
         )
 
@@ -303,7 +311,9 @@ final class CalendarService {
         location: String?,
         notes: String?,
         calendarIdentifier: String?,
-        reminder: EventReminderOption,
+        reminder: EventReminder,
+        recurrence: EventRecurrence,
+        calendar: Calendar,
         to ekEvent: EKEvent
     ) {
         ekEvent.title = title
@@ -324,6 +334,17 @@ final class CalendarService {
             ekEvent.alarms = [alarm]
         } else {
             ekEvent.alarms = nil
+        }
+
+        switch recurrence {
+        case .unsupportedExisting:
+            break
+        case .never:
+            ekEvent.recurrenceRules = nil
+        default:
+            if let rule = recurrence.makeEKRecurrenceRule(calendar: calendar) {
+                ekEvent.recurrenceRules = [rule]
+            }
         }
     }
 
