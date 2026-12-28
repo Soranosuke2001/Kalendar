@@ -31,46 +31,59 @@ struct CalendarGridView: View {
         VStack(spacing: 8) {
             weekdayHeader
 
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 16) {
-                    ForEach(months, id: \.self) { month in
-                        monthGrid(for: month)
-                            .id(month)
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(months, id: \.self) { month in
+                            monthGrid(for: month)
+                                .frame(height: viewportHeight, alignment: .top)
+                                .id(month)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
-            }
-            .scrollPosition(id: $scrolledMonth)
-            .frame(height: viewportHeight)
-            .onScrollPhaseChange { _, newPhase in
-                if newPhase == .interacting {
-                    programmaticTargetMonth = nil
-                }
-            }
-            .onChange(of: scrolledMonth) { _, newMonth in
-                guard let newMonth else { return }
-                if let target = programmaticTargetMonth {
-                    if newMonth == target {
+                .scrollPosition(id: $scrolledMonth, anchor: .center)
+                .frame(height: viewportHeight)
+                .onScrollPhaseChange { _, newPhase in
+                    if newPhase == .interacting {
                         programmaticTargetMonth = nil
-                        recenterWindowIfNeeded(for: newMonth)
                     }
-                    return
                 }
-                viewModel.setDisplayedMonth(newMonth)
-                recenterWindowIfNeeded(for: newMonth)
+                .onChange(of: scrolledMonth) { _, newMonth in
+                    guard let newMonth else { return }
+                    if let target = programmaticTargetMonth {
+                        if newMonth == target {
+                            programmaticTargetMonth = nil
+                            recenterWindowIfNeeded(for: newMonth)
+                        }
+                        return
+                    }
+                    viewModel.setDisplayedMonth(newMonth)
+                    recenterWindowIfNeeded(for: newMonth)
+                }
+                .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
+                    scrollToMonth(viewModel.displayedMonth, using: proxy)
+                }
+                .onChange(of: viewModel.displayedMonth) { _, newMonth in
+                    guard scrolledMonth != newMonth else { return }
+                    scrollToMonth(newMonth, using: proxy)
+                }
             }
-            .onChange(of: viewModel.displayedMonth) { _, newMonth in
-                guard scrolledMonth != newMonth else { return }
-                if months.contains(newMonth) {
-                    programmaticTargetMonth = newMonth
-                    withAnimation(.snappy(duration: 0.35)) {
-                        scrolledMonth = newMonth
-                    }
-                } else {
-                    programmaticTargetMonth = nil
-                    anchorMonth = newMonth
-                    scrolledMonth = newMonth
-                }
+        }
+    }
+
+    private func scrollToMonth(_ targetMonth: Date, using proxy: ScrollViewProxy) {
+        if months.contains(targetMonth) {
+            programmaticTargetMonth = scrolledMonth == targetMonth ? nil : targetMonth
+            withAnimation(.snappy(duration: 0.35)) {
+                proxy.scrollTo(targetMonth, anchor: .top)
+            }
+        } else {
+            programmaticTargetMonth = nil
+            anchorMonth = targetMonth
+            scrolledMonth = targetMonth
+            DispatchQueue.main.async {
+                proxy.scrollTo(targetMonth, anchor: .top)
             }
         }
     }

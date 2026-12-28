@@ -19,11 +19,11 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` and `.day` modes, updates `selectedDate` (clamping days like Jan 31 → Feb 28/29) and aligns `displayedMonth`.
   - Header formatting helpers: `headerMonthLabel`, `headerYearLabel`, `dayHeaderWeekdayLabel`, `dayHeaderDayLabel`, `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
-  - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 16)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth)` without paging snap so users can rest midway between months.
+  - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth, anchor: .center)` without paging snap so users can rest midway between months.
+  - Each month occupies the full viewport height (`316pt`, top-aligned) so landing on any 4-, 5-, or 6-week month shows only that month with no adjacent-month dates peeking in at the top or bottom, while keeping `AgendaListView` anchored below.
   - Renders only each month's own days (leading/trailing out-of-month slots are empty spacer cells) so dates, selection circles, and event dots are never duplicated across adjacent months.
-  - Fixed scroll viewport height keeps `AgendaListView` below anchored while months flow at their natural 5- or 6-row heights.
   - Automatically recenters the sliding month window when scrolling within 4 months of either edge.
-  - Animates `scrolledMonth` smoothly when `viewModel.displayedMonth` changes programmatically (Today, Search, or Month/Year picker), ignoring intermediate scroll callbacks until the target settles or the user interacts.
+  - Uses `ScrollViewReader` with `anchor: .top` on programmatic jumps (`Today`, `Search`, and Month/Year pickers via `scrollToDisplayedMonthTrigger`) so upward and downward jumps land identically flush to the top.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Removes `chevron.left` and `chevron.right` buttons across all modes.
   - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.

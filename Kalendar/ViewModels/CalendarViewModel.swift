@@ -46,6 +46,7 @@ final class CalendarViewModel {
 
     var displayedMonth: Date
     var selectedDate: Date
+    var scrollToDisplayedMonthTrigger = 0
     var events: [CalendarEvent] = []
     var isShowingAddEvent = false
     var isShowingSearch = false
@@ -584,6 +585,7 @@ final class CalendarViewModel {
         if let currentMonth = calendar.dateInterval(of: .month, for: today)?.start {
             displayedMonth = currentMonth
         }
+        scrollToDisplayedMonthTrigger += 1
         loadEventsForVisibleRange()
     }
 
@@ -617,6 +619,7 @@ final class CalendarViewModel {
         switch displayMode {
         case .month:
             setDisplayedMonth(targetMonthStart)
+            scrollToDisplayedMonthTrigger += 1
 
         case .week, .day:
             let currentDay = calendar.component(.day, from: selectedDate)
@@ -628,6 +631,7 @@ final class CalendarViewModel {
             let normalized = calendar.startOfDay(for: targetDate)
             selectedDate = normalized
             displayedMonth = targetMonthStart
+            scrollToDisplayedMonthTrigger += 1
             loadEventsForVisibleRange()
         }
     }
@@ -668,6 +672,7 @@ final class CalendarViewModel {
         if let monthStart = calendar.dateInterval(of: .month, for: targetDay)?.start {
             displayedMonth = monthStart
         }
+        scrollToDisplayedMonthTrigger += 1
         loadEventsForVisibleRange()
         pendingDetailEventAfterSearch = event
         isShowingSearch = false
