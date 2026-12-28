@@ -1,0 +1,96 @@
+//
+//  SettingsView.swift
+//  Kalendar
+//
+
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var settings: AppSettings
+
+    @State private var isShowingResetConfirmation = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Appearance") {
+                    Picker("Theme", selection: $settings.appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section {
+                    Picker("Default Launch View", selection: $settings.defaultLaunchView) {
+                        ForEach(CalendarDisplayMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+
+                    Picker("Start of Week", selection: $settings.weekStart) {
+                        ForEach(WeekStartOption.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+
+                    Picker("Time Format", selection: $settings.timeFormat) {
+                        ForEach(TimeFormatOption.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+                } header: {
+                    Text("Calendar Display")
+                } footer: {
+                    Text("Default Launch View applies the next time you open Kalendar.")
+                }
+
+                Section("New Event Defaults") {
+                    Picker("Default Reminder", selection: $settings.defaultReminder) {
+                        ForEach(EventReminderOption.allCases) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+
+                    Picker("Default Duration", selection: $settings.defaultEventDuration) {
+                        ForEach(DefaultEventDuration.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                }
+
+                Section {
+                    Button("Reset to Defaults", role: .destructive) {
+                        isShowingResetConfirmation = true
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+            .confirmationDialog(
+                "Reset all settings to defaults?",
+                isPresented: $isShowingResetConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Reset to Defaults", role: .destructive) {
+                    settings.resetToDefaults()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+        .preferredColorScheme(settings.appearance.colorScheme)
+    }
+}
+
+#Preview {
+    SettingsView(settings: AppSettings(inMemory: true))
+}

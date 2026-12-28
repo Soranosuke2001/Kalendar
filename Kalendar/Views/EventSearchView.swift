@@ -38,8 +38,12 @@ struct EventSearchView: View {
                                     Button {
                                         viewModel.navigateToSearchResult(event)
                                     } label: {
-                                        SearchResultRow(event: event)
-                                            .contentShape(Rectangle())
+                                        SearchResultRow(
+                                            event: event,
+                                            timeFormat: viewModel.settings.timeFormat,
+                                            calendar: viewModel.calendar
+                                        )
+                                        .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -90,6 +94,8 @@ struct EventSearchView: View {
 
 private struct SearchResultRow: View {
     let event: CalendarEvent
+    let timeFormat: TimeFormatOption
+    let calendar: Calendar
 
     var body: some View {
         HStack(spacing: 12) {
@@ -135,12 +141,12 @@ private struct SearchResultRow: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(event.startDate, format: .dateTime.hour().minute())
+                    Text(timeFormat.formatTime(event.startDate, calendar: calendar))
                         .font(.subheadline.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.primary)
 
-                    Text(event.endDate, format: .dateTime.hour().minute())
+                    Text(timeFormat.formatTime(event.endDate, calendar: calendar))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)

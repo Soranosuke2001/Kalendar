@@ -25,8 +25,12 @@ struct AgendaListView: View {
                         Button {
                             viewModel.editingEvent = event
                         } label: {
-                            EventRowView(event: event)
-                                .contentShape(Rectangle())
+                            EventRowView(
+                                event: event,
+                                timeFormat: viewModel.settings.timeFormat,
+                                calendar: viewModel.calendar
+                            )
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
@@ -72,6 +76,8 @@ struct AgendaListView: View {
 
 private struct EventRowView: View {
     let event: CalendarEvent
+    let timeFormat: TimeFormatOption
+    let calendar: Calendar
 
     var body: some View {
         HStack(spacing: 12) {
@@ -116,12 +122,12 @@ private struct EventRowView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(event.startDate, format: .dateTime.hour().minute())
+                    Text(timeFormat.formatTime(event.startDate, calendar: calendar))
                         .font(.subheadline.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.primary)
 
-                    Text(event.endDate, format: .dateTime.hour().minute())
+                    Text(timeFormat.formatTime(event.endDate, calendar: calendar))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)

@@ -6,8 +6,13 @@
 import SwiftUI
 
 struct AllDayBannerView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let events: [CalendarEvent]
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
+
+    private var fillOpacity: Double { colorScheme == .dark ? 0.24 : 0.16 }
+    private var strokeOpacity: Double { colorScheme == .dark ? 0.45 : 0.35 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -44,11 +49,11 @@ struct AllDayBannerView: View {
                             .padding(.vertical, 5)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(event.calendarColor.opacity(0.16))
+                                    .fill(event.calendarColor.opacity(fillOpacity))
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .stroke(event.calendarColor.opacity(0.35), lineWidth: 0.75)
+                                    .stroke(event.calendarColor.opacity(strokeOpacity), lineWidth: 0.75)
                             )
                         }
                         .buttonStyle(.plain)
@@ -66,6 +71,7 @@ struct HourlyTimelineView: View {
     let date: Date
     let layouts: [TimelineEventLayout]
     let calendar: Calendar
+    var timeFormat: TimeFormatOption = .system
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
     private let hourHeight: CGFloat = 60
@@ -145,8 +151,13 @@ struct HourlyTimelineView: View {
                 Button {
                     onSelectEvent?(layout.event)
                 } label: {
-                    TimelineEventBlock(layout: layout, height: height)
-                        .frame(width: columnWidth, height: height, alignment: .topLeading)
+                    TimelineEventBlock(
+                        layout: layout,
+                        height: height,
+                        timeFormat: timeFormat,
+                        calendar: calendar
+                    )
+                    .frame(width: columnWidth, height: height, alignment: .topLeading)
                 }
                 .buttonStyle(.plain)
                 .offset(x: xPosition, y: yPosition)
@@ -193,9 +204,7 @@ struct HourlyTimelineView: View {
     }
 
     private func hourLabel(for hour: Int) -> String {
-        let components = DateComponents(hour: hour, minute: 0)
-        let sampleDate = calendar.date(from: components) ?? .now
-        return sampleDate.formatted(.dateTime.hour())
+        timeFormat.formatHourLabel(hour: hour, calendar: calendar)
     }
 
     private func initialScrollHour() -> Int {
@@ -210,10 +219,16 @@ struct HourlyTimelineView: View {
 }
 
 private struct TimelineEventBlock: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let layout: TimelineEventLayout
     let height: CGFloat
+    let timeFormat: TimeFormatOption
+    let calendar: Calendar
 
     private var event: CalendarEvent { layout.event }
+    private var fillOpacity: Double { colorScheme == .dark ? 0.24 : 0.16 }
+    private var strokeOpacity: Double { colorScheme == .dark ? 0.45 : 0.35 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -255,17 +270,17 @@ private struct TimelineEventBlock: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(event.calendarColor.opacity(0.16))
+        .background(event.calendarColor.opacity(fillOpacity))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .stroke(event.calendarColor.opacity(0.35), lineWidth: 0.75)
+                .stroke(event.calendarColor.opacity(strokeOpacity), lineWidth: 0.75)
         )
     }
 
     private var timeRangeText: String {
-        let startText = event.startDate.formatted(.dateTime.hour().minute())
-        let endText = event.endDate.formatted(.dateTime.hour().minute())
+        let startText = timeFormat.formatTime(event.startDate, calendar: calendar)
+        let endText = timeFormat.formatTime(event.endDate, calendar: calendar)
         return "\(startText) – \(endText)"
     }
 }
