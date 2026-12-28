@@ -7,12 +7,6 @@ import EventKit
 import Observation
 import SwiftUI
 
-struct CalendarSourceGroup: Identifiable {
-    let id: String
-    let title: String
-    let calendars: [EKCalendar]
-}
-
 enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
     case sixMonths = "±6 Months"
     case oneYear = "±1 Year"
@@ -35,7 +29,7 @@ enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
 }
 
 @Observable
-final class CalendarService {
+final class CalendarService: CalendarServicing {
     private let eventStore = EKEventStore()
     private let userDefaults: UserDefaults
     private let disabledCalendarsKey = "disabledCalendarIdentifiers"
@@ -91,22 +85,27 @@ final class CalendarService {
 
     // MARK: - Calendars & Filtering
 
-    var allCalendars: [EKCalendar] {
+    private var allEKCalendars: [EKCalendar] {
         guard hasReadAccess else { return [] }
         return eventStore
             .calendars(for: .event)
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
+    private var enabledEKCalendars: [EKCalendar] {
+        allEKCalendars.filter { !disabledCalendarIdentifiers.contains($0.calendarIdentifier) }
+    }
+
+    var allCalendars: [CalendarItem] {
+        allEKCalendars.map(CalendarItem.init(ekCalendar:))
+    }
+
     var calendarGroups: [CalendarSourceGroup] {
-        let grouped = Dictionary(grouping: allCalendars) { calendar in
-            calendar.source?.sourceIdentifier ?? "unknown"
-        }
+        let grouped = Dictionary(grouping: allCalendars, by: \.sourceIdentifier)
 
         return grouped
             .map { sourceID, calendars in
-                let sourceTitle = calendars.first?.source?.title
-                let displayTitle = (sourceTitle?.isEmpty == false) ? sourceTitle! : "Other"
+                let displayTitle = calendars.first?.sourceTitle ?? "Other"
                 return CalendarSourceGroup(
                     id: sourceID,
                     title: displayTitle,
@@ -118,18 +117,20 @@ final class CalendarService {
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
-    var enabledCalendars: [EKCalendar] {
-        allCalendars.filter { !disabledCalendarIdentifiers.contains($0.calendarIdentifier) }
+    var enabledCalendars: [CalendarItem] {
+        allCalendars.filter { !disabledCalendarIdentifiers.contains($0.id) }
     }
 
-    var writableCalendars: [EKCalendar] {
-        guard hasReadAccess else { return [] }
-        return allCalendars.filter(\.allowsContentModifications)
+    var writableCalendars: [CalendarItem] {
+        allCalendars.filter(\.allowsContentModifications)
     }
 
-    var defaultCalendar: EKCalendar? {
+    var defaultCalendar: CalendarItem? {
         guard hasReadAccess else { return nil }
-        return eventStore.defaultCalendarForNewEvents ?? writableCalendars.first
+        if let defaultEKCalendar = eventStore.defaultCalendarForNewEvents {
+            return CalendarItem(ekCalendar: defaultEKCalendar)
+        }
+        return writableCalendars.first
     }
 
     func isCalendarEnabled(_ calendarIdentifier: String) -> Bool {
@@ -143,6 +144,7 @@ final class CalendarService {
             disabledCalendarIdentifiers.insert(calendarIdentifier)
         }
         persistDisabledCalendars()
+        storeChangeToken = UUID()
         onStoreChanged?()
     }
 
@@ -150,9 +152,10 @@ final class CalendarService {
         if enabled {
             disabledCalendarIdentifiers.removeAll()
         } else {
-            disabledCalendarIdentifiers = Set(allCalendars.map(\.calendarIdentifier))
+            disabledCalendarIdentifiers = Set(allCalendars.map(\.id))
         }
         persistDisabledCalendars()
+        storeChangeToken = UUID()
         onStoreChanged?()
     }
 
@@ -167,7 +170,7 @@ final class CalendarService {
             return []
         }
 
-        let activeCalendars = enabledCalendars
+        let activeCalendars = enabledEKCalendars
         guard !activeCalendars.isEmpty else {
             return []
         }
