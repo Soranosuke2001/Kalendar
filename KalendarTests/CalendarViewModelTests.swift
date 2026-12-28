@@ -447,16 +447,15 @@ struct CalendarViewModelTests {
         #expect(sections[1].events.map(\.id) == ["allday", "timed"])
 
         // Navigate to search result and present detail editor.
-        viewModel.isShowingSearch = true
+        viewModel.activeSheet = .search
         viewModel.navigateToSearchResult(timedLater)
-        #expect(viewModel.isShowingSearch == false)
+        #expect(viewModel.activeSheet == nil)
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 20, calendar: calendar))
         #expect(viewModel.pendingDetailEventAfterSearch == timedLater)
-        #expect(viewModel.editingEvent == nil)
 
         viewModel.presentPendingSearchEventIfNeeded()
         #expect(viewModel.pendingDetailEventAfterSearch == nil)
-        #expect(viewModel.editingEvent == timedLater)
+        #expect(viewModel.activeSheet == .editEvent(timedLater))
     }
 
     // MARK: - Deletion, Authorization & Error Handling

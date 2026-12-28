@@ -7,28 +7,34 @@ import EventKit
 import Observation
 import SwiftUI
 
-struct CalendarDay: Identifiable, Hashable {
-    let date: Date
-    let isCurrentMonth: Bool
-
-    var id: Date { date }
-}
-
-struct TimelineEventLayout: Identifiable, Hashable {
-    let event: CalendarEvent
-    let clampedStartDate: Date
-    let clampedEndDate: Date
-    let columnIndex: Int
-    let columnCount: Int
-
-    var id: String { event.id }
-}
-
 struct SearchResultSection: Identifiable {
     let date: Date
     let events: [CalendarEvent]
 
     var id: Date { date }
+}
+
+enum CalendarActiveSheet: Identifiable, Equatable {
+    case addEvent
+    case editEvent(CalendarEvent)
+    case search
+    case calendarFilter
+    case settings
+
+    var id: String {
+        switch self {
+        case .addEvent:
+            return "addEvent"
+        case .editEvent(let event):
+            return "editEvent-\(event.id)"
+        case .search:
+            return "search"
+        case .calendarFilter:
+            return "calendarFilter"
+        case .settings:
+            return "settings"
+        }
+    }
 }
 
 @MainActor
@@ -53,11 +59,7 @@ final class CalendarViewModel {
             rebuildEventIndex()
         }
     }
-    var isShowingAddEvent = false
-    var isShowingSearch = false
-    var isShowingCalendarFilter = false
-    var isShowingSettings = false
-    var editingEvent: CalendarEvent?
+    var activeSheet: CalendarActiveSheet?
     var pendingDetailEventAfterSearch: CalendarEvent?
     var errorMessage: String?
 
@@ -255,41 +257,22 @@ final class CalendarViewModel {
     }
 
     var headerMonthLabel: String {
-        switch displayMode {
-        case .month:
-            return displayedMonth.formatted(calendarFormatStyle.month(.wide))
-        case .week:
-            let weekDays = daysInSelectedWeek
-            guard let first = weekDays.first, let last = weekDays.last else {
-                return selectedDate.formatted(calendarFormatStyle.month(.wide))
-            }
-            if calendar.isDate(first, equalTo: last, toGranularity: .month) {
-                return first.formatted(calendarFormatStyle.month(.wide))
-            }
-            let startMonth = first.formatted(calendarFormatStyle.month(.abbreviated))
-            let endMonth = last.formatted(calendarFormatStyle.month(.abbreviated))
-            return "\(startMonth) – \(endMonth)"
-        case .day:
-            return selectedDate.formatted(calendarFormatStyle.month(.abbreviated))
-        }
+        CalendarDateHelper.headerMonthLabel(
+            displayMode: displayMode,
+            displayedMonth: displayedMonth,
+            selectedDate: selectedDate,
+            weekDays: daysInSelectedWeek,
+            calendar: calendar
+        )
     }
 
     var headerYearLabel: String {
-        switch displayMode {
-        case .month, .day:
-            return String(displayedYear)
-        case .week:
-            let weekDays = daysInSelectedWeek
-            guard let first = weekDays.first, let last = weekDays.last else {
-                return String(displayedYear)
-            }
-            if calendar.isDate(first, equalTo: last, toGranularity: .year) {
-                return String(calendar.component(.year, from: first))
-            }
-            let startYear = calendar.component(.year, from: first)
-            let endYear = calendar.component(.year, from: last)
-            return "\(startYear) – \(endYear)"
-        }
+        CalendarDateHelper.headerYearLabel(
+            displayMode: displayMode,
+            displayedYear: displayedYear,
+            weekDays: daysInSelectedWeek,
+            calendar: calendar
+        )
     }
 
     var dayHeaderWeekdayLabel: String {
@@ -305,56 +288,21 @@ final class CalendarViewModel {
     }
 
     var weekdaySymbols: [String] {
-        let symbols = calendar.shortWeekdaySymbols
-        let firstWeekdayIndex = calendar.firstWeekday - 1
-        return Array(symbols[firstWeekdayIndex...]) + Array(symbols[..<firstWeekdayIndex])
+        CalendarDateHelper.weekdaySymbols(calendar: calendar)
     }
 
     // MARK: - Date Collections
 
     func daysInMonthGrid(for month: Date) -> [CalendarDay] {
-        guard
-            let monthInterval = calendar.dateInterval(of: .month, for: month),
-            let monthFirstWeek = calendar.dateInterval(of: .weekOfMonth, for: monthInterval.start),
-            let lastDayOfMonth = calendar.date(byAdding: .day, value: -1, to: monthInterval.end),
-            let monthLastWeek = calendar.dateInterval(of: .weekOfMonth, for: lastDayOfMonth)
-        else {
-            return []
-        }
-
-        var days: [CalendarDay] = []
-        var current = monthFirstWeek.start
-
-        while current < monthLastWeek.end {
-            let isCurrentMonth = calendar.isDate(current, equalTo: month, toGranularity: .month)
-            days.append(CalendarDay(date: current, isCurrentMonth: isCurrentMonth))
-            guard let next = calendar.date(byAdding: .day, value: 1, to: current) else { break }
-            current = next
-        }
-
-        return days
+        CalendarDateHelper.daysInMonthGrid(for: month, calendar: calendar)
     }
 
     func monthWindow(centeredOn anchor: Date, radius: Int = 24) -> [Date] {
-        guard let anchorStart = calendar.dateInterval(of: .month, for: anchor)?.start else {
-            return [anchor]
-        }
-        return (-radius...radius).compactMap { offset in
-            guard let shifted = calendar.date(byAdding: .month, value: offset, to: anchorStart) else {
-                return nil
-            }
-            return calendar.dateInterval(of: .month, for: shifted)?.start
-        }
+        CalendarDateHelper.monthWindow(centeredOn: anchor, radius: radius, calendar: calendar)
     }
 
     var daysInSelectedWeek: [Date] {
-        guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: selectedDate) else {
-            return [selectedDate]
-        }
-
-        return (0..<7).compactMap { offset in
-            calendar.date(byAdding: .day, value: offset, to: weekInterval.start)
-        }
+        CalendarDateHelper.daysInWeek(containing: selectedDate, calendar: calendar)
     }
 
     // MARK: - Event Queries
@@ -424,88 +372,11 @@ final class CalendarViewModel {
     }
 
     func timelineLayout(for date: Date) -> [TimelineEventLayout] {
-        let dayStart = calendar.startOfDay(for: date)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
-            return []
-        }
-
-        struct ClampedEvent {
-            let event: CalendarEvent
-            let start: Date
-            let end: Date
-        }
-
-        let timedEvents: [ClampedEvent] = events(for: date)
-            .filter { !$0.isAllDay }
-            .map { event in
-                let clampedStart = max(event.startDate, dayStart)
-                let rawEnd = min(event.endDate, dayEnd)
-                let clampedEnd = max(rawEnd, clampedStart.addingTimeInterval(15 * 60))
-                return ClampedEvent(event: event, start: clampedStart, end: min(clampedEnd, dayEnd))
-            }
-            .sorted { lhs, rhs in
-                if lhs.start != rhs.start {
-                    return lhs.start < rhs.start
-                }
-                return lhs.end > rhs.end
-            }
-
-        guard !timedEvents.isEmpty else { return [] }
-
-        // Group overlapping events into connected clusters via sweep line.
-        var clusters: [[ClampedEvent]] = []
-        var currentCluster: [ClampedEvent] = []
-        var clusterEnd: Date = .distantPast
-
-        for item in timedEvents {
-            if currentCluster.isEmpty {
-                currentCluster = [item]
-                clusterEnd = item.end
-            } else if item.start < clusterEnd {
-                currentCluster.append(item)
-                clusterEnd = max(clusterEnd, item.end)
-            } else {
-                clusters.append(currentCluster)
-                currentCluster = [item]
-                clusterEnd = item.end
-            }
-        }
-        if !currentCluster.isEmpty {
-            clusters.append(currentCluster)
-        }
-
-        // Assign non-overlapping columns within each cluster.
-        var layouts: [TimelineEventLayout] = []
-        for cluster in clusters {
-            var columnEndDates: [Date] = []
-            var placed: [(item: ClampedEvent, column: Int)] = []
-
-            for item in cluster {
-                if let reusableColumn = columnEndDates.firstIndex(where: { $0 <= item.start }) {
-                    columnEndDates[reusableColumn] = item.end
-                    placed.append((item, reusableColumn))
-                } else {
-                    let newColumn = columnEndDates.count
-                    columnEndDates.append(item.end)
-                    placed.append((item, newColumn))
-                }
-            }
-
-            let totalColumns = max(columnEndDates.count, 1)
-            for entry in placed {
-                layouts.append(
-                    TimelineEventLayout(
-                        event: entry.item.event,
-                        clampedStartDate: entry.item.start,
-                        clampedEndDate: entry.item.end,
-                        columnIndex: entry.column,
-                        columnCount: totalColumns
-                    )
-                )
-            }
-        }
-
-        return layouts
+        TimelineLayoutEngine.layout(
+            events: events(for: date),
+            for: date,
+            calendar: calendar
+        )
     }
 
     func isToday(_ date: Date) -> Bool {
@@ -677,13 +548,13 @@ final class CalendarViewModel {
         scrollToDisplayedMonthTrigger += 1
         loadEventsForVisibleRange()
         pendingDetailEventAfterSearch = event
-        isShowingSearch = false
+        activeSheet = nil
     }
 
     func presentPendingSearchEventIfNeeded() {
         guard let event = pendingDetailEventAfterSearch else { return }
         pendingDetailEventAfterSearch = nil
-        editingEvent = event
+        activeSheet = .editEvent(event)
     }
 
     // MARK: - Event Mutations
@@ -791,7 +662,7 @@ final class CalendarViewModel {
     // MARK: - Private Helpers
 
     private var calendarFormatStyle: Date.FormatStyle {
-        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+        CalendarDateHelper.formatStyle(for: calendar)
     }
 
     private func handleStoreChanged() {

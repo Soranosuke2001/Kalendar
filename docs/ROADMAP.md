@@ -46,4 +46,4 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Social login and cloud backup option
 
 ### Engineering & Quality
-- [ ] Split `CalendarViewModel` helpers as features grow
+- [x] Split `CalendarViewModel` helpers as features grow (`CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`)

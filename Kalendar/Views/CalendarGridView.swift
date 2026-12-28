@@ -147,9 +147,17 @@ private struct DayCellView: View {
                 Text(dayNumber)
                     .font(.subheadline.weight(isSelected || isToday ? .semibold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(textColor)
+                    .foregroundStyle(
+                        theme.dayForegroundColor(
+                            isSelected: isSelected,
+                            isToday: isToday,
+                            isHoliday: isHoliday
+                        )
+                    )
                     .frame(width: 34, height: 34)
-                    .background(backgroundCircle)
+                    .background(
+                        Circle().fill(theme.dayBackgroundColor(isSelected: isSelected, isToday: isToday))
+                    )
 
                 HStack(spacing: 3) {
                     ForEach(Array(eventColors.enumerated()), id: \.offset) { _, color in
@@ -165,29 +173,6 @@ private struct DayCellView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private var textColor: Color {
-        if isSelected {
-            return isToday ? theme.resolvedTodaySelectedTextColor : theme.resolvedSelectedDayTextColor
-        }
-        if isToday {
-            return theme.resolvedTodayHighlightColor
-        }
-        return theme.resolvedDateTextColor(isCurrentMonth: true, isHoliday: isHoliday)
-    }
-
-    @ViewBuilder
-    private var backgroundCircle: some View {
-        if isSelected {
-            Circle()
-                .fill(isToday ? theme.resolvedTodayHighlightColor : theme.resolvedSelectedDayCircleColor)
-        } else if isToday {
-            Circle()
-                .fill(theme.resolvedTodayHighlightColor.opacity(0.16))
-        } else {
-            Color.clear
-        }
     }
 }
 

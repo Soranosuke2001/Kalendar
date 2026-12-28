@@ -101,41 +101,12 @@ final class CalendarService: CalendarServicing {
         allEKCalendars.map { CalendarItem(ekCalendar: $0) }
     }
 
-    var calendarGroups: [CalendarSourceGroup] {
-        let grouped = Dictionary(grouping: allCalendars, by: \.sourceIdentifier)
-
-        return grouped
-            .map { sourceID, calendars in
-                let displayTitle = calendars.first?.sourceTitle ?? "Other"
-                return CalendarSourceGroup(
-                    id: sourceID,
-                    title: displayTitle,
-                    calendars: calendars.sorted {
-                        $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-                    }
-                )
-            }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-    }
-
-    var enabledCalendars: [CalendarItem] {
-        allCalendars.filter { !disabledCalendarIdentifiers.contains($0.id) }
-    }
-
-    var writableCalendars: [CalendarItem] {
-        allCalendars.filter(\.allowsContentModifications)
-    }
-
     var defaultCalendar: CalendarItem? {
         guard hasReadAccess else { return nil }
         if let defaultEKCalendar = eventStore.defaultCalendarForNewEvents {
             return CalendarItem(ekCalendar: defaultEKCalendar)
         }
         return writableCalendars.first
-    }
-
-    func isCalendarEnabled(_ calendarIdentifier: String) -> Bool {
-        !disabledCalendarIdentifiers.contains(calendarIdentifier)
     }
 
     func setCalendar(_ calendarIdentifier: String, enabled: Bool) {
@@ -185,37 +156,6 @@ final class CalendarService: CalendarServicing {
         return eventStore
             .events(matching: predicate)
             .map { CalendarEvent(ekEvent: $0) }
-    }
-
-    func searchEvents(
-        matching query: String,
-        from startDate: Date,
-        to endDate: Date
-    ) -> [CalendarEvent] {
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedQuery.isEmpty else {
-            return []
-        }
-
-        return fetchEvents(from: startDate, to: endDate)
-            .filter { event in
-                if event.title.localizedCaseInsensitiveContains(trimmedQuery) {
-                    return true
-                }
-                if let location = event.location, location.localizedCaseInsensitiveContains(trimmedQuery) {
-                    return true
-                }
-                if let notes = event.notes, notes.localizedCaseInsensitiveContains(trimmedQuery) {
-                    return true
-                }
-                return false
-            }
-            .sorted { lhs, rhs in
-                if lhs.startDate != rhs.startDate {
-                    return lhs.startDate < rhs.startDate
-                }
-                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
-            }
     }
 
     // MARK: - Mutations
