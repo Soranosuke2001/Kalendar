@@ -13,16 +13,28 @@ struct CalendarServiceAndModelTests {
     @Test func searchWindowDateRangeSpansExpectedMonths() {
         let calendar = TestFixtures.calendar()
         let reference = TestFixtures.date(2026, 6, 15, hour: 12, calendar: calendar)
-        let cases: [(EventSearchWindow, Int)] = [
-            (.sixMonths, 6),
-            (.oneYear, 12),
-            (.twoYears, 24)
+        let cases: [(EventSearchWindow, Date, Date)] = [
+            (
+                .sixMonths,
+                TestFixtures.date(2025, 12, 15, hour: 12, calendar: calendar),
+                TestFixtures.date(2026, 12, 15, hour: 12, calendar: calendar)
+            ),
+            (
+                .oneYear,
+                TestFixtures.date(2025, 6, 15, hour: 12, calendar: calendar),
+                TestFixtures.date(2027, 6, 15, hour: 12, calendar: calendar)
+            ),
+            (
+                .twoYears,
+                TestFixtures.date(2024, 6, 15, hour: 12, calendar: calendar),
+                TestFixtures.date(2028, 6, 15, hour: 12, calendar: calendar)
+            )
         ]
 
-        for (window, months) in cases {
+        for (window, expectedStart, expectedEnd) in cases {
             let range = window.dateRange(around: reference, calendar: calendar)
-            #expect(range.start == calendar.date(byAdding: .month, value: -months, to: reference))
-            #expect(range.end == calendar.date(byAdding: .month, value: months, to: reference))
+            #expect(range.start == expectedStart)
+            #expect(range.end == expectedEnd)
         }
     }
 

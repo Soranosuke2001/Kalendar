@@ -39,7 +39,10 @@ enum TestFixtures {
             minute: minute,
             second: second
         )
-        return calendar.date(from: components)!
+        guard let date = calendar.date(from: components) else {
+            preconditionFailure("Invalid test date components: \(components)")
+        }
+        return date
     }
 
     static func event(
@@ -106,7 +109,6 @@ final class StubCalendarService: CalendarServicing {
     var requestAccessResult: Bool
     var fetchedEvents: [CalendarEvent]
     var mutationError: Error?
-    private(set) var fetchCallCount = 0
 
     init(
         authorizationStatus: EKAuthorizationStatus = .denied,
@@ -138,8 +140,7 @@ final class StubCalendarService: CalendarServicing {
     func setAllCalendars(enabled: Bool) {}
 
     func fetchEvents(from startDate: Date, to endDate: Date) -> [CalendarEvent] {
-        fetchCallCount += 1
-        return fetchedEvents
+        fetchedEvents
     }
 
     func searchEvents(matching query: String, from startDate: Date, to endDate: Date) -> [CalendarEvent] {

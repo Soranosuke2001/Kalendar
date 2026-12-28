@@ -94,7 +94,7 @@ struct CalendarViewModelTests {
         viewModel.goToPrevious()
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 15, calendar: calendar))
 
-        // Day mode: ±1 day and returning to month aligns displayedMonth with selectedDate
+        // Day mode: ±1 day and returning to month aligns displayedMonth with selectedDate.
         viewModel.displayMode = .day
         viewModel.selectDate(TestFixtures.date(2026, 12, 31, hour: 18, calendar: calendar))
         viewModel.goToNext()
@@ -104,6 +104,28 @@ struct CalendarViewModelTests {
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 31, calendar: calendar))
         #expect(viewModel.isSelected(TestFixtures.date(2026, 12, 31, hour: 23, calendar: calendar)))
         #expect(viewModel.dayNumber(for: viewModel.selectedDate) == "31")
+
+        viewModel.displayedMonth = TestFixtures.date(2026, 1, 1, calendar: calendar)
+        viewModel.displayMode = .month
+        #expect(viewModel.displayedMonth == TestFixtures.date(2026, 12, 1, calendar: calendar))
+    }
+
+    @Test func dayVisibleDateRangeHandlesDSTSpringForwardAndFallBack() {
+        let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles")
+        let cases: [(Int, Int, Int, TimeInterval)] = [
+            (2026, 3, 8, 23 * 3600),   // US DST spring-forward (23-hour day)
+            (2026, 11, 1, 25 * 3600)   // US DST fall-back (25-hour day)
+        ]
+
+        for (year, month, day, expectedSeconds) in cases {
+            let ref = TestFixtures.date(year, month, day, hour: 12, calendar: pacific)
+            let viewModel = TestFixtures.viewModel(referenceDate: ref, calendar: pacific)
+            viewModel.displayMode = .day
+
+            let range = viewModel.visibleDateRange
+            #expect(range.start == TestFixtures.date(year, month, day, calendar: pacific))
+            #expect(range.end.timeIntervalSince(range.start) == expectedSeconds)
+        }
     }
 
     @Test func headerTitleCoversMonthDayAndAllWeekRangeVariants() {
