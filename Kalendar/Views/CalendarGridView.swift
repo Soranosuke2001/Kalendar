@@ -9,7 +9,7 @@ struct CalendarGridView: View {
     let viewModel: CalendarViewModel
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
-    private let pageHeight: CGFloat = 316
+    private let viewportHeight: CGFloat = 316
     private let windowRadius = 24
     private let recenterEdgeThreshold = 4
 
@@ -32,18 +32,16 @@ struct CalendarGridView: View {
             weekdayHeader
 
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 0) {
+                LazyVStack(spacing: 16) {
                     ForEach(months, id: \.self) { month in
                         monthGrid(for: month)
-                            .frame(height: pageHeight, alignment: .top)
                             .id(month)
                     }
                 }
                 .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrolledMonth)
-            .frame(height: pageHeight)
+            .frame(height: viewportHeight)
             .onScrollPhaseChange { _, newPhase in
                 if newPhase == .interacting {
                     programmaticTargetMonth = nil

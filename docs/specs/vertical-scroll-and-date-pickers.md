@@ -4,7 +4,7 @@
 
 Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first navigation across all display modes:
 
-- **Month mode:** Vertically paged touch scrolling between months with a pinned weekday header (`SUN MON TUE ...`) and adjacent-month event pre-fetching.
+- **Month mode:** Continuous vertical touch scrolling between months (free scrolling with no paging snap) with a pinned weekday header (`SUN MON TUE ...`) and adjacent-month event pre-fetching.
 - **Header Month & Year pickers:** Tapping the month label opens a 12-month selection menu; tapping the year label opens a scrollable year picker popover centered on the current year (±50 years). Both keep the existing plain bold header text style.
 - **Week & Day modes:** Horizontal swipe gestures step between previous/next weeks (`±7` days) and days (`±1` day).
 - **Smooth programmatic scrolling:** Jumping via **Today**, **Search**, or Month/Year selection smoothly scrolls the Month grid to the target month when within the loaded window.
@@ -19,10 +19,10 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` and `.day` modes, updates `selectedDate` (clamping days like Jan 31 → Feb 28/29) and aligns `displayedMonth`.
   - Header formatting helpers: `headerMonthLabel`, `headerYearLabel`, `dayHeaderWeekdayLabel`, `dayHeaderDayLabel`, `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
-  - Pins `weekdayHeader` above a fixed-height (`316pt`) vertically paged `ScrollView(.vertical)` using `LazyVStack`, `.scrollTargetLayout()`, `.scrollTargetBehavior(.paging)`, and `.scrollPosition(id: $scrolledMonth)`.
-  - Uniform 6-row page height prevents `AgendaListView` below from shifting between 5-week and 6-week months.
+  - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 16)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth)` without paging snap so users can rest midway between months.
+  - Fixed scroll viewport height keeps `AgendaListView` below anchored while months flow at their natural 5- or 6-row heights.
   - Automatically recenters the sliding month window when scrolling within 4 months of either edge.
-  - Animates `scrolledMonth` smoothly when `viewModel.displayedMonth` changes programmatically (Today, Search, Month/Year picker, or tapping an adjacent-month day cell).
+  - Animates `scrolledMonth` smoothly when `viewModel.displayedMonth` changes programmatically (Today, Search, Month/Year picker, or tapping an adjacent-month day cell), ignoring intermediate scroll callbacks until the target settles or the user interacts.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Removes `chevron.left` and `chevron.right` buttons across all modes.
   - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.
