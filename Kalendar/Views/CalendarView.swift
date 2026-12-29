@@ -239,6 +239,10 @@ struct CalendarView: View {
     @ViewBuilder
     private var activeModeContent: some View {
         switch viewModel.displayMode {
+        case .year:
+            Divider()
+            YearCalendarView(viewModel: viewModel)
+
         case .month:
             CalendarGridView(viewModel: viewModel)
                 .padding(.horizontal, 12)
@@ -270,7 +274,9 @@ struct CalendarView: View {
                     .contentTransition(.numericText())
             }
 
-            monthPickerButton(color: headerColor)
+            if viewModel.displayMode != .year {
+                monthPickerButton(color: headerColor)
+            }
 
             if viewModel.displayMode == .day {
                 Text("\(viewModel.dayHeaderDayLabel),")
