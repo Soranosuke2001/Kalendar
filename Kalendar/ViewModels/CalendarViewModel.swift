@@ -18,7 +18,6 @@ enum CalendarActiveSheet: Identifiable, Equatable {
     case addEvent
     case editEvent(CalendarEvent)
     case search
-    case calendarFilter
     case settings
 
     var id: String {
@@ -29,8 +28,6 @@ enum CalendarActiveSheet: Identifiable, Equatable {
             return "editEvent-\(event.id)"
         case .search:
             return "search"
-        case .calendarFilter:
-            return "calendarFilter"
         case .settings:
             return "settings"
         }

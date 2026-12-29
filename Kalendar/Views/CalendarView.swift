@@ -79,22 +79,6 @@ struct CalendarView: View {
                     }
                     .accessibilityLabel("Settings")
                 }
-
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        viewModel.activeSheet = .calendarFilter
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Calendars")
-                            if !viewModel.calendarService.disabledCalendarIdentifiers.isEmpty {
-                                Circle()
-                                    .fill(Color.accentColor)
-                                    .frame(width: 6, height: 6)
-                            }
-                        }
-                    }
-                    .disabled(!viewModel.hasCalendarAccess)
-                }
             }
             .sheet(
                 item: $viewModel.activeSheet,
@@ -197,15 +181,10 @@ struct CalendarView: View {
         case .search:
             EventSearchView(viewModel: viewModel)
 
-        case .calendarFilter:
-            CalendarFilterView(
-                calendarService: viewModel.calendarService,
-                theme: viewModel.settings.theme
-            )
-
         case .settings:
             SettingsView(
                 settings: viewModel.settings,
+                calendarService: viewModel.calendarService,
                 onResetSampleData: {
                     viewModel.resetSampleData()
                 }

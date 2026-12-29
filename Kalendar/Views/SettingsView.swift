@@ -8,9 +8,15 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var settings: AppSettings
+    let calendarService: any CalendarServicing
     var onResetSampleData: (() -> Void)? = nil
 
     @State private var isShowingResetConfirmation = false
+
+    private var calendarVisibilitySummary: String {
+        _ = calendarService.storeChangeToken
+        return calendarService.calendarVisibilitySummary
+    }
 
     var body: some View {
         NavigationStack {
@@ -35,6 +41,21 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        CalendarFilterView(
+                            calendarService: calendarService,
+                            theme: settings.theme
+                        )
+                    } label: {
+                        HStack {
+                            Text("Calendars")
+                            Spacer()
+                            Text(calendarVisibilitySummary)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(!calendarService.hasReadAccess)
+
                     Picker("Default Launch View", selection: $settings.defaultLaunchView) {
                         ForEach(CalendarDisplayMode.allCases) { mode in
                             Text(mode.rawValue).tag(mode)
@@ -149,5 +170,8 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView(settings: AppSettings(inMemory: true))
+    SettingsView(
+        settings: AppSettings(inMemory: true),
+        calendarService: MockCalendarService()
+    )
 }

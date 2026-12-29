@@ -82,6 +82,33 @@ struct CalendarServiceAndModelTests {
         #expect(mock.enabledCalendars.count == mock.allCalendars.count)
     }
 
+    @Test func calendarVisibilitySummaryReflectsAccessAndEnabledCount() {
+        let calendar = TestFixtures.calendar()
+        let ref = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let mock = MockCalendarService(events: [], referenceDate: ref, calendar: calendar)
+        let total = mock.allCalendars.count
+
+        #expect(total == 5)
+        #expect(mock.calendarVisibilitySummary == "All")
+
+        mock.setCalendar(SampleCalendarData.workCalendar.id, enabled: false)
+        #expect(mock.calendarVisibilitySummary == "4 of 5")
+
+        mock.setAllCalendars(enabled: false)
+        #expect(mock.calendarVisibilitySummary == "0 of 5")
+
+        mock.setAllCalendars(enabled: true)
+        // A stale disabled ID that does not match any active calendar still reports "All".
+        mock.setCalendar("deleted-calendar-id", enabled: false)
+        #expect(mock.calendarVisibilitySummary == "All")
+
+        let emptyMock = MockCalendarService(calendars: [], events: [], referenceDate: ref, calendar: calendar)
+        #expect(emptyMock.calendarVisibilitySummary == "None")
+
+        let deniedService = StubCalendarService(authorizationStatus: .denied)
+        #expect(deniedService.calendarVisibilitySummary == "Access Needed")
+    }
+
     @Test func mockServiceFetchAndSearchHandleBoundariesAndFields() {
         let calendar = TestFixtures.calendar()
         let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
