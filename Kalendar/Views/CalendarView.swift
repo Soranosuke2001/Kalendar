@@ -61,6 +61,7 @@ struct CalendarView: View {
                     }
                     .disabled(viewModel.isOnTodayForCurrentMode)
                 }
+                .sharedBackgroundVisibility(.hidden)
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -79,6 +80,7 @@ struct CalendarView: View {
                     }
                     .accessibilityLabel("Settings")
                 }
+                .sharedBackgroundVisibility(.hidden)
 
                 ToolbarItem(placement: .bottomBar) {
                     Button {
