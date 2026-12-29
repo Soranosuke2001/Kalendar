@@ -55,6 +55,11 @@ struct SettingsView: View {
                         }
                     }
                     .disabled(!calendarService.hasReadAccess)
+                    .accessibilityHint(
+                        calendarService.hasReadAccess
+                            ? ""
+                            : "Allow Calendar access in iOS Settings to manage visible calendars."
+                    )
 
                     Picker("Default Launch View", selection: $settings.defaultLaunchView) {
                         ForEach(CalendarDisplayMode.allCases) { mode in

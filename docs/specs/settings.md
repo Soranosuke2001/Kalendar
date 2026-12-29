@@ -15,7 +15,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 1. **Appearance:** `System` / `Light` / `Dark`
    - Applied via `.preferredColorScheme(...)` on the root view and presented sheets.
    - Includes Dark Mode contrast adjustment for timeline event blocks and all-day pills.
-2. **Calendars (Calendar Visibility):** `NavigationLink` inside **Calendar Display** pushing `CalendarFilterView`
+2. **Calendars (Calendar Visibility, PR #18):** `NavigationLink` inside **Calendar Display** pushing `CalendarFilterView`
    - Displays a trailing summary via `CalendarServicing.calendarVisibilitySummary`: `"All"`, `"<enabled> of <total>"`, `"None"`, or `"Access Needed"` (row disabled when EventKit read access is denied/unavailable).
    - Inside `CalendarFilterView`, users can toggle individual calendars grouped by source or use **Hide All** / **Show All** in the trailing navigation bar.
    - Changes persist in `UserDefaults` via `CalendarService.disabledCalendarIdentifiers` and immediately refresh visible events across Month, Week, Day, and Search.
