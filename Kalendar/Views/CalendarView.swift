@@ -19,7 +19,9 @@ struct CalendarView: View {
         Binding(
             get: { viewModel.displayMode },
             set: { newMode in
-                let animation: Animation = reduceMotion ? .easeInOut(duration: 0.18) : .snappy(duration: 0.3)
+                let animation: Animation = reduceMotion
+                    ? .easeInOut(duration: 0.18)
+                    : .spring(duration: 0.34, bounce: 0.0)
                 withAnimation(animation) {
                     viewModel.displayMode = newMode
                 }
@@ -257,7 +259,8 @@ struct CalendarView: View {
                     Divider()
                     YearCalendarView(viewModel: viewModel)
                 }
-                .transition(modeTransition(for: .year))
+                .zIndex(Double(CalendarDisplayMode.year.zoomLevel))
+                .transition(modeTransition)
 
             case .month:
                 VStack(spacing: 0) {
@@ -269,44 +272,58 @@ struct CalendarView: View {
 
                     AgendaListView(viewModel: viewModel)
                 }
-                .transition(modeTransition(for: .month))
+                .zIndex(Double(CalendarDisplayMode.month.zoomLevel))
+                .transition(modeTransition)
 
             case .week:
                 WeekTimelineView(viewModel: viewModel)
-                    .transition(modeTransition(for: .week))
+                    .zIndex(Double(CalendarDisplayMode.week.zoomLevel))
+                    .transition(modeTransition)
 
             case .day:
                 VStack(spacing: 0) {
                     Divider()
                     DayTimelineView(viewModel: viewModel)
                 }
-                .transition(modeTransition(for: .day))
+                .zIndex(Double(CalendarDisplayMode.day.zoomLevel))
+                .transition(modeTransition)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
     }
 
-    private func modeTransition(for mode: CalendarDisplayMode) -> AnyTransition {
-        guard !reduceMotion else {
-            return .opacity
-        }
-
-        let zoomInScale: CGFloat = 0.92
-        let zoomOutScale: CGFloat = 1.08
-
-        switch mode {
-        case .year:
-            return .scale(scale: zoomOutScale).combined(with: .opacity)
-        case .day:
-            return .scale(scale: zoomInScale).combined(with: .opacity)
-        case .month, .week:
-            let isZoomingIn = viewModel.modeTransitionDirection == .zoomIn
-            return .asymmetric(
-                insertion: .scale(scale: isZoomingIn ? zoomInScale : zoomOutScale).combined(with: .opacity),
-                removal: .scale(scale: isZoomingIn ? zoomOutScale : zoomInScale).combined(with: .opacity)
+    private var modeTransition: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(
+                active: ZoomTransitionModifier(
+                    viewModel: viewModel,
+                    isActive: true,
+                    isInsertion: true,
+                    reduceMotion: reduceMotion
+                ),
+                identity: ZoomTransitionModifier(
+                    viewModel: viewModel,
+                    isActive: false,
+                    isInsertion: true,
+                    reduceMotion: reduceMotion
+                )
+            ),
+            removal: .modifier(
+                active: ZoomTransitionModifier(
+                    viewModel: viewModel,
+                    isActive: true,
+                    isInsertion: false,
+                    reduceMotion: reduceMotion
+                ),
+                identity: ZoomTransitionModifier(
+                    viewModel: viewModel,
+                    isActive: false,
+                    isInsertion: false,
+                    reduceMotion: reduceMotion
+                )
             )
-        }
+        )
     }
 
     private var navigationHeader: some View {
@@ -460,6 +477,41 @@ private struct YearPickerPopoverView: View {
                 }
             }
         }
+    }
+}
+
+private struct ZoomTransitionModifier: ViewModifier {
+    let viewModel: CalendarViewModel
+    let isActive: Bool
+    let isInsertion: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let isZoomIn = viewModel.modeTransitionDirection == .zoomIn
+        let anchor = viewModel.modeTransitionAnchor
+
+        let scale: CGFloat
+        let opacity: Double
+        if !isActive {
+            scale = 1.0
+            opacity = 1.0
+        } else if reduceMotion {
+            scale = 1.0
+            opacity = 0.0
+        } else if isInsertion {
+            scale = isZoomIn ? 0.86 : 1.06
+            opacity = 0.0
+        } else {
+            scale = isZoomIn ? 1.06 : 0.86
+            opacity = 0.0
+        }
+
+        return content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+            .compositingGroup()
+            .scaleEffect(scale, anchor: anchor)
+            .opacity(opacity)
     }
 }
 

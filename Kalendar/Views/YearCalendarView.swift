@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct YearCalendarView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
 
     private let monthColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
@@ -41,17 +42,7 @@ struct YearCalendarView: View {
                 .padding(.bottom, 24)
                 .scrollTargetLayout()
             }
-            .scrollPosition(id: $scrolledYear, anchor: .center)
-            .onAppear {
-                let targetYear = viewModel.displayedYear
-                if !years.contains(targetYear) {
-                    anchorYear = targetYear
-                }
-                scrolledYear = targetYear
-                DispatchQueue.main.async {
-                    proxy.scrollTo(targetYear, anchor: .top)
-                }
-            }
+            .scrollPosition(id: $scrolledYear, anchor: .top)
             .onScrollPhaseChange { _, newPhase in
                 if newPhase == .interacting {
                     programmaticTargetYear = nil
@@ -107,7 +98,10 @@ struct YearCalendarView: View {
                         isHoliday: { viewModel.isHoliday($0) },
                         theme: theme
                     ) {
-                        withAnimation(.snappy(duration: 0.3)) {
+                        let animation: Animation = reduceMotion
+                            ? .easeInOut(duration: 0.18)
+                            : .spring(duration: 0.34, bounce: 0.0)
+                        withAnimation(animation) {
                             viewModel.openMonthFromYear(monthStart)
                         }
                     }

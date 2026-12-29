@@ -34,6 +34,24 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     ) -> CalendarZoomDirection {
         next.zoomLevel >= previous.zoomLevel ? .zoomIn : .zoomOut
     }
+
+    /// Focal point for zoom transitions: anchors to the active month's cell in the 3x4 Year grid
+    /// when transitioning to or from `.year`, and upper-center for Month/Week/Day transitions.
+    static func zoomAnchor(
+        from previous: CalendarDisplayMode,
+        to next: CalendarDisplayMode,
+        monthNumber: Int
+    ) -> UnitPoint {
+        if previous == .year || next == .year {
+            let clamped = min(max(monthNumber, 1), 12) - 1
+            let column = clamped % 3
+            let row = clamped / 3
+            let x = (Double(column) + 0.5) / 3.0
+            let y = 0.14 + ((Double(row) + 0.5) / 4.0) * 0.80
+            return UnitPoint(x: x, y: y)
+        }
+        return UnitPoint(x: 0.5, y: 0.25)
+    }
 }
 
 enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {

@@ -48,11 +48,17 @@ final class CalendarViewModel {
                let monthStart = calendar.dateInterval(of: .month, for: selectedDate)?.start {
                 displayedMonth = monthStart
             }
+            modeTransitionAnchor = CalendarDisplayMode.zoomAnchor(
+                from: oldValue,
+                to: displayMode,
+                monthNumber: displayedMonthNumber
+            )
             loadEventsForVisibleRange()
         }
     }
 
     private(set) var modeTransitionDirection: CalendarZoomDirection = .zoomIn
+    private(set) var modeTransitionAnchor: UnitPoint = UnitPoint(x: 0.5, y: 0.25)
     var displayedMonth: Date
     var selectedDate: Date
     var scrollToDisplayedMonthTrigger = 0

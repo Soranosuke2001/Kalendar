@@ -219,6 +219,20 @@ struct CalendarViewModelTests {
         #expect(viewModel.modeTransitionDirection == .zoomIn)
         viewModel.displayMode = .year
         #expect(viewModel.modeTransitionDirection == .zoomOut)
+
+        // Focal anchor targets the month's cell in the 3x4 Year grid for Year <-> Month transitions,
+        // and upper-center for Month/Week/Day transitions.
+        let janAnchor = CalendarDisplayMode.zoomAnchor(from: .year, to: .month, monthNumber: 1)
+        let decAnchor = CalendarDisplayMode.zoomAnchor(from: .year, to: .month, monthNumber: 12)
+        #expect(janAnchor.x < 0.3 && janAnchor.y < 0.3)
+        #expect(decAnchor.x > 0.7 && decAnchor.y > 0.7)
+
+        viewModel.openMonthFromYear(TestFixtures.date(2026, 12, 1, calendar: calendar), referenceNow: june15)
+        #expect(viewModel.modeTransitionDirection == .zoomIn)
+        #expect(viewModel.modeTransitionAnchor == decAnchor)
+
+        viewModel.displayMode = .week
+        #expect(viewModel.modeTransitionAnchor == UnitPoint(x: 0.5, y: 0.25))
     }
 
     @Test func monthWindowGeneratesContiguousMonthStartsAcrossYearBoundary() {
