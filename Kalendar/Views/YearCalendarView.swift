@@ -117,6 +117,7 @@ struct YearCalendarView: View {
     }
 
     private func scrollToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
+        guard programmaticTargetYear != targetYear else { return }
         if years.contains(targetYear) {
             programmaticTargetYear = scrolledYear == targetYear ? nil : targetYear
             withAnimation(.snappy(duration: 0.35)) {
@@ -151,12 +152,17 @@ private struct MiniMonthView: View {
     let theme: CalendarTheme
     let onTap: () -> Void
 
-    private let dayColumns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
     private let dayRowHeight: CGFloat = 15
     private let dayRowSpacing: CGFloat = 2
 
     private var gridHeight: CGFloat {
         (dayRowHeight * 6) + (dayRowSpacing * 5)
+    }
+
+    private var weeks: [[CalendarDay]] {
+        stride(from: 0, to: days.count, by: 7).map { startIndex in
+            Array(days[startIndex..<min(startIndex + 7, days.count)])
+        }
     }
 
     var body: some View {
@@ -171,14 +177,18 @@ private struct MiniMonthView: View {
                     )
                     .lineLimit(1)
 
-                LazyVGrid(columns: dayColumns, spacing: dayRowSpacing) {
-                    ForEach(days) { day in
-                        if day.isCurrentMonth {
-                            miniDayCell(for: day.date)
-                        } else {
-                            Color.clear
-                                .frame(maxWidth: .infinity)
-                                .frame(height: dayRowHeight)
+                VStack(spacing: dayRowSpacing) {
+                    ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                        HStack(spacing: 0) {
+                            ForEach(week) { day in
+                                if day.isCurrentMonth {
+                                    miniDayCell(for: day.date)
+                                } else {
+                                    Color.clear
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: dayRowHeight)
+                                }
+                            }
                         }
                     }
                 }

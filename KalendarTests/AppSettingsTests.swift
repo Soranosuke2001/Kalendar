@@ -114,6 +114,20 @@ struct AppSettingsTests {
         #endif
     }
 
+    @Test func persistsYearAsDefaultLaunchView() throws {
+        let (defaults, suiteName) = try makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(userDefaults: defaults)
+        settings.defaultLaunchView = .year
+
+        let reloaded = AppSettings(userDefaults: defaults)
+        #expect(reloaded.defaultLaunchView == .year)
+
+        reloaded.resetToDefaults()
+        #expect(AppSettings(userDefaults: defaults).defaultLaunchView == .month)
+    }
+
     @Test func invalidStoredValuesFallBackToDefaultsAndInMemoryDoesNotPersist() throws {
         let (defaults, suiteName) = try makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
