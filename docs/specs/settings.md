@@ -4,7 +4,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 
 ## v1 (Shipped — PR #1)
 
-### Entry Point & Toolbar Layout (`CalendarView`)
+### Entry Point & Toolbar Layout (`CalendarView`, updated PR #16)
 - `.topBarLeading`: **Settings** (`gearshape`) with `.sharedBackgroundVisibility(.hidden)`.
 - `.topBarTrailing`: **Today** (optional, hidden by default), **Search** (`magnifyingglass`), and **Add** (`plus`) with `.sharedBackgroundVisibility(.hidden)`.
 - `.bottomBar`: Stays **Calendars**.
@@ -21,7 +21,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
    - Updates `Calendar.firstWeekday` live across `CalendarGridView`, `WeekTimelineView`, and `CalendarViewModel.visibleDateRange`, reloading visible events immediately.
 4. **Time Format:** `System` / `12-Hour` / `24-Hour`
    - Applied to timeline hour labels, timeline event cards, agenda rows, search results, and `AddEventView` `DatePicker`s (via locale override when not `.system`).
-5. **Show Today Button:** `Bool` (default: `false`)
+5. **Show Today Button (added PR #16):** `Bool` (default: `false`)
    - Toggle in **Calendar Display** that shows or hides the **Today** button in the top-right header toolbar live.
 6. **Default Reminder (New Events):** Any `EventReminderOption` (default: `.none`)
    - Pre-filled in `AddEventView` for new events only; never overrides an existing event when editing.

@@ -62,7 +62,7 @@ struct CalendarView: View {
                                 viewModel.goToToday()
                             }
                         }
-                        .disabled(viewModel.isOnTodayForCurrentMode)
+                        .disabled(!viewModel.hasCalendarAccess || viewModel.isOnTodayForCurrentMode)
                     }
 
                     Button {
