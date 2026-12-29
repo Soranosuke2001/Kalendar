@@ -188,6 +188,39 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedYear == 2027)
     }
 
+    @Test func displayModeTransitionDirectionTracksZoomInAndZoomOut() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar)
+
+        viewModel.displayMode = .year
+        #expect(viewModel.modeTransitionDirection == .zoomOut)
+
+        viewModel.displayMode = .month
+        #expect(viewModel.modeTransitionDirection == .zoomIn)
+
+        viewModel.displayMode = .week
+        #expect(viewModel.modeTransitionDirection == .zoomIn)
+
+        viewModel.displayMode = .day
+        #expect(viewModel.modeTransitionDirection == .zoomIn)
+
+        viewModel.displayMode = .week
+        #expect(viewModel.modeTransitionDirection == .zoomOut)
+
+        viewModel.displayMode = .month
+        #expect(viewModel.modeTransitionDirection == .zoomOut)
+
+        viewModel.displayMode = .year
+        #expect(viewModel.modeTransitionDirection == .zoomOut)
+
+        // Direct multi-step jumps
+        viewModel.displayMode = .day
+        #expect(viewModel.modeTransitionDirection == .zoomIn)
+        viewModel.displayMode = .year
+        #expect(viewModel.modeTransitionDirection == .zoomOut)
+    }
+
     @Test func monthWindowGeneratesContiguousMonthStartsAcrossYearBoundary() {
         let calendar = TestFixtures.calendar()
         let dec15 = TestFixtures.date(2026, 12, 15, calendar: calendar)

@@ -107,7 +107,7 @@ struct YearCalendarView: View {
                         isHoliday: { viewModel.isHoliday($0) },
                         theme: theme
                     ) {
-                        withAnimation(.snappy(duration: 0.25)) {
+                        withAnimation(.snappy(duration: 0.3)) {
                             viewModel.openMonthFromYear(monthStart)
                         }
                     }

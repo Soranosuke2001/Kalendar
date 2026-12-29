@@ -18,7 +18,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Custom Holiday Date Color** (PR #11, spec: [docs/specs/theming.md](./specs/theming.md)): Auto-detect EventKit holiday calendars and customize holiday date text color (default red) with presets, `ColorPicker`, live theme preview, optional holiday calendar color sync, and Month/Week support
 
 ## In Progress
-- [ ] **Year View** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Apple Calendar–style vertically scrollable 3×4 mini-month grid with themed Today highlight, holiday date coloring, and tap-to-open Month view
+- [ ] **Year View & Zoom View Transitions** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Apple Calendar–style vertically scrollable 3×4 mini-month grid with themed Today highlight, holiday date coloring, tap-to-open Month view, and directional zoom-in/zoom-out transitions across Year / Month / Week / Day
 
 ## Future Backlog (Unordered)
 
@@ -28,7 +28,6 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 ### Calendar Views, Navigation & Motion
 - [ ] Home Screen / Lock Screen widgets (`WidgetKit`)
 - [ ] Horizontal touch scroll between months *(maybe)*
-- [ ] Transitions and animations when switching between Year / Month / Week / Day
 - [ ] Timeline interactions (tap empty hour slot to quick-add, drag to reschedule)
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
 

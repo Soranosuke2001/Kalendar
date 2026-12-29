@@ -33,6 +33,7 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
   - Each `MiniMonthView` uses a fixed 6-row grid height so all 3 columns align cleanly across 4-, 5-, and 6-week months, and renders only in-month days.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Renders `YearCalendarView(viewModel:)` when `displayMode == .year` and hides `monthPickerButton` in `navigationHeader` for Year mode while keeping Month, Week, and Day views unchanged.
+  - Animates switching between Year, Month, Week, and Day with directional **zoom-in** (coarser → finer: incoming scales `0.92 → 1.0`, outgoing scales `1.0 → 1.08`) and **zoom-out** (finer → coarser: incoming scales `1.08 → 1.0`, outgoing scales `1.0 → 0.92`) transitions inside a clipped `ZStack`, falling back to cross-fade (`.opacity`) when Reduce Motion is enabled.
 
 ## Edge Cases Handled
 
@@ -40,8 +41,8 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
 - **Mode switching alignment:** Switching from `.month` to `.year` preserves the currently scrolled year; switching from `.week` or `.day` to `.year` aligns `displayedYear` with `selectedDate`.
 - **Leap years & week start:** Mini-month grids reuse `daysInMonthGrid(for:)`, automatically honoring `settings.weekStart` (System / Sunday / Monday) and Feb 29 in leap years.
 - **Distant year jumps:** Selecting a year outside the loaded ±10-year window recenters `anchorYear` directly on the target year.
-- **Accessibility:** Each mini-month is grouped as a single button labeled `"<Full Month> <Year>"` with hint `"Opens month view"`.
+- **Accessibility:** Each mini-month is grouped as a single button labeled `"<Full Month> <Year>"` with hint `"Opens month view"`; view transitions honor `accessibilityReduceMotion`.
 
 ## Verification
 
-- Deterministic Swift Testing unit tests in `KalendarTests/CalendarHelperTests.swift` and `KalendarTests/CalendarViewModelTests.swift` cover `yearWindow`, `monthsInYear`, month labels, `.year` header labels, 3-year holiday prefetching, `setDisplayedYear`, `selectYear`, `goToPrevious`/`goToNext`, mode-switching alignment, and `openMonthFromYear`.
+- Deterministic Swift Testing unit tests in `KalendarTests/CalendarHelperTests.swift`, `KalendarTests/CalendarViewModelTests.swift`, and `KalendarTests/AppSettingsTests.swift` cover `yearWindow`, `monthsInYear`, month labels, `.year` header labels, 3-year holiday prefetching, `setDisplayedYear`, `selectYear`, `goToPrevious`/`goToNext`, mode-switching alignment, `openMonthFromYear`, zoom-in/zoom-out `modeTransitionDirection`, and `.year` `defaultLaunchView` persistence.

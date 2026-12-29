@@ -43,6 +43,7 @@ final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
         didSet {
             guard oldValue != displayMode else { return }
+            modeTransitionDirection = CalendarDisplayMode.transitionDirection(from: oldValue, to: displayMode)
             if (displayMode == .month || (displayMode == .year && (oldValue == .week || oldValue == .day))),
                let monthStart = calendar.dateInterval(of: .month, for: selectedDate)?.start {
                 displayedMonth = monthStart
@@ -51,6 +52,7 @@ final class CalendarViewModel {
         }
     }
 
+    private(set) var modeTransitionDirection: CalendarZoomDirection = .zoomIn
     var displayedMonth: Date
     var selectedDate: Date
     var scrollToDisplayedMonthTrigger = 0

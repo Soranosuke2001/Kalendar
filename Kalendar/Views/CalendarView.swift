@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct CalendarView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
 
@@ -14,10 +15,22 @@ struct CalendarView: View {
         _viewModel = State(initialValue: viewModel ?? CalendarViewModel())
     }
 
+    private var displayModeSelection: Binding<CalendarDisplayMode> {
+        Binding(
+            get: { viewModel.displayMode },
+            set: { newMode in
+                let animation: Animation = reduceMotion ? .easeInOut(duration: 0.18) : .snappy(duration: 0.3)
+                withAnimation(animation) {
+                    viewModel.displayMode = newMode
+                }
+            }
+        )
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Calendar View", selection: $viewModel.displayMode) {
+                Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
                         Text(mode.rawValue).tag(mode)
                     }
@@ -236,28 +249,63 @@ struct CalendarView: View {
         .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
     }
 
-    @ViewBuilder
     private var activeModeContent: some View {
-        switch viewModel.displayMode {
+        ZStack {
+            switch viewModel.displayMode {
+            case .year:
+                VStack(spacing: 0) {
+                    Divider()
+                    YearCalendarView(viewModel: viewModel)
+                }
+                .transition(modeTransition(for: .year))
+
+            case .month:
+                VStack(spacing: 0) {
+                    CalendarGridView(viewModel: viewModel)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
+
+                    Divider()
+
+                    AgendaListView(viewModel: viewModel)
+                }
+                .transition(modeTransition(for: .month))
+
+            case .week:
+                WeekTimelineView(viewModel: viewModel)
+                    .transition(modeTransition(for: .week))
+
+            case .day:
+                VStack(spacing: 0) {
+                    Divider()
+                    DayTimelineView(viewModel: viewModel)
+                }
+                .transition(modeTransition(for: .day))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+
+    private func modeTransition(for mode: CalendarDisplayMode) -> AnyTransition {
+        guard !reduceMotion else {
+            return .opacity
+        }
+
+        let zoomInScale: CGFloat = 0.92
+        let zoomOutScale: CGFloat = 1.08
+
+        switch mode {
         case .year:
-            Divider()
-            YearCalendarView(viewModel: viewModel)
-
-        case .month:
-            CalendarGridView(viewModel: viewModel)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
-
-            Divider()
-
-            AgendaListView(viewModel: viewModel)
-
-        case .week:
-            WeekTimelineView(viewModel: viewModel)
-
+            return .scale(scale: zoomOutScale).combined(with: .opacity)
         case .day:
-            Divider()
-            DayTimelineView(viewModel: viewModel)
+            return .scale(scale: zoomInScale).combined(with: .opacity)
+        case .month, .week:
+            let isZoomingIn = viewModel.modeTransitionDirection == .zoomIn
+            return .asymmetric(
+                insertion: .scale(scale: isZoomingIn ? zoomInScale : zoomOutScale).combined(with: .opacity),
+                removal: .scale(scale: isZoomingIn ? zoomOutScale : zoomInScale).combined(with: .opacity)
+            )
         }
     }
 
