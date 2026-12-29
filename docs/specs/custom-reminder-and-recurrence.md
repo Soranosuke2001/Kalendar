@@ -44,10 +44,10 @@ Living spec for Kalendar's custom reminder time and event recurrence features.
 - **Unsupported Apple Calendar recurrence rules** (e.g., multiple rules, monthly nth-weekday rules, yearly month/week/day rules, or `setPositions`):
   - Represented as `EventRecurrence.unsupportedExisting` and displayed as `"Custom (Existing)"`.
   - Preserved untouched on save unless the user explicitly selects a different Repeat option.
-- **Recurring event edits (`EKSpan`):**
-  - Existing `"This Event Only"` / `"Future Events"` confirmation dialog continues to apply when editing any recurring event.
+- **Recurring event edits and deletions (`EKSpan`):**
+  - The `"This Event Only"` / `"Future Events"` confirmation dialog applies when editing or deleting any recurring event (in `AddEventView` and `AgendaListView`).
 - **Read-only calendars & denied permissions:**
-  - Unchanged; `CalendarService` guards all reads and writes.
+  - `AddEventView` opens events from read-only calendars in read-only `"Event Details"` mode (with a lock notice and editing/deletion disabled), while `CalendarService` and `MockCalendarService` guard all reads and writes.
 - **Previews & Tests:**
   - `CalendarEvent.mockEvents` includes custom reminder and recurring examples.
   - `KalendarTests` covers deterministic unit tests for `EventReminder`, `EventRecurrence`, and `CalendarViewModel` create/update state transitions.

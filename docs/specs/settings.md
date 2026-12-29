@@ -26,7 +26,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 6. **Default Event Duration (New Events):** `30 minutes` / `1 hour` / `2 hours` (default: `1 hour`)
    - Pre-filled in `AddEventView` for new events only.
 
-### Calendar Theme
+### Calendar Theme (Shipped, PR #6; updated PR #11, PR #14)
 - **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays active custom color swatches (or `Default`).
 - Covers date text color, holiday date color (defaulting to red, with optional holiday calendar color sync), and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
 
