@@ -10,7 +10,7 @@ Provides a **Year** view alongside **Month** and **Week** views (replacing the s
 - **Continuous vertical scrolling with inline year headers:** `YearCalendarView` renders a vertically scrolling list of years (Apple Calendar style, free scrolling with no forced page snap). Each year section displays an inline bold year header (accented with `todayHighlightColor` for the current year) and subtle divider above its 4×3 mini-month grid, sized to fit cleanly in the viewport.
 - **Clean Apple Calendar visual language:** Each mini-month displays day numbers aligned to `settings.weekStart` with themed **Today** highlighting (filled circle using `todayHighlightColor`) and **holiday date coloring** (`holidayDateTextColor`), without event dots.
 - **Tap month to open Month view:** Tapping any mini-month in any visible year switches to **Month** view for that exact month and year, selecting today if it is the current month or the 1st of that month otherwise.
-- **Header & Today integration:** In Year mode, `CalendarView`'s navigation header displays the tappable Year picker button (`YearPickerPopoverView`) synced live to the currently scrolled year. Picking a year or tapping **Today** smoothly scrolls to that year (or recenters the sliding window directly for distant jumps).
+- **Header & Today integration:** In Year mode, `CalendarView` hides the top `navigationHeader` so each year appears once. Tapping any inline year header opens `YearPickerPopoverView`, and picking a year or tapping **Today** smoothly scrolls to that year (or recenters the sliding window directly for distant jumps).
 - **Simple crossfade transitions:** Switching between Year, Month, and Week (via the segmented control or tapping a mini-month in Year view) uses a simple `.opacity` crossfade (`0.2s` ease-in-out, `0.14s` when Reduce Motion is enabled).
 
 ## Architecture & Key Types
@@ -30,12 +30,13 @@ Provides a **Year** view alongside **Month** and **Week** views (replacing the s
   - `selectYear(_:)` / `jumpTo(month:year:)`: Updates the active year and increments `scrollToDisplayedMonthTrigger` so Year view realigns to the top of the selected year even if already partially scrolled within it.
   - `openMonthFromYear(_:referenceNow:)`: Switches to `.month`, sets `displayedMonth`, selects today (if current month) or the 1st of the month, and triggers Month grid alignment.
 - **`YearCalendarView`** (`Kalendar/Views/YearCalendarView.swift`)
-  - Renders a continuous vertical `ScrollView` (`LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, `.scrollPosition(id: $scrolledYear, anchor: .center)`) over a sliding ±10-year window (`recenterEdgeThreshold = 3`, guarded against year `1`).
-  - Each year section renders an inline year header, divider, and 4×3 grid of `MiniMonthView` items (`MiniMonthDaysCanvas`), sized to the available viewport height (`max(geometry.size.height, 420)`).
-  - Syncs `scrolledYear` back to `viewModel.setDisplayedYear(_:)` during user drags, ignores intermediate years during animated programmatic jumps, and recenters `anchorYear` for distant jumps.
+  - Renders a continuous vertical `ScrollView` (`LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, `.scrollPosition(id: $scrolledYear, anchor: .center)`) over a sliding ±10-year window (`recenterEdgeThreshold = 3`, deferred until scroll `.idle` with a hard-edge fallback and guarded against year `1`).
+  - Each year section renders a tappable inline year header (opening `YearPickerPopoverView`), divider, and 4×3 grid of `MiniMonthView` items (`MiniMonthDaysCanvas`), sized to the available viewport height (`max(geometry.size.height, 420)`).
+  - Syncs `scrolledYear` back to `viewModel.setDisplayedYear(_:)` during user drags, ignores intermediate years during animated programmatic jumps, respects `accessibilityReduceMotion`, and recenters `anchorYear` for distant jumps.
   - Accepts an optional `onSelectMonth` callback so `CalendarView` owns the single mode-switch animation for both segmented-control and Year → Month transitions.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
-  - Renders `YearCalendarView(viewModel:onSelectMonth:)` when `displayMode == .year` and hides `monthPickerButton` in `navigationHeader` for Year mode while keeping Month and Week views unchanged.
+  - Hides `navigationHeader` and renders `YearCalendarView(viewModel:onSelectMonth:)` directly when `displayMode == .year`, while keeping Month and Week views unchanged.
+  - Shares `YearPickerPopoverView` with `YearCalendarView`.
   - Applies a uniform `.opacity` crossfade (`modeSwitchAnimation`) across all display mode switches (`Year`, `Month`, `Week`) and Year → Month mini-month taps.
 
 ## Edge Cases Handled

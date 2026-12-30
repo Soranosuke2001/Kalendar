@@ -24,7 +24,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Year View** (PR #17, spec: [docs/specs/year-view.md](./specs/year-view.md)): 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, simple crossfade transitions across Year / Month / Week, and removal of redundant Day view
 
 ## In Progress
-- [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with inline year headers, synced top Year picker, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
+- [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
 
 ## Future Backlog (Unordered)
 

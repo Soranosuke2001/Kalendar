@@ -50,9 +50,11 @@ struct CalendarView: View {
                 }
 
                 if viewModel.hasCalendarAccess {
-                    navigationHeader
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                    if viewModel.displayMode != .year {
+                        navigationHeader
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                    }
 
                     activeModeContent
                 } else {
@@ -239,13 +241,10 @@ struct CalendarView: View {
         ZStack {
             switch viewModel.displayMode {
             case .year:
-                VStack(spacing: 0) {
-                    Divider()
-                    YearCalendarView(viewModel: viewModel) { monthStart in
-                        guard viewModel.displayMode == .year else { return }
-                        withAnimation(modeSwitchAnimation) {
-                            viewModel.openMonthFromYear(monthStart)
-                        }
+                YearCalendarView(viewModel: viewModel) { monthStart in
+                    guard viewModel.displayMode == .year else { return }
+                    withAnimation(modeSwitchAnimation) {
+                        viewModel.openMonthFromYear(monthStart)
                     }
                 }
                 .allowsHitTesting(viewModel.displayMode == .year)
@@ -362,7 +361,7 @@ struct CalendarView: View {
     }
 }
 
-private struct YearPickerPopoverView: View {
+struct YearPickerPopoverView: View {
     let years: [Int]
     let selectedYear: Int
     let onSelect: (Int) -> Void

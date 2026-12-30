@@ -17,6 +17,7 @@ struct YearCalendarView: View {
     @State private var anchorYear: Int
     @State private var scrolledYear: Int?
     @State private var programmaticTargetYear: Int?
+    @State private var yearPickerAnchorYear: Int?
 
     init(viewModel: CalendarViewModel, onSelectMonth: ((Date) -> Void)? = nil) {
         self.viewModel = viewModel
@@ -116,15 +117,41 @@ struct YearCalendarView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(String(year))
-                    .font(.title2.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(
-                        isCurrentYear
-                            ? theme.resolvedTodayHighlightColor
-                            : theme.resolvedDateTextColor(isCurrentMonth: true)
-                    )
-                    .accessibilityAddTraits(.isHeader)
+                Button {
+                    yearPickerAnchorYear = year
+                } label: {
+                    Text(String(year))
+                        .font(.title2.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(
+                            isCurrentYear
+                                ? theme.resolvedTodayHighlightColor
+                                : theme.resolvedDateTextColor(isCurrentMonth: true)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel("Select year, currently \(year)")
+                .popover(
+                    isPresented: Binding(
+                        get: { yearPickerAnchorYear == year },
+                        set: { isPresented in
+                            if !isPresented && yearPickerAnchorYear == year {
+                                yearPickerAnchorYear = nil
+                            }
+                        }
+                    ),
+                    arrowEdge: .top
+                ) {
+                    YearPickerPopoverView(
+                        years: viewModel.selectableYears(),
+                        selectedYear: viewModel.displayedYear
+                    ) { selectedYear in
+                        yearPickerAnchorYear = nil
+                        viewModel.selectYear(selectedYear)
+                    }
+                    .presentationCompactAdaptation(.popover)
+                }
 
                 Divider()
             }
