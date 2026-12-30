@@ -122,7 +122,7 @@ private struct MiniMonthDaysCanvas: View {
             let columnWidth = size.width / 7.0
             let rowHeight = size.height / 6.0
             let circleDiameter = max(0, min(columnWidth, rowHeight) - 1.0)
-            let fontSize = max(8, min(11, rowHeight * 0.56))
+            let fontSize = max(5, min(11, min(rowHeight * 0.56, circleDiameter * 0.72)))
 
             for item in days {
                 let center = CGPoint(

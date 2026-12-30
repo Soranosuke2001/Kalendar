@@ -40,7 +40,7 @@ final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
         didSet {
             guard oldValue != displayMode else { return }
-            if (displayMode == .month || (displayMode == .year && (oldValue == .week || oldValue == .day))),
+            if (displayMode == .month || displayMode == .year) && (oldValue == .week || oldValue == .day),
                let monthStart = calendar.dateInterval(of: .month, for: selectedDate)?.start {
                 displayedMonth = monthStart
             }

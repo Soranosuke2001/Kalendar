@@ -36,7 +36,7 @@ Adds a clean, single-year **Year** view alongside the existing **Month**, **Week
 ## Edge Cases Handled
 
 - **EventKit 4-year predicate cap:** The `.year` fetch window spans 1 year (`displayedYear`), safely below EventKit's 4-year predicate limit.
-- **Mode switching alignment:** Switching from `.month` to `.year` preserves the currently displayed year; switching from `.week` or `.day` to `.year` aligns `displayedYear` with `selectedDate`.
+- **Mode switching alignment:** Switching between `.month` and `.year` via the segmented control preserves the currently displayed month/year; switching from `.week` or `.day` to `.year` or `.month` aligns `displayedMonth` with `selectedDate`.
 - **Leap years & week start:** Mini-month grids reuse `daysInMonthGrid(for:)`, automatically honoring `settings.weekStart` (System / Sunday / Monday) and Feb 29 in leap years.
 - **Observation updates:** `CalendarViewModel.events(for:)` reads `events` so holiday highlights refresh immediately when EventKit finishes loading or calendar filters change.
 - **Accessibility:** Each mini-month is grouped as a single button labeled `"<Full Month> <Year>"` with hint `"Opens month view"`; crossfade duration shortens when `accessibilityReduceMotion` is enabled.

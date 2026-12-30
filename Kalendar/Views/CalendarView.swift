@@ -242,11 +242,13 @@ struct CalendarView: View {
                 VStack(spacing: 0) {
                     Divider()
                     YearCalendarView(viewModel: viewModel) { monthStart in
+                        guard viewModel.displayMode == .year else { return }
                         withAnimation(modeSwitchAnimation) {
                             viewModel.openMonthFromYear(monthStart)
                         }
                     }
                 }
+                .allowsHitTesting(viewModel.displayMode == .year)
                 .transition(.opacity)
 
             case .month:

@@ -169,12 +169,20 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == oct2030)
         #expect(viewModel.selectedDate == oct2030)
 
-        // Switching from .month to .year preserves scrolled displayedYear
-        viewModel.setDisplayedMonth(TestFixtures.date(2028, 3, 1, calendar: calendar))
+        // Switching from .month to .year and back to .month preserves displayedMonth/displayedYear
+        let march2028 = TestFixtures.date(2028, 3, 1, calendar: calendar)
+        viewModel.setDisplayedMonth(march2028)
         viewModel.displayMode = .year
         #expect(viewModel.displayedYear == 2028)
+        viewModel.displayMode = .month
+        #expect(viewModel.displayedMonth == march2028)
+        viewModel.displayMode = .year
+        viewModel.selectYear(2029)
+        viewModel.displayMode = .month
+        #expect(viewModel.displayedYear == 2029)
 
         // Tapping the current month switches to .month and selects referenceNow (start of day)
+        viewModel.displayMode = .year
         let june2026 = TestFixtures.date(2026, 6, 1, calendar: calendar)
         viewModel.openMonthFromYear(june2026, referenceNow: june15)
         #expect(viewModel.displayMode == .month)
