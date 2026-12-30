@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct YearCalendarView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let viewModel: CalendarViewModel
     var onSelectMonth: ((Date) -> Void)?
 
@@ -46,6 +48,8 @@ struct YearCalendarView: View {
                 .onScrollPhaseChange { _, newPhase in
                     if newPhase == .interacting {
                         programmaticTargetYear = nil
+                    } else if newPhase == .idle, let currentYear = scrolledYear {
+                        recenterWindowIfNeeded(for: currentYear, edgeThreshold: recenterEdgeThreshold)
                     }
                 }
                 .onChange(of: scrolledYear) { _, newYear in
@@ -53,18 +57,20 @@ struct YearCalendarView: View {
                     if let target = programmaticTargetYear {
                         if newYear == target {
                             programmaticTargetYear = nil
-                            recenterWindowIfNeeded(for: newYear)
+                            recenterWindowIfNeeded(for: newYear, edgeThreshold: recenterEdgeThreshold)
                         }
                         return
                     }
                     viewModel.setDisplayedYear(newYear)
-                    recenterWindowIfNeeded(for: newYear)
+                    recenterWindowIfNeeded(for: newYear, edgeThreshold: 1)
                 }
                 .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
-                    scrollToYear(viewModel.displayedYear, using: proxy)
+                    let targetYear = viewModel.displayedYear
+                    guard programmaticTargetYear != targetYear else { return }
+                    scrollToYear(targetYear, using: proxy)
                 }
                 .onChange(of: viewModel.displayedYear) { _, newYear in
-                    guard scrolledYear != newYear else { return }
+                    guard scrolledYear != newYear, programmaticTargetYear != newYear else { return }
                     scrollToYear(newYear, using: proxy)
                 }
             }
@@ -73,9 +79,16 @@ struct YearCalendarView: View {
 
     private func scrollToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
         if years.contains(targetYear) {
-            programmaticTargetYear = scrolledYear == targetYear ? nil : targetYear
-            withAnimation(.snappy(duration: 0.35)) {
+            if reduceMotion {
+                programmaticTargetYear = nil
+                scrolledYear = targetYear
                 proxy.scrollTo(targetYear, anchor: .top)
+                recenterWindowIfNeeded(for: targetYear, edgeThreshold: recenterEdgeThreshold)
+            } else {
+                programmaticTargetYear = scrolledYear == targetYear ? nil : targetYear
+                withAnimation(.snappy(duration: 0.35)) {
+                    proxy.scrollTo(targetYear, anchor: .top)
+                }
             }
         } else {
             programmaticTargetYear = nil
@@ -87,10 +100,10 @@ struct YearCalendarView: View {
         }
     }
 
-    private func recenterWindowIfNeeded(for year: Int) {
+    private func recenterWindowIfNeeded(for year: Int, edgeThreshold: Int) {
         guard let index = years.firstIndex(of: year) else { return }
-        let nearLowerEdge = index < recenterEdgeThreshold && years.first != 1
-        let nearUpperEdge = index >= years.count - recenterEdgeThreshold
+        let nearLowerEdge = index < edgeThreshold && years.first != 1
+        let nearUpperEdge = index >= years.count - edgeThreshold
         if nearLowerEdge || nearUpperEdge {
             anchorYear = year
         }
