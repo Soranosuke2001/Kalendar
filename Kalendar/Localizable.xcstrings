@@ -290,23 +290,6 @@
         }
       }
     },
-    ", ": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ", "
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "・"
-          }
-        }
-      }
-    },
     "1 day before": {
       "extractionState": "manual",
       "localizations": {
@@ -456,23 +439,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "30分前"
-          }
-        }
-      }
-    },
-    "ALL DAY": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ALL DAY"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "終日"
           }
         }
       }
@@ -645,7 +611,8 @@
             "value": "終日"
           }
         }
-      }
+      },
+      "shouldGenerateSymbol": false
     },
     "Allow Access": {
       "extractionState": "manual",
@@ -3805,6 +3772,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "メールを送信できませんでした。もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "recurrence.weekdaySeparator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "・"
           }
         }
       }

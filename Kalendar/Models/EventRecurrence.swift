@@ -342,7 +342,7 @@ struct CustomRecurrenceRule: Hashable {
             let ordered = RecurrenceWeekday
                 .orderedWeekdays(startingWith: localizedCalendar.firstWeekday)
                 .filter { weekdays.contains($0) }
-            let separator = String(localized: ", ", locale: locale)
+            let separator = String(localized: "recurrence.weekdaySeparator", defaultValue: ", ", locale: locale)
             let dayList = ordered.map { $0.shortSymbol(calendar: localizedCalendar) }.joined(separator: separator)
             result = String(localized: "\(result) on \(dayList)", locale: locale)
         }

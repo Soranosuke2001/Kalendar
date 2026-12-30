@@ -17,7 +17,8 @@ struct AllDayBannerView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("ALL DAY")
+            Text("All Day")
+                .textCase(.uppercase)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 52, alignment: .trailing)
