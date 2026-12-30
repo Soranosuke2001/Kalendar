@@ -50,12 +50,6 @@ struct CalendarView: View {
                 }
 
                 if viewModel.hasCalendarAccess {
-                    if viewModel.displayMode != .year {
-                        navigationHeader
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 10)
-                    }
-
                     activeModeContent
                 } else {
                     calendarAccessUnavailableView
@@ -252,6 +246,10 @@ struct CalendarView: View {
 
             case .month:
                 VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+
                     CalendarGridView(viewModel: viewModel)
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
@@ -263,8 +261,14 @@ struct CalendarView: View {
                 .transition(.opacity)
 
             case .week:
-                WeekTimelineView(viewModel: viewModel)
-                    .transition(.opacity)
+                VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+
+                    WeekTimelineView(viewModel: viewModel)
+                }
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,9 +278,7 @@ struct CalendarView: View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
         return HStack(spacing: 6) {
-            if viewModel.displayMode != .year {
-                monthPickerButton(color: headerColor)
-            }
+            monthPickerButton(color: headerColor)
 
             yearPickerButton(color: headerColor)
 
