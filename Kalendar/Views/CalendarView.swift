@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct CalendarView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
 
@@ -14,10 +15,25 @@ struct CalendarView: View {
         _viewModel = State(initialValue: viewModel ?? CalendarViewModel())
     }
 
+    private var modeSwitchAnimation: Animation {
+        .easeInOut(duration: reduceMotion ? 0.14 : 0.2)
+    }
+
+    private var displayModeSelection: Binding<CalendarDisplayMode> {
+        Binding(
+            get: { viewModel.displayMode },
+            set: { newMode in
+                withAnimation(modeSwitchAnimation) {
+                    viewModel.displayMode = newMode
+                }
+            }
+        )
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Calendar View", selection: $viewModel.displayMode) {
+                Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
                         Text(mode.rawValue).tag(mode)
                     }
@@ -219,49 +235,48 @@ struct CalendarView: View {
         .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
     }
 
-    @ViewBuilder
     private var activeModeContent: some View {
-        switch viewModel.displayMode {
-        case .month:
-            CalendarGridView(viewModel: viewModel)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+        ZStack {
+            switch viewModel.displayMode {
+            case .year:
+                VStack(spacing: 0) {
+                    Divider()
+                    YearCalendarView(viewModel: viewModel) { monthStart in
+                        guard viewModel.displayMode == .year else { return }
+                        withAnimation(modeSwitchAnimation) {
+                            viewModel.openMonthFromYear(monthStart)
+                        }
+                    }
+                }
+                .allowsHitTesting(viewModel.displayMode == .year)
+                .transition(.opacity)
 
-            Divider()
+            case .month:
+                VStack(spacing: 0) {
+                    CalendarGridView(viewModel: viewModel)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
 
-            AgendaListView(viewModel: viewModel)
+                    Divider()
 
-        case .week:
-            WeekTimelineView(viewModel: viewModel)
+                    AgendaListView(viewModel: viewModel)
+                }
+                .transition(.opacity)
 
-        case .day:
-            Divider()
-            DayTimelineView(viewModel: viewModel)
+            case .week:
+                WeekTimelineView(viewModel: viewModel)
+                    .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var navigationHeader: some View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
         return HStack(spacing: 6) {
-            if viewModel.displayMode == .day {
-                Text("\(viewModel.dayHeaderWeekdayLabel),")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(headerColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .contentTransition(.numericText())
-            }
-
-            monthPickerButton(color: headerColor)
-
-            if viewModel.displayMode == .day {
-                Text("\(viewModel.dayHeaderDayLabel),")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(headerColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .contentTransition(.numericText())
+            if viewModel.displayMode != .year {
+                monthPickerButton(color: headerColor)
             }
 
             yearPickerButton(color: headerColor)

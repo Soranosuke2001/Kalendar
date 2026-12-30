@@ -9,7 +9,7 @@ import Testing
 
 @MainActor
 struct CalendarHelperTests {
-    @Test func headerLabelsCoverMonthDayAndWeekSpanVariants() {
+    @Test func headerLabelsCoverYearMonthAndWeekSpanVariants() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
 
         // Same-month week (Jun 14 – Jun 20, 2026)
@@ -71,20 +71,34 @@ struct CalendarHelperTests {
             calendar: calendar
         ) == "2026 – 2027")
 
-        // Day mode uses abbreviated month and single year
+        // Year mode omits the month label and shows the single year
         #expect(CalendarDateHelper.headerMonthLabel(
-            displayMode: .day,
+            displayMode: .year,
             displayedMonth: juneMonth,
             selectedDate: june15,
             weekDays: sameMonthWeek,
             calendar: calendar
-        ) == "Jun")
+        ) == "")
         #expect(CalendarDateHelper.headerYearLabel(
-            displayMode: .day,
+            displayMode: .year,
             displayedYear: 2026,
             weekDays: sameMonthWeek,
             calendar: calendar
         ) == "2026")
+    }
+
+    @Test func monthsInYearAndMonthLabels() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+
+        let months2028 = CalendarDateHelper.monthsInYear(2028, calendar: calendar)
+        #expect(months2028.count == 12)
+        #expect(months2028.first == TestFixtures.date(2028, 1, 1, calendar: calendar))
+        #expect(months2028[1] == TestFixtures.date(2028, 2, 1, calendar: calendar))
+        #expect(months2028.last == TestFixtures.date(2028, 12, 1, calendar: calendar))
+        #expect(CalendarDateHelper.monthsInYear(0, calendar: calendar).isEmpty)
+
+        #expect(CalendarDateHelper.shortMonthLabel(for: months2028[0], calendar: calendar) == "Jan")
+        #expect(CalendarDateHelper.wideMonthLabel(for: months2028[0], calendar: calendar) == "January")
     }
 
     @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
