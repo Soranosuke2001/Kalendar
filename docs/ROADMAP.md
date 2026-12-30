@@ -22,6 +22,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 
 ## In Progress
 - [ ] **Customer Support in Settings** (spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
+- [ ] **In-App Language Settings** (spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 
 ## Future Backlog (Unordered)
 
@@ -44,5 +45,4 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Siri integration (App Intents / Shortcuts)
 
 ### Settings, Localization & Account
-- [ ] Change default app language in Settings
 - [ ] Social login and cloud backup option

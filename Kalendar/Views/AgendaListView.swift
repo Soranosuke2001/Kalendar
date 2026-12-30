@@ -122,9 +122,15 @@ struct AgendaListView: View {
             Spacer()
 
             let count = viewModel.selectedDayEvents.count
-            Text("\(count) \(count == 1 ? "event" : "events")")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Group {
+                if count == 1 {
+                    Text("\(count) event")
+                } else {
+                    Text("\(count) events")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

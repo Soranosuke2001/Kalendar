@@ -21,9 +21,9 @@ struct SettingsView: View {
     @State private var isShowingResetConfirmation = false
     @State private var activeSupportSheet: SupportSheet?
 
-    private var calendarVisibilitySummary: String {
+    private var calendarVisibilitySummary: LocalizedStringKey {
         _ = calendarService.storeChangeToken
-        return calendarService.calendarVisibilitySummary
+        return calendarService.localizedCalendarVisibilitySummary
     }
 
     var body: some View {
@@ -32,7 +32,7 @@ struct SettingsView: View {
                 Section("Appearance") {
                     Picker("Theme", selection: $settings.appearance) {
                         ForEach(AppAppearance.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -46,6 +46,18 @@ struct SettingsView: View {
                             themeSummaryBadge
                         }
                     }
+                }
+
+                Section {
+                    Picker("Language", selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { option in
+                            Text(option.localizedTitle).tag(option)
+                        }
+                    }
+                } header: {
+                    Text("Language")
+                } footer: {
+                    Text("System follows your iPhone language setting and falls back to English for unsupported languages.")
                 }
 
                 Section {
@@ -71,19 +83,19 @@ struct SettingsView: View {
 
                     Picker("Default Launch View", selection: $settings.defaultLaunchView) {
                         ForEach(CalendarDisplayMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(mode.localizedTitle).tag(mode)
                         }
                     }
 
                     Picker("Start of Week", selection: $settings.weekStart) {
                         ForEach(WeekStartOption.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
 
                     Picker("Time Format", selection: $settings.timeFormat) {
                         ForEach(TimeFormatOption.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
 
@@ -97,13 +109,13 @@ struct SettingsView: View {
                 Section("New Event Defaults") {
                     Picker("Default Reminder", selection: $settings.defaultReminder) {
                         ForEach(EventReminderOption.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
 
                     Picker("Default Duration", selection: $settings.defaultEventDuration) {
                         ForEach(DefaultEventDuration.allCases) { option in
-                            Text(option.title).tag(option)
+                            Text(option.localizedTitle).tag(option)
                         }
                     }
                 }
@@ -126,19 +138,25 @@ struct SettingsView: View {
 
                 #if DEBUG
                 Section {
-                    Toggle("Use Sample Data", isOn: $settings.useSampleData)
+                    Toggle(isOn: $settings.useSampleData) {
+                        Text(verbatim: "Use Sample Data")
+                    }
 
                     if settings.useSampleData {
-                        Button("Reset Sample Data") {
+                        Button {
                             onResetSampleData?()
+                        } label: {
+                            Text(verbatim: "Reset Sample Data")
                         }
                     }
 
-                    Toggle("Simulate Logged In", isOn: $settings.simulateLoggedIn)
+                    Toggle(isOn: $settings.simulateLoggedIn) {
+                        Text(verbatim: "Simulate Logged In")
+                    }
                 } header: {
-                    Text("Developer")
+                    Text(verbatim: "Developer")
                 } footer: {
-                    Text("Sample Data uses an in-memory sandbox that never touches your real Apple Calendar. Simulate Logged In unlocks the Contact Support form for local testing.")
+                    Text(verbatim: "Sample Data uses an in-memory sandbox that never touches your real Apple Calendar. Simulate Logged In unlocks the Contact Support form for local testing.")
                 }
                 #endif
 
@@ -162,11 +180,13 @@ struct SettingsView: View {
                 case .faq:
                     SupportFAQView()
                         .preferredColorScheme(settings.appearance.colorScheme)
+                        .environment(\.locale, settings.language.locale)
                 case .contactSupport:
                     SupportFormView(
                         isLoggedIn: settings.isUserLoggedIn,
                         appearance: settings.appearance
                     )
+                    .environment(\.locale, settings.language.locale)
                 }
             }
             .confirmationDialog(
@@ -181,6 +201,7 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(settings.appearance.colorScheme)
+        .environment(\.locale, settings.language.locale)
     }
 
     private var themeSummaryBadge: some View {

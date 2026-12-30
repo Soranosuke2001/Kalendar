@@ -139,7 +139,7 @@ struct SupportFormView: View {
                     mailErrorMessage = nil
                 }
             } message: {
-                Text(mailErrorMessage ?? "An unknown error occurred while sending your request.")
+                Text(LocalizedStringKey(mailErrorMessage ?? "An unknown error occurred while sending your request."))
             }
         }
         .preferredColorScheme(appearance.colorScheme)
@@ -192,7 +192,7 @@ struct SupportFormView: View {
             Section("Topic") {
                 Picker("Category", selection: $viewModel.topic) {
                     ForEach(SupportTopic.allCases) { topic in
-                        Text(topic.rawValue).tag(topic)
+                        Text(topic.localizedTitle).tag(topic)
                     }
                 }
                 .pickerStyle(.menu)
@@ -237,7 +237,7 @@ struct SupportFormView: View {
                 }
 
                 if let errorMessage = viewModel.attachmentErrorMessage {
-                    Text(errorMessage)
+                    Text(LocalizedStringKey(errorMessage))
                         .font(.footnote)
                         .foregroundStyle(.red)
                 }

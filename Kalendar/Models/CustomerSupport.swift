@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum SupportConfiguration {
     /// Replace with your production support email address before release.
@@ -54,6 +55,10 @@ enum SupportTopic: String, CaseIterable, Identifiable, Hashable {
     case generalQuestion = "General Question"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 }
 
 struct SupportAttachment: Identifiable, Equatable {

@@ -75,13 +75,48 @@ struct AppSettingsTests {
         }
     }
 
+    @Test func languageMapsToLocaleResolvesPreferredLanguagesAndConfiguresCalendar() {
+        #expect(AppLanguage.system.languageCode == nil)
+        #expect(AppLanguage.english.languageCode == "en")
+        #expect(AppLanguage.japanese.languageCode == "ja")
+
+        #expect(AppLanguage.english.locale.identifier == "en")
+        #expect(AppLanguage.japanese.locale.identifier == "ja")
+
+        #expect(AppLanguage.system.resolvedLanguage(preferredLanguages: ["ja-JP", "en-US"]) == .japanese)
+        #expect(AppLanguage.system.resolvedLanguage(preferredLanguages: ["en-US", "ja-JP"]) == .english)
+        #expect(AppLanguage.system.resolvedLanguage(preferredLanguages: ["fr-FR", "de-DE"]) == .english)
+        #expect(AppLanguage.system.resolvedLanguage(preferredLanguages: ["fr-FR", "ja-JP"]) == .japanese)
+        #expect(AppLanguage.english.resolvedLanguage(preferredLanguages: ["ja-JP"]) == .english)
+        #expect(AppLanguage.japanese.resolvedLanguage(preferredLanguages: ["en-US"]) == .japanese)
+
+        let base = TestFixtures.calendar(timeZoneIdentifier: "Asia/Tokyo", firstWeekday: 1)
+        let systemCal = AppLanguage.system.configuredCalendar(from: base)
+        #expect(systemCal.locale?.identifier == "en_US")
+        #expect(systemCal.timeZone.identifier == "Asia/Tokyo")
+
+        let japaneseCal = AppLanguage.japanese.configuredCalendar(from: base)
+        #expect(japaneseCal.locale?.identifier == "ja")
+        #expect(japaneseCal.firstWeekday == 1)
+        #expect(japaneseCal.timeZone.identifier == "Asia/Tokyo")
+
+        let settings = AppSettings(inMemory: true)
+        settings.weekStart = .monday
+        settings.language = .japanese
+        let combined = settings.configuredCalendar(from: base)
+        #expect(combined.firstWeekday == 2)
+        #expect(combined.locale?.identifier == "ja")
+    }
+
     @Test func persistsChangesAcrossInstancesAndResetsToDefaults() throws {
         let (defaults, suiteName) = try makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let settings = AppSettings(userDefaults: defaults)
+        #expect(settings.language == .system)
         #expect(settings.showTodayButton == false)
         settings.appearance = .dark
+        settings.language = .japanese
         settings.defaultLaunchView = .week
         settings.weekStart = .monday
         settings.timeFormat = .twentyFourHour
@@ -96,6 +131,7 @@ struct AppSettingsTests {
 
         let reloaded = AppSettings(userDefaults: defaults)
         #expect(reloaded.appearance == .dark)
+        #expect(reloaded.language == .japanese)
         #expect(reloaded.defaultLaunchView == .week)
         #expect(reloaded.weekStart == .monday)
         #expect(reloaded.timeFormat == .twentyFourHour)
@@ -111,6 +147,7 @@ struct AppSettingsTests {
         reloaded.resetToDefaults()
         let afterReset = AppSettings(userDefaults: defaults)
         #expect(afterReset.appearance == .system)
+        #expect(afterReset.language == .system)
         #expect(afterReset.defaultLaunchView == .month)
         #expect(afterReset.weekStart == .system)
         #expect(afterReset.timeFormat == .system)
@@ -129,6 +166,7 @@ struct AppSettingsTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         defaults.set("invalid", forKey: "settings.appearance")
+        defaults.set("invalid", forKey: "settings.language")
         defaults.set("invalid", forKey: "settings.defaultLaunchView")
         defaults.set("invalid", forKey: "settings.weekStart")
         defaults.set("invalid", forKey: "settings.timeFormat")
@@ -138,6 +176,7 @@ struct AppSettingsTests {
 
         let loaded = AppSettings(userDefaults: defaults)
         #expect(loaded.appearance == .system)
+        #expect(loaded.language == .system)
         #expect(loaded.defaultLaunchView == .month)
         #expect(loaded.weekStart == .system)
         #expect(loaded.timeFormat == .system)
@@ -146,10 +185,13 @@ struct AppSettingsTests {
         #expect(loaded.defaultEventDuration == .oneHour)
 
         let inMemory = AppSettings(userDefaults: defaults, inMemory: true)
+        #expect(inMemory.language == .system)
         #expect(inMemory.showTodayButton == false)
         inMemory.appearance = .light
+        inMemory.language = .japanese
         inMemory.showTodayButton = true
         #expect(defaults.string(forKey: "settings.appearance") == "invalid")
+        #expect(defaults.string(forKey: "settings.language") == "invalid")
         #expect(defaults.string(forKey: "settings.showTodayButton") == "invalid")
     }
 }

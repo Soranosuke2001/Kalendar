@@ -7,12 +7,78 @@ import Foundation
 import Observation
 import SwiftUI
 
+enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
+    case system = "system"
+    case english = "en"
+    case japanese = "ja"
+
+    var id: String { rawValue }
+
+    var languageCode: String? {
+        switch self {
+        case .system:
+            return nil
+        case .english:
+            return "en"
+        case .japanese:
+            return "ja"
+        }
+    }
+
+    var locale: Locale {
+        switch self {
+        case .system:
+            return .autoupdatingCurrent
+        case .english:
+            return Locale(identifier: "en")
+        case .japanese:
+            return Locale(identifier: "ja")
+        }
+    }
+
+    var localizedTitle: LocalizedStringKey {
+        switch self {
+        case .system:
+            return "System"
+        case .english:
+            return "English"
+        case .japanese:
+            return "日本語"
+        }
+    }
+
+    func resolvedLanguage(preferredLanguages: [String] = Locale.preferredLanguages) -> AppLanguage {
+        guard self == .system else { return self }
+        for identifier in preferredLanguages {
+            let normalized = identifier.lowercased()
+            if normalized == "ja" || normalized.hasPrefix("ja-") || normalized.hasPrefix("ja_") {
+                return .japanese
+            }
+            if normalized == "en" || normalized.hasPrefix("en-") || normalized.hasPrefix("en_") {
+                return .english
+            }
+        }
+        return .english
+    }
+
+    func configuredCalendar(from baseCalendar: Calendar = .current) -> Calendar {
+        guard let languageCode else { return baseCalendar }
+        var copy = baseCalendar
+        copy.locale = Locale(identifier: languageCode)
+        return copy
+    }
+}
+
 enum AppAppearance: String, CaseIterable, Identifiable, Hashable {
     case system = "System"
     case light = "Light"
     case dark = "Dark"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 
     var colorScheme: ColorScheme? {
         switch self {
@@ -32,6 +98,10 @@ enum WeekStartOption: String, CaseIterable, Identifiable, Hashable {
     case monday = "Monday"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 
     var firstWeekday: Int? {
         switch self {
@@ -58,6 +128,10 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
     case twentyFourHour = "24-Hour"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 
     var overrideLocale: Locale? {
         switch self {
@@ -86,6 +160,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             Date.FormatStyle(
                 date: .omitted,
                 time: .shortened,
+                locale: calendar.locale ?? .autoupdatingCurrent,
                 calendar: calendar,
                 timeZone: calendar.timeZone
             )
@@ -109,6 +184,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
             return sampleDate.formatted(
                 Date.FormatStyle(
+                    locale: calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 ).hour()
@@ -136,6 +212,10 @@ enum DefaultEventDuration: Int, CaseIterable, Identifiable, Hashable {
             return "2 hours"
         }
     }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(title)
+    }
 }
 
 @MainActor
@@ -143,6 +223,7 @@ enum DefaultEventDuration: Int, CaseIterable, Identifiable, Hashable {
 final class AppSettings {
     private enum Keys {
         static let appearance = "settings.appearance"
+        static let language = "settings.language"
         static let defaultLaunchView = "settings.defaultLaunchView"
         static let weekStart = "settings.weekStart"
         static let timeFormat = "settings.timeFormat"
@@ -163,6 +244,10 @@ final class AppSettings {
 
     var appearance: AppAppearance {
         didSet { persist(appearance.rawValue, forKey: Keys.appearance) }
+    }
+
+    var language: AppLanguage {
+        didSet { persist(language.rawValue, forKey: Keys.language) }
     }
 
     var defaultLaunchView: CalendarDisplayMode {
@@ -214,6 +299,11 @@ final class AppSettings {
         )
     }
 
+    func configuredCalendar(from baseCalendar: Calendar = .current) -> Calendar {
+        let weekAdjusted = weekStart.configuredCalendar(from: baseCalendar)
+        return language.configuredCalendar(from: weekAdjusted)
+    }
+
     #if DEBUG
     var useSampleData: Bool {
         didSet { persist(useSampleData, forKey: Keys.useSampleData) }
@@ -242,6 +332,7 @@ final class AppSettings {
 
         if inMemory {
             self.appearance = .system
+            self.language = .system
             self.defaultLaunchView = .month
             self.weekStart = .system
             self.timeFormat = .system
@@ -259,6 +350,8 @@ final class AppSettings {
         } else {
             self.appearance = userDefaults.string(forKey: Keys.appearance)
                 .flatMap(AppAppearance.init(rawValue:)) ?? .system
+            self.language = userDefaults.string(forKey: Keys.language)
+                .flatMap(AppLanguage.init(rawValue:)) ?? .system
             self.defaultLaunchView = userDefaults.string(forKey: Keys.defaultLaunchView)
                 .flatMap(CalendarDisplayMode.init(rawValue:)) ?? .month
             self.weekStart = userDefaults.string(forKey: Keys.weekStart)
@@ -292,6 +385,7 @@ final class AppSettings {
 
     func resetToDefaults() {
         appearance = .system
+        language = .system
         defaultLaunchView = .month
         weekStart = .system
         timeFormat = .system

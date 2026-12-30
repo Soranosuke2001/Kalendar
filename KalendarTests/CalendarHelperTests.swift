@@ -87,6 +87,27 @@ struct CalendarHelperTests {
         ) == "2026")
     }
 
+    @Test func japaneseLanguageFormatsHeaderMonthAndWeekdaysInJapanese() {
+        let base = TestFixtures.calendar(firstWeekday: 1)
+        let japaneseCalendar = AppLanguage.japanese.configuredCalendar(from: base)
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: japaneseCalendar)
+        let juneMonth = TestFixtures.date(2026, 6, 1, calendar: japaneseCalendar)
+        let week = CalendarDateHelper.daysInWeek(containing: june15, calendar: japaneseCalendar)
+
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .month,
+            displayedMonth: juneMonth,
+            selectedDate: june15,
+            weekDays: week,
+            calendar: japaneseCalendar
+        ) == "6月")
+
+        let weekdays = CalendarDateHelper.weekdaySymbols(calendar: japaneseCalendar)
+        #expect(weekdays.count == 7)
+        #expect(weekdays.first == "日")
+        #expect(weekdays.last == "土")
+    }
+
     @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
         let calendar = TestFixtures.calendar()
         let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
