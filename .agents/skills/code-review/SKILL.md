@@ -25,7 +25,10 @@ Check every changed file against `AGENTS.md` and `swift-swiftui-best-practices`:
    - Date math uses `Calendar` APIs (no hardcoded `86_400` day math).
    - Edge cases handled: all-day events, midnight-spanning events, recurring `EKSpan`, empty/denied EventKit access, read-only calendars.
    - No force-unwraps (`!`), retain cycles in closures, or off-main UI mutations.
-4. **Tests**
+4. **UI chrome & mode transitions**
+   - Flag any `displayMode`-conditional insertion/removal of headers, dividers, or sibling views outside `CalendarView`'s `activeModeContent` `ZStack` as **Must fix** (it breaks the in-place `.opacity` crossfade and causes layout jumps).
+   - Inspect parent (`CalendarView`) and child mode views (`YearCalendarView`, `CalendarGridView`, `WeekTimelineView`) together to catch duplicated headers, dividers, or pickers.
+5. **Tests**
    - Pure logic / ViewModel changes have deterministic Swift Testing coverage (fixed `Calendar`, `TimeZone`, `referenceDate`).
 
 ## Axis 2: Intent / Spec Adherence
