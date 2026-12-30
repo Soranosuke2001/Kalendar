@@ -48,8 +48,9 @@ xcodebuild test \
 
 Whenever a change touches one of these areas, confirm the corresponding journey (via unit tests, UI tests, or Simulator check):
 
-- **Mode & Date Navigation (`CalendarView`, `CalendarGridView`, `DayTimelineView`, `WeekTimelineView`):**
-  - Switch Month / Week / Day; tap Previous, Next, and Today; select a date in an adjacent month and confirm `displayedMonth` and visible events update.
+- **Mode & Date Navigation (`CalendarView`, `YearCalendarView`, `CalendarGridView`, `WeekTimelineView`):**
+  - Switch Year / Month / Week; scroll or swipe between years/months/weeks; tap Today and Month/Year pickers; select a date in an adjacent month and confirm `displayedMonth` and visible events update.
+  - Visually confirm in Simulator (especially when UI chrome or headers change) that Year ↔ Month ↔ Week transitions stay a pure in-place `.opacity` crossfade with no vertical frame jump and no duplicated headers or dividers.
 - **Event Creation, Editing & Deletion (`AddEventView`, `AgendaListView`, `HourlyTimelineView`):**
   - Create timed and all-day events with reminders (`EKAlarm`); edit and delete both single and recurring events (`EKSpan`); confirm read-only calendars are handled safely.
 - **Search (`EventSearchView`):**
