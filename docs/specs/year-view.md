@@ -28,8 +28,8 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
   - `openMonthFromYear(_:referenceNow:)`: Switches to `.month`, sets `displayedMonth`, selects today (if current month) or the 1st of the month, and triggers Month grid scrolling.
   - `scrollToDisplayedYearTrigger`: Coordinates smooth programmatic scrolling on **Today**, header **Year Picker**, and **Search** jumps.
 - **`YearCalendarView`** (`Kalendar/Views/YearCalendarView.swift`)
-  - Uses `GeometryReader` (explicit `pageHeight`) + `ScrollViewReader` + a non-lazy 3-year paging `VStack` (`[anchorYear - 1, anchorYear, anchorYear + 1]`) with `.scrollTargetBehavior(.paging)` and `.scrollPosition(id: $scrolledYear)` so `proxy.scrollTo(target, anchor: .top)` always lands on the exact `displayedYear` on frame 0 without falling back to `years[0]`.
-  - Recentering (`anchorYear = settledYear`) happens only when scrolling becomes `.idle`, and `scrolledYear → viewModel.setDisplayedYear(_:)` is gated on active user scrolling (`isUserScrolling`), preventing view transitions from ever overwriting `displayedYear`.
+  - Uses `GeometryReader` (explicit `pageHeight`) + `ScrollViewReader` + a `LazyVStack(spacing: 0)` over a ±25-year window with `.scrollTargetBehavior(.paging)` and `.scrollPosition(id: $scrolledYear, anchor: .center)` so subpixel page boundaries never cause off-by-one header drift and normal scrolling never shifts `anchorYear`.
+  - Recentering (`anchorYear`) happens only when scrolling settles within 3 years of the window edge (`.idle`), and `scrolledYear → viewModel.setDisplayedYear(_:)` is gated on active user scrolling (`isUserScrolling`).
   - Relies on `CalendarView`'s single tappable year header (`navigationHeader`) instead of rendering a duplicate year title inside the scroll page, and draws each mini-month's 7×6 day grid with a single GPU-accelerated `Canvas` (`MiniMonthDaysCanvas`) inside a 4×3 flexible `VStack`/`HStack`.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Renders `YearCalendarView(viewModel:)` when `displayMode == .year` and hides `monthPickerButton` in `navigationHeader` for Year mode while keeping Month, Week, and Day views unchanged.
@@ -40,7 +40,7 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
 - **EventKit 4-year predicate cap:** The `.year` fetch window spans 3 years (`displayedYear - 1` through `displayedYear + 1`), safely below EventKit's 4-year predicate limit.
 - **Mode switching alignment:** Switching from `.month` to `.year` preserves the currently scrolled year; switching from `.week` or `.day` to `.year` aligns `displayedYear` with `selectedDate`.
 - **Leap years & week start:** Mini-month grids reuse `daysInMonthGrid(for:)`, automatically honoring `settings.weekStart` (System / Sunday / Monday) and Feb 29 in leap years.
-- **Distant year jumps:** Selecting a year outside the 3-year paging window recenters `anchorYear` directly on the target year.
+- **Distant year jumps:** Selecting a year outside the ±25-year window recenters `anchorYear` directly on the target year.
 - **Accessibility:** Each mini-month is grouped as a single button labeled `"<Full Month> <Year>"` with hint `"Opens month view"`; view transitions honor `accessibilityReduceMotion`.
 
 ## Verification

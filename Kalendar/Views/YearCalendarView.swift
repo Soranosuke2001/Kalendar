@@ -9,6 +9,9 @@ struct YearCalendarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
 
+    private let windowRadius = 25
+    private let recenterEdgeThreshold = 3
+
     @State private var anchorYear: Int
     @State private var scrolledYear: Int?
     @State private var isUserScrolling = false
@@ -21,7 +24,7 @@ struct YearCalendarView: View {
     }
 
     private var years: [Int] {
-        viewModel.yearWindow(centeredOn: anchorYear, radius: 1)
+        viewModel.yearWindow(centeredOn: anchorYear, radius: windowRadius)
     }
 
     var body: some View {
@@ -31,7 +34,7 @@ struct YearCalendarView: View {
             if pageHeight > 0 {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        VStack(spacing: 0) {
+                        LazyVStack(spacing: 0) {
                             ForEach(years, id: \.self) { year in
                                 yearSection(for: year)
                                     .padding(.horizontal, 16)
@@ -45,10 +48,12 @@ struct YearCalendarView: View {
                     }
                     .frame(height: pageHeight)
                     .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $scrolledYear)
+                    .scrollPosition(id: $scrolledYear, anchor: .center)
                     .onAppear {
                         let target = viewModel.displayedYear
-                        anchorYear = target
+                        if !years.contains(target) {
+                            anchorYear = target
+                        }
                         scrolledYear = target
                         proxy.scrollTo(target, anchor: .top)
                     }
@@ -59,11 +64,7 @@ struct YearCalendarView: View {
                             if settledYear != viewModel.displayedYear {
                                 viewModel.setDisplayedYear(settledYear)
                             }
-                            if settledYear != anchorYear {
-                                anchorYear = settledYear
-                                scrolledYear = settledYear
-                                proxy.scrollTo(settledYear, anchor: .top)
-                            }
+                            recenterWindowIfNeeded(for: settledYear, using: proxy)
                         }
                     }
                     .onChange(of: scrolledYear) { _, newYear in
@@ -144,7 +145,20 @@ struct YearCalendarView: View {
         } else {
             anchorYear = targetYear
             scrolledYear = targetYear
-            proxy.scrollTo(targetYear, anchor: .top)
+            DispatchQueue.main.async {
+                proxy.scrollTo(targetYear, anchor: .top)
+            }
+        }
+    }
+
+    private func recenterWindowIfNeeded(for year: Int, using proxy: ScrollViewProxy) {
+        guard let index = years.firstIndex(of: year) else { return }
+        if index < recenterEdgeThreshold || index >= years.count - recenterEdgeThreshold {
+            anchorYear = year
+            scrolledYear = year
+            DispatchQueue.main.async {
+                proxy.scrollTo(year, anchor: .top)
+            }
         }
     }
 }
