@@ -139,7 +139,7 @@ struct AddEventView: View {
                 .disabled(isReadOnly)
 
                 Section {
-                    Toggle("All-day", isOn: $isAllDay)
+                    Toggle("event.allDay", isOn: $isAllDay)
 
                     DatePicker(
                         "Starts",

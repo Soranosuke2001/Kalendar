@@ -596,24 +596,6 @@
         }
       }
     },
-    "All-day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All-day"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "終日"
-          }
-        }
-      },
-      "shouldGenerateSymbol": false
-    },
     "Allow Access": {
       "extractionState": "manual",
       "localizations": {
@@ -3772,6 +3754,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "メールを送信できませんでした。もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "event.allDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-day"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終日"
           }
         }
       }
