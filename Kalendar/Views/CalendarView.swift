@@ -43,12 +43,6 @@ struct CalendarView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 10)
 
-                if viewModel.isSampleDataModeActive {
-                    sampleDataBanner
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
-                }
-
                 if viewModel.hasCalendarAccess {
                     activeModeContent
                 } else {
@@ -206,29 +200,6 @@ struct CalendarView: View {
                 }
             )
         }
-    }
-
-    private var sampleDataBanner: some View {
-        Button {
-            viewModel.activeSheet = .settings
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "flask.fill")
-                    .font(.caption2)
-                Text("Sample Data")
-                    .font(.caption.weight(.semibold))
-                Text("· Tap to manage")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .foregroundStyle(Color.orange)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
     }
 
     private var activeModeContent: some View {

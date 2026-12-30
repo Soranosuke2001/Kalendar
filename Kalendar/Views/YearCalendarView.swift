@@ -185,8 +185,7 @@ struct YearCalendarView: View {
             .frame(maxHeight: .infinity)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
+        .padding(.bottom, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
