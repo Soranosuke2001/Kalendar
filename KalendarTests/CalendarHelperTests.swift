@@ -9,7 +9,7 @@ import Testing
 
 @MainActor
 struct CalendarHelperTests {
-    @Test func headerLabelsCoverMonthDayAndWeekSpanVariants() {
+    @Test func headerLabelsCoverYearMonthAndWeekSpanVariants() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
 
         // Same-month week (Jun 14 – Jun 20, 2026)
@@ -70,21 +70,6 @@ struct CalendarHelperTests {
             weekDays: crossYearWeek,
             calendar: calendar
         ) == "2026 – 2027")
-
-        // Day mode uses abbreviated month and single year
-        #expect(CalendarDateHelper.headerMonthLabel(
-            displayMode: .day,
-            displayedMonth: juneMonth,
-            selectedDate: june15,
-            weekDays: sameMonthWeek,
-            calendar: calendar
-        ) == "Jun")
-        #expect(CalendarDateHelper.headerYearLabel(
-            displayMode: .day,
-            displayedYear: 2026,
-            weekDays: sameMonthWeek,
-            calendar: calendar
-        ) == "2026")
 
         // Year mode omits the month label and shows the single year
         #expect(CalendarDateHelper.headerMonthLabel(

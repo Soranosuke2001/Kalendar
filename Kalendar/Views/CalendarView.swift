@@ -266,13 +266,6 @@ struct CalendarView: View {
             case .week:
                 WeekTimelineView(viewModel: viewModel)
                     .transition(.opacity)
-
-            case .day:
-                VStack(spacing: 0) {
-                    Divider()
-                    DayTimelineView(viewModel: viewModel)
-                }
-                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -282,26 +275,8 @@ struct CalendarView: View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
         return HStack(spacing: 6) {
-            if viewModel.displayMode == .day {
-                Text("\(viewModel.dayHeaderWeekdayLabel),")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(headerColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .contentTransition(.numericText())
-            }
-
             if viewModel.displayMode != .year {
                 monthPickerButton(color: headerColor)
-            }
-
-            if viewModel.displayMode == .day {
-                Text("\(viewModel.dayHeaderDayLabel),")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(headerColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .contentTransition(.numericText())
             }
 
             yearPickerButton(color: headerColor)

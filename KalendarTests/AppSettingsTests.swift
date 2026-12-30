@@ -165,5 +165,9 @@ struct AppSettingsTests {
         inMemory.showTodayButton = true
         #expect(defaults.string(forKey: "settings.appearance") == "invalid")
         #expect(defaults.string(forKey: "settings.showTodayButton") == "invalid")
+
+        // Legacy stored "Day" default launch view falls back cleanly to .month.
+        defaults.set("Day", forKey: "settings.defaultLaunchView")
+        #expect(AppSettings(userDefaults: defaults).defaultLaunchView == .month)
     }
 }

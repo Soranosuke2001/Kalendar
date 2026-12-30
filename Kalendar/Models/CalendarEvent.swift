@@ -10,7 +10,6 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     case year = "Year"
     case month = "Month"
     case week = "Week"
-    case day = "Day"
 
     var id: String { rawValue }
 }

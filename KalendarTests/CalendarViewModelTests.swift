@@ -66,12 +66,6 @@ struct CalendarViewModelTests {
         let weekRange = viewModel.visibleDateRange
         #expect(weekRange.start == TestFixtures.date(2026, 6, 14, calendar: calendar))
         #expect(weekRange.end == TestFixtures.date(2026, 6, 21, calendar: calendar))
-
-        // Day mode covers start of selected day -> next day midnight.
-        viewModel.displayMode = .day
-        let dayRange = viewModel.visibleDateRange
-        #expect(dayRange.start == TestFixtures.date(2026, 6, 17, calendar: calendar))
-        #expect(dayRange.end == TestFixtures.date(2026, 6, 18, calendar: calendar))
     }
 
     @Test func monthModePrefetchesAdjacentMonthEvents() {
@@ -138,7 +132,7 @@ struct CalendarViewModelTests {
         settings.defaultLaunchView = .year
 
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, settings: settings)
-        #expect(CalendarDisplayMode.allCases == [.year, .month, .week, .day])
+        #expect(CalendarDisplayMode.allCases == [.year, .month, .week])
         #expect(viewModel.displayMode == .year)
         #expect(viewModel.displayedYear == 2026)
         #expect(viewModel.headerYearLabel == "2026")
@@ -189,8 +183,8 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == june2026)
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 15, calendar: calendar))
 
-        // Switching from .day to .year aligns displayedYear with selectedDate
-        viewModel.displayMode = .day
+        // Switching from .week to .year aligns displayedYear with selectedDate
+        viewModel.displayMode = .week
         viewModel.selectDate(TestFixtures.date(2027, 4, 20, calendar: calendar))
         viewModel.displayMode = .year
         #expect(viewModel.displayedYear == 2027)
@@ -235,22 +229,21 @@ struct CalendarViewModelTests {
         viewModel.selectYear(0)
         #expect(viewModel.displayedMonth == TestFixtures.date(2028, 2, 1, calendar: calendar))
 
-        // Day mode: Jan 31 -> selectMonth(2) clamps to Feb 28 in non-leap year 2026.
-        viewModel.displayMode = .day
+        // Week mode: Jan 31 -> selectMonth(2) clamps to Feb 28 in non-leap year 2026.
+        viewModel.displayMode = .week
         viewModel.selectDate(jan31)
         viewModel.selectMonth(2)
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 2, 28, calendar: calendar))
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 2, 1, calendar: calendar))
 
         // Week mode: Feb 29, 2028 -> selectYear(2027) clamps to Feb 28, 2027.
-        viewModel.displayMode = .week
         viewModel.selectDate(TestFixtures.date(2028, 2, 29, calendar: calendar))
         viewModel.selectYear(2027)
         #expect(viewModel.selectedDate == TestFixtures.date(2027, 2, 28, calendar: calendar))
         #expect(viewModel.displayedMonth == TestFixtures.date(2027, 2, 1, calendar: calendar))
     }
 
-    @Test func headerMonthAndYearLabelsCoverMonthWeekAndDayModes() {
+    @Test func headerMonthAndYearLabelsCoverYearMonthAndWeekModes() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar)
@@ -277,11 +270,10 @@ struct CalendarViewModelTests {
         #expect(viewModel.headerMonthLabel.contains("–"))
         #expect(viewModel.headerYearLabel == "2026 – 2027")
 
-        // Day mode: single year and non-empty weekday/day labels.
-        viewModel.displayMode = .day
+        // Year mode: empty month label and single year.
+        viewModel.displayMode = .year
+        #expect(viewModel.headerMonthLabel.isEmpty)
         #expect(viewModel.headerYearLabel == "2026")
-        #expect(!viewModel.dayHeaderWeekdayLabel.isEmpty)
-        #expect(viewModel.dayHeaderDayLabel == "30")
     }
 
     // MARK: - Navigation & Formatting
@@ -298,18 +290,11 @@ struct CalendarViewModelTests {
         viewModel.goToPrevious()
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 12, 1, calendar: calendar))
 
-        // Week mode: ±7 days
+        // Week mode: ±7 days across year rollover and returning to month aligns displayedMonth with selectedDate.
         viewModel.displayMode = .week
-        viewModel.goToNext()
-        #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 22, calendar: calendar))
-        viewModel.goToPrevious()
-        #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 15, calendar: calendar))
-
-        // Day mode: ±1 day and returning to month aligns displayedMonth with selectedDate.
-        viewModel.displayMode = .day
         viewModel.selectDate(TestFixtures.date(2026, 12, 31, hour: 18, calendar: calendar))
         viewModel.goToNext()
-        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 7, calendar: calendar))
         #expect(viewModel.displayedMonth == TestFixtures.date(2027, 1, 1, calendar: calendar))
         viewModel.goToPrevious()
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 12, 31, calendar: calendar))
@@ -321,17 +306,17 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 12, 1, calendar: calendar))
     }
 
-    @Test func dayVisibleDateRangeHandlesDSTSpringForwardAndFallBack() {
-        let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles")
+    @Test func weekVisibleDateRangeHandlesDSTSpringForwardAndFallBack() {
+        let pacific = TestFixtures.calendar(firstWeekday: 1, timeZoneIdentifier: "America/Los_Angeles")
         let cases: [(Int, Int, Int, TimeInterval)] = [
-            (2026, 3, 8, 23 * 3600),   // US DST spring-forward (23-hour day)
-            (2026, 11, 1, 25 * 3600)   // US DST fall-back (25-hour day)
+            (2026, 3, 8, 167 * 3600),   // US DST spring-forward week (167 hours)
+            (2026, 11, 1, 169 * 3600)   // US DST fall-back week (169 hours)
         ]
 
         for (year, month, day, expectedSeconds) in cases {
             let ref = TestFixtures.date(year, month, day, hour: 12, calendar: pacific)
             let viewModel = TestFixtures.viewModel(referenceDate: ref, calendar: pacific)
-            viewModel.displayMode = .day
+            viewModel.displayMode = .week
 
             let range = viewModel.visibleDateRange
             #expect(range.start == TestFixtures.date(year, month, day, calendar: pacific))

@@ -40,7 +40,7 @@ final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
         didSet {
             guard oldValue != displayMode else { return }
-            if (displayMode == .month || displayMode == .year) && (oldValue == .week || oldValue == .day),
+            if (displayMode == .month || displayMode == .year) && oldValue == .week,
                let monthStart = calendar.dateInterval(of: .month, for: selectedDate)?.start {
                 displayedMonth = monthStart
             }
@@ -225,11 +225,6 @@ final class CalendarViewModel {
             let start = calendar.startOfDay(for: selectedDate)
             let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
             return (start, end)
-
-        case .day:
-            let start = calendar.startOfDay(for: selectedDate)
-            let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-            return (start, end)
         }
     }
 
@@ -239,7 +234,7 @@ final class CalendarViewModel {
         switch displayMode {
         case .year, .month:
             return displayedMonth
-        case .week, .day:
+        case .week:
             return selectedDate
         }
     }
@@ -280,14 +275,6 @@ final class CalendarViewModel {
             weekDays: daysInSelectedWeek,
             calendar: calendar
         )
-    }
-
-    var dayHeaderWeekdayLabel: String {
-        selectedDate.formatted(calendarFormatStyle.weekday(.wide))
-    }
-
-    var dayHeaderDayLabel: String {
-        String(calendar.component(.day, from: selectedDate))
     }
 
     var selectedDateTitle: String {
@@ -352,7 +339,7 @@ final class CalendarViewModel {
             return calendar.isDate(displayedMonth, equalTo: .now, toGranularity: .year)
         case .month:
             return isSelectedDateToday && calendar.isDate(displayedMonth, equalTo: .now, toGranularity: .month)
-        case .week, .day:
+        case .week:
             return isSelectedDateToday
         }
     }
@@ -453,10 +440,6 @@ final class CalendarViewModel {
             if !calendar.isDate(previousSelected, equalTo: normalized, toGranularity: .weekOfYear) {
                 loadEventsForVisibleRange()
             }
-        case .day:
-            if !calendar.isDate(previousSelected, inSameDayAs: normalized) {
-                loadEventsForVisibleRange()
-            }
         }
     }
 
@@ -468,8 +451,6 @@ final class CalendarViewModel {
             shiftMonth(by: -1)
         case .week:
             shiftSelectedDate(by: -7)
-        case .day:
-            shiftSelectedDate(by: -1)
         }
     }
 
@@ -481,8 +462,6 @@ final class CalendarViewModel {
             shiftMonth(by: 1)
         case .week:
             shiftSelectedDate(by: 7)
-        case .day:
-            shiftSelectedDate(by: 1)
         }
     }
 
@@ -559,7 +538,7 @@ final class CalendarViewModel {
             setDisplayedMonth(targetMonthStart)
             scrollToDisplayedMonthTrigger += 1
 
-        case .week, .day:
+        case .week:
             let currentDay = calendar.component(.day, from: selectedDate)
             let daysInTargetMonth = calendar.range(of: .day, in: .month, for: targetMonthStart)?.count ?? 28
             let clampedDay = min(currentDay, daysInTargetMonth)

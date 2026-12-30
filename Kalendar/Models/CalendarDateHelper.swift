@@ -117,8 +117,6 @@ enum CalendarDateHelper {
             let startMonth = first.formatted(style.month(.abbreviated))
             let endMonth = last.formatted(style.month(.abbreviated))
             return "\(startMonth) – \(endMonth)"
-        case .day:
-            return selectedDate.formatted(style.month(.abbreviated))
         }
     }
 
@@ -129,7 +127,7 @@ enum CalendarDateHelper {
         calendar: Calendar
     ) -> String {
         switch displayMode {
-        case .year, .month, .day:
+        case .year, .month:
             return String(displayedYear)
         case .week:
             guard let first = weekDays.first, let last = weekDays.last else {
