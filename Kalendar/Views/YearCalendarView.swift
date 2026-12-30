@@ -25,92 +25,93 @@ struct YearCalendarView: View {
     }
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 0) {
-                ForEach(years, id: \.self) { year in
-                    yearSection(for: year)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
-                        .containerRelativeFrame(.vertical)
-                        .id(year)
+        GeometryReader { geometry in
+            let pageHeight = geometry.size.height
+
+            if pageHeight > 0 {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            ForEach(years, id: \.self) { year in
+                                yearSection(for: year)
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 10)
+                                    .padding(.bottom, 12)
+                                    .frame(height: pageHeight)
+                                    .id(year)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .frame(height: pageHeight)
+                    .scrollTargetBehavior(.paging)
+                    .scrollPosition(id: $scrolledYear)
+                    .onAppear {
+                        let target = viewModel.displayedYear
+                        anchorYear = target
+                        scrolledYear = target
+                        proxy.scrollTo(target, anchor: .top)
+                    }
+                    .onScrollPhaseChange { _, newPhase in
+                        let activeScroll = newPhase == .interacting || newPhase == .decelerating
+                        isUserScrolling = activeScroll
+                        if newPhase == .idle, let settledYear = scrolledYear {
+                            if settledYear != viewModel.displayedYear {
+                                viewModel.setDisplayedYear(settledYear)
+                            }
+                            if settledYear != anchorYear {
+                                anchorYear = settledYear
+                                scrolledYear = settledYear
+                                proxy.scrollTo(settledYear, anchor: .top)
+                            }
+                        }
+                    }
+                    .onChange(of: scrolledYear) { _, newYear in
+                        guard isUserScrolling, let newYear else { return }
+                        viewModel.setDisplayedYear(newYear)
+                    }
+                    .onChange(of: viewModel.scrollToDisplayedYearTrigger) { _, _ in
+                        jumpToYear(viewModel.displayedYear, using: proxy)
+                    }
+                    .onChange(of: viewModel.displayedYear) { _, newYear in
+                        guard !isUserScrolling, scrolledYear != newYear else { return }
+                        jumpToYear(newYear, using: proxy)
+                    }
                 }
             }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $scrolledYear)
-        .onScrollPhaseChange { _, newPhase in
-            let activeScroll = newPhase == .interacting || newPhase == .decelerating
-            isUserScrolling = activeScroll
-            if newPhase == .idle, let settledYear = scrolledYear {
-                if settledYear != viewModel.displayedYear {
-                    viewModel.setDisplayedYear(settledYear)
-                }
-                if settledYear != anchorYear {
-                    anchorYear = settledYear
-                    scrolledYear = settledYear
-                }
-            }
-        }
-        .onChange(of: scrolledYear) { _, newYear in
-            guard isUserScrolling, let newYear else { return }
-            viewModel.setDisplayedYear(newYear)
-        }
-        .onChange(of: viewModel.scrollToDisplayedYearTrigger) { _, _ in
-            jumpToYear(viewModel.displayedYear)
-        }
-        .onChange(of: viewModel.displayedYear) { _, newYear in
-            guard !isUserScrolling, scrolledYear != newYear else { return }
-            jumpToYear(newYear)
         }
     }
 
     private func yearSection(for year: Int) -> some View {
         let theme = viewModel.settings.theme
-        let isCurrentYear = viewModel.isCurrentYear(year)
         let months = viewModel.monthsInYear(year)
 
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(String(year))
-                .font(.title2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(
-                    isCurrentYear
-                        ? theme.resolvedTodayHighlightColor
-                        : theme.resolvedDateTextColor(isCurrentMonth: true)
-                )
-
-            Divider()
-
-            VStack(spacing: 10) {
-                ForEach(0..<4, id: \.self) { row in
-                    HStack(spacing: 12) {
-                        ForEach(0..<3, id: \.self) { col in
-                            let monthIndex = row * 3 + col
-                            if monthIndex < months.count {
-                                let monthStart = months[monthIndex]
-                                MiniMonthView(
-                                    monthLabel: viewModel.shortMonthLabel(for: monthStart),
-                                    accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
-                                    isCurrentMonth: viewModel.isCurrentMonth(monthStart),
-                                    days: miniDayItems(for: monthStart),
-                                    theme: theme
-                                ) {
-                                    let animation: Animation = reduceMotion
-                                        ? .easeInOut(duration: 0.16)
-                                        : .easeOut(duration: 0.22)
-                                    withAnimation(animation) {
-                                        viewModel.openMonthFromYear(monthStart)
-                                    }
+        return VStack(spacing: 12) {
+            ForEach(0..<4, id: \.self) { row in
+                HStack(spacing: 12) {
+                    ForEach(0..<3, id: \.self) { col in
+                        let monthIndex = row * 3 + col
+                        if monthIndex < months.count {
+                            let monthStart = months[monthIndex]
+                            MiniMonthView(
+                                monthLabel: viewModel.shortMonthLabel(for: monthStart),
+                                accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
+                                isCurrentMonth: viewModel.isCurrentMonth(monthStart),
+                                days: miniDayItems(for: monthStart),
+                                theme: theme
+                            ) {
+                                let animation: Animation = reduceMotion
+                                    ? .easeInOut(duration: 0.16)
+                                    : .easeOut(duration: 0.22)
+                                withAnimation(animation) {
+                                    viewModel.openMonthFromYear(monthStart)
                                 }
                             }
                         }
                     }
-                    .frame(maxHeight: .infinity)
                 }
+                .frame(maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
@@ -134,14 +135,16 @@ struct YearCalendarView: View {
         return items
     }
 
-    private func jumpToYear(_ targetYear: Int) {
+    private func jumpToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
         if years.contains(targetYear) {
             withAnimation(.easeOut(duration: 0.25)) {
                 scrolledYear = targetYear
+                proxy.scrollTo(targetYear, anchor: .top)
             }
         } else {
             anchorYear = targetYear
             scrolledYear = targetYear
+            proxy.scrollTo(targetYear, anchor: .top)
         }
     }
 }
