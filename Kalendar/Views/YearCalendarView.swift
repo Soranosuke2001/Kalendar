@@ -9,40 +9,144 @@ struct YearCalendarView: View {
     let viewModel: CalendarViewModel
     var onSelectMonth: ((Date) -> Void)?
 
+    private let windowRadius = 10
+    private let recenterEdgeThreshold = 3
+
+    @State private var anchorYear: Int
+    @State private var scrolledYear: Int?
+    @State private var programmaticTargetYear: Int?
+
+    init(viewModel: CalendarViewModel, onSelectMonth: ((Date) -> Void)? = nil) {
+        self.viewModel = viewModel
+        self.onSelectMonth = onSelectMonth
+        _anchorYear = State(initialValue: viewModel.displayedYear)
+        _scrolledYear = State(initialValue: viewModel.displayedYear)
+    }
+
+    private var years: [Int] {
+        viewModel.yearWindow(centeredOn: anchorYear, radius: windowRadius)
+    }
+
     var body: some View {
-        let year = viewModel.displayedYear
+        GeometryReader { geometry in
+            let sectionHeight = max(geometry.size.height, 420)
+
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(years, id: \.self) { year in
+                            yearSection(for: year)
+                                .frame(height: sectionHeight, alignment: .top)
+                                .id(year)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollPosition(id: $scrolledYear, anchor: .center)
+                .onScrollPhaseChange { _, newPhase in
+                    if newPhase == .interacting {
+                        programmaticTargetYear = nil
+                    }
+                }
+                .onChange(of: scrolledYear) { _, newYear in
+                    guard let newYear else { return }
+                    if let target = programmaticTargetYear {
+                        if newYear == target {
+                            programmaticTargetYear = nil
+                            recenterWindowIfNeeded(for: newYear)
+                        }
+                        return
+                    }
+                    viewModel.setDisplayedYear(newYear)
+                    recenterWindowIfNeeded(for: newYear)
+                }
+                .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
+                    scrollToYear(viewModel.displayedYear, using: proxy)
+                }
+                .onChange(of: viewModel.displayedYear) { _, newYear in
+                    guard scrolledYear != newYear else { return }
+                    scrollToYear(newYear, using: proxy)
+                }
+            }
+        }
+    }
+
+    private func scrollToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
+        if years.contains(targetYear) {
+            programmaticTargetYear = scrolledYear == targetYear ? nil : targetYear
+            withAnimation(.snappy(duration: 0.35)) {
+                proxy.scrollTo(targetYear, anchor: .top)
+            }
+        } else {
+            programmaticTargetYear = nil
+            anchorYear = targetYear
+            scrolledYear = targetYear
+            DispatchQueue.main.async {
+                proxy.scrollTo(targetYear, anchor: .top)
+            }
+        }
+    }
+
+    private func recenterWindowIfNeeded(for year: Int) {
+        guard let index = years.firstIndex(of: year) else { return }
+        let nearLowerEdge = index < recenterEdgeThreshold && years.first != 1
+        let nearUpperEdge = index >= years.count - recenterEdgeThreshold
+        if nearLowerEdge || nearUpperEdge {
+            anchorYear = year
+        }
+    }
+
+    private func yearSection(for year: Int) -> some View {
         let theme = viewModel.settings.theme
         let months = viewModel.monthsInYear(year)
+        let isCurrentYear = viewModel.isCurrentYear(year)
 
-        VStack(spacing: 12) {
-            ForEach(0..<4, id: \.self) { row in
-                HStack(spacing: 12) {
-                    ForEach(0..<3, id: \.self) { col in
-                        let monthIndex = row * 3 + col
-                        if monthIndex < months.count {
-                            let monthStart = months[monthIndex]
-                            MiniMonthView(
-                                monthLabel: viewModel.shortMonthLabel(for: monthStart),
-                                accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
-                                isCurrentMonth: viewModel.isCurrentMonth(monthStart),
-                                days: miniDayItems(for: monthStart),
-                                theme: theme
-                            ) {
-                                if let onSelectMonth {
-                                    onSelectMonth(monthStart)
-                                } else {
-                                    viewModel.openMonthFromYear(monthStart)
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(year))
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(
+                        isCurrentYear
+                            ? theme.resolvedTodayHighlightColor
+                            : theme.resolvedDateTextColor(isCurrentMonth: true)
+                    )
+                    .accessibilityAddTraits(.isHeader)
+
+                Divider()
+            }
+
+            VStack(spacing: 12) {
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(spacing: 12) {
+                        ForEach(0..<3, id: \.self) { col in
+                            let monthIndex = row * 3 + col
+                            if monthIndex < months.count {
+                                let monthStart = months[monthIndex]
+                                MiniMonthView(
+                                    monthLabel: viewModel.shortMonthLabel(for: monthStart),
+                                    accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
+                                    isCurrentMonth: viewModel.isCurrentMonth(monthStart),
+                                    days: miniDayItems(for: monthStart),
+                                    theme: theme
+                                ) {
+                                    if let onSelectMonth {
+                                        onSelectMonth(monthStart)
+                                    } else {
+                                        viewModel.openMonthFromYear(monthStart)
+                                    }
                                 }
                             }
                         }
                     }
+                    .frame(maxHeight: .infinity)
                 }
-                .frame(maxHeight: .infinity)
             }
+            .frame(maxHeight: .infinity)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 

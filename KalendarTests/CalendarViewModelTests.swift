@@ -92,37 +92,61 @@ struct CalendarViewModelTests {
         #expect(viewModel.events(for: april10).isEmpty)
     }
 
-    @Test func yearModeFetchesDisplayedYearRangeAndHolidays() {
+    @Test func yearModeFetchesAdjacentYearsRangeAndHolidays() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let june15 = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        let holiday2024 = TestFixtures.date(2024, 12, 25, calendar: calendar)
         let holiday2025 = TestFixtures.date(2025, 12, 25, calendar: calendar)
         let holiday2026 = TestFixtures.date(2026, 1, 1, calendar: calendar)
         let holiday2027 = TestFixtures.date(2027, 7, 4, calendar: calendar)
+        let holiday2028 = TestFixtures.date(2028, 7, 4, calendar: calendar)
 
         let events = [
+            TestFixtures.event(id: "h24", title: "Christmas 2024", start: holiday2024, end: holiday2024, isAllDay: true, isHoliday: true),
             TestFixtures.event(id: "h25", title: "Christmas 2025", start: holiday2025, end: holiday2025, isAllDay: true, isHoliday: true),
             TestFixtures.event(id: "h26", title: "New Year 2026", start: holiday2026, end: holiday2026, isAllDay: true, isHoliday: true),
-            TestFixtures.event(id: "h27", title: "Independence Day 2027", start: holiday2027, end: holiday2027, isAllDay: true, isHoliday: true)
+            TestFixtures.event(id: "h27", title: "Independence Day 2027", start: holiday2027, end: holiday2027, isAllDay: true, isHoliday: true),
+            TestFixtures.event(id: "h28", title: "Independence Day 2028", start: holiday2028, end: holiday2028, isAllDay: true, isHoliday: true)
         ]
 
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: events)
         viewModel.displayMode = .year
 
         let range = viewModel.visibleDateRange
-        #expect(range.start == TestFixtures.date(2026, 1, 1, calendar: calendar))
-        #expect(range.end == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(range.start == TestFixtures.date(2025, 1, 1, calendar: calendar))
+        #expect(range.end == TestFixtures.date(2028, 1, 1, calendar: calendar))
 
-        #expect(!viewModel.isHoliday(holiday2025))
+        #expect(!viewModel.isHoliday(holiday2024))
+        #expect(viewModel.isHoliday(holiday2025))
         #expect(viewModel.isHoliday(holiday2026))
-        #expect(!viewModel.isHoliday(holiday2027))
+        #expect(viewModel.isHoliday(holiday2027))
+        #expect(!viewModel.isHoliday(holiday2028))
 
-        // Picking another year updates the visible range and loads that year's holidays.
-        viewModel.selectYear(2027)
-        let range2027 = viewModel.visibleDateRange
-        #expect(range2027.start == TestFixtures.date(2027, 1, 1, calendar: calendar))
-        #expect(range2027.end == TestFixtures.date(2028, 1, 1, calendar: calendar))
+        // Helper checks for Year scrolling UI.
+        #expect(viewModel.yearWindow(centeredOn: 2026, radius: 2) == [2024, 2025, 2026, 2027, 2028])
+        #expect(viewModel.isCurrentYear(2026, referenceNow: june15))
+        #expect(!viewModel.isCurrentYear(2027, referenceNow: june15))
+
+        // Picking another year updates the 3-year window, loads its holidays, and triggers scroll alignment.
+        let triggerBeforeJump = viewModel.scrollToDisplayedMonthTrigger
+        viewModel.selectYear(2028)
+        #expect(viewModel.scrollToDisplayedMonthTrigger == triggerBeforeJump + 1)
+        let range2028 = viewModel.visibleDateRange
+        #expect(range2028.start == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(range2028.end == TestFixtures.date(2030, 1, 1, calendar: calendar))
         #expect(!viewModel.isHoliday(holiday2026))
         #expect(viewModel.isHoliday(holiday2027))
+        #expect(viewModel.isHoliday(holiday2028))
+
+        // Re-selecting the same year still triggers scroll realignment to the top of that year.
+        viewModel.selectYear(2028)
+        #expect(viewModel.scrollToDisplayedMonthTrigger == triggerBeforeJump + 2)
+
+        // Year 1 clamps the lower bound without underflowing to year 0.
+        viewModel.setDisplayedYear(1)
+        let rangeYear1 = viewModel.visibleDateRange
+        #expect(rangeYear1.start == TestFixtures.date(1, 1, 1, calendar: calendar))
+        #expect(rangeYear1.end == TestFixtures.date(3, 1, 1, calendar: calendar))
     }
 
     @Test func yearModeNavigationSetDisplayedYearAndOpenMonthFromYear() {

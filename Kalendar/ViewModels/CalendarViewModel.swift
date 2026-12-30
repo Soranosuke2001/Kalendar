@@ -195,12 +195,14 @@ final class CalendarViewModel {
     var visibleDateRange: (start: Date, end: Date) {
         switch displayMode {
         case .year:
-            let start = calendar.date(from: DateComponents(year: displayedYear, month: 1, day: 1))
+            let startYear = max(1, displayedYear - 1)
+            let endYear = displayedYear + 2
+            let start = calendar.date(from: DateComponents(year: startYear, month: 1, day: 1))
                 .map { calendar.startOfDay(for: $0) }
                 ?? calendar.startOfDay(for: displayedMonth)
-            let end = calendar.date(from: DateComponents(year: displayedYear + 1, month: 1, day: 1))
+            let end = calendar.date(from: DateComponents(year: endYear, month: 1, day: 1))
                 .map { calendar.startOfDay(for: $0) }
-                ?? calendar.date(byAdding: .year, value: 1, to: start)
+                ?? calendar.date(byAdding: .year, value: 3, to: start)
                 ?? start
             return (start, end)
 
@@ -295,6 +297,10 @@ final class CalendarViewModel {
         CalendarDateHelper.monthWindow(centeredOn: anchor, radius: radius, calendar: calendar)
     }
 
+    func yearWindow(centeredOn anchorYear: Int, radius: Int = 10) -> [Int] {
+        CalendarDateHelper.yearWindow(centeredOn: anchorYear, radius: radius)
+    }
+
     func monthsInYear(_ year: Int) -> [Date] {
         CalendarDateHelper.monthsInYear(year, calendar: calendar)
     }
@@ -309,6 +315,10 @@ final class CalendarViewModel {
 
     func isCurrentMonth(_ monthStart: Date) -> Bool {
         calendar.isDate(monthStart, equalTo: .now, toGranularity: .month)
+    }
+
+    func isCurrentYear(_ year: Int, referenceNow: Date = .now) -> Bool {
+        calendar.component(.year, from: referenceNow) == year
     }
 
     var daysInSelectedWeek: [Date] {
@@ -533,6 +543,7 @@ final class CalendarViewModel {
         switch displayMode {
         case .year:
             setDisplayedYear(year)
+            scrollToDisplayedMonthTrigger += 1
 
         case .month:
             setDisplayedMonth(targetMonthStart)
