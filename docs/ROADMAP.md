@@ -18,9 +18,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Custom Holiday Date Color** (PR #11, spec: [docs/specs/theming.md](./specs/theming.md)): Auto-detect EventKit holiday calendars and customize holiday date text color (default red) with presets, `ColorPicker`, live theme preview, optional holiday calendar color sync, and Month/Week support
 - [x] **Calendar Reliability, Concurrency & Performance Fixes** (PR #12): Read-only event details in `AddEventView`, recurring event delete `EKSpan` confirmation, day-indexed event lookup, debounced search, and `@MainActor` isolation fixes
 - [x] **ViewModel Helper Split & Shared View/Service Deduplication** (PR #13): Extracted `CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`, `CalendarServicing` default implementations, shared `EventRowView`, and `.onHorizontalSwipe` modifier
+- [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
 
 ## In Progress
-- [ ] **Move Calendar Visibility into Settings** (spec: [docs/specs/settings.md](./specs/settings.md)): Remove the bottom toolbar footer from `CalendarView` and move `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
+- [ ] **Customer Support in Settings** (spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
 
 ## Future Backlog (Unordered)
 
@@ -42,7 +43,6 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Quick-add events using speech-to-text (and natural-language parsing)
 - [ ] Siri integration (App Intents / Shortcuts)
 
-### Settings, Localization, Account & Support
+### Settings, Localization & Account
 - [ ] Change default app language in Settings
-- [ ] Support page with a ticket submission form for bug reports and feature requests
 - [ ] Social login and cloud backup option
