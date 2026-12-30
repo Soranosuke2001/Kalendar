@@ -45,7 +45,26 @@ struct CalendarView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        viewModel.activeSheet = .settings
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
+                }
+                .sharedBackgroundVisibility(.hidden)
+
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if viewModel.settings.showTodayButton {
+                        Button("Today") {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                viewModel.goToToday()
+                            }
+                        }
+                        .disabled(!viewModel.hasCalendarAccess || viewModel.isOnTodayForCurrentMode)
+                    }
+
                     Button {
                         viewModel.activeSheet = .search
                     } label: {
@@ -54,15 +73,6 @@ struct CalendarView: View {
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Search Events")
 
-                    Button("Today") {
-                        withAnimation(.snappy(duration: 0.25)) {
-                            viewModel.goToToday()
-                        }
-                    }
-                    .disabled(viewModel.isOnTodayForCurrentMode)
-                }
-
-                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         viewModel.activeSheet = .addEvent
                     } label: {
@@ -71,14 +81,8 @@ struct CalendarView: View {
                     }
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Add Event")
-
-                    Button {
-                        viewModel.activeSheet = .settings
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Settings")
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
             .sheet(
                 item: $viewModel.activeSheet,

@@ -78,6 +78,8 @@ struct SettingsView: View {
                             Text(option.rawValue).tag(option)
                         }
                     }
+
+                    Toggle("Show Today Button", isOn: $settings.showTodayButton)
                 } header: {
                     Text("Calendar Display")
                 } footer: {

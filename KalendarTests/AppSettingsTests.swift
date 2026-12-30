@@ -80,10 +80,12 @@ struct AppSettingsTests {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let settings = AppSettings(userDefaults: defaults)
+        #expect(settings.showTodayButton == false)
         settings.appearance = .dark
         settings.defaultLaunchView = .week
         settings.weekStart = .monday
         settings.timeFormat = .twentyFourHour
+        settings.showTodayButton = true
         settings.defaultReminder = .thirtyMinutesBefore
         settings.defaultEventDuration = .twoHours
         #if DEBUG
@@ -95,6 +97,7 @@ struct AppSettingsTests {
         #expect(reloaded.defaultLaunchView == .week)
         #expect(reloaded.weekStart == .monday)
         #expect(reloaded.timeFormat == .twentyFourHour)
+        #expect(reloaded.showTodayButton == true)
         #expect(reloaded.defaultReminder == .thirtyMinutesBefore)
         #expect(reloaded.defaultEventDuration == .twoHours)
         #if DEBUG
@@ -107,6 +110,7 @@ struct AppSettingsTests {
         #expect(afterReset.defaultLaunchView == .month)
         #expect(afterReset.weekStart == .system)
         #expect(afterReset.timeFormat == .system)
+        #expect(afterReset.showTodayButton == false)
         #expect(afterReset.defaultReminder == .none)
         #expect(afterReset.defaultEventDuration == .oneHour)
         #if DEBUG
@@ -122,6 +126,7 @@ struct AppSettingsTests {
         defaults.set("invalid", forKey: "settings.defaultLaunchView")
         defaults.set("invalid", forKey: "settings.weekStart")
         defaults.set("invalid", forKey: "settings.timeFormat")
+        defaults.set("invalid", forKey: "settings.showTodayButton")
         defaults.set("invalid", forKey: "settings.defaultReminder")
         defaults.set(999, forKey: "settings.defaultEventDuration")
 
@@ -130,11 +135,15 @@ struct AppSettingsTests {
         #expect(loaded.defaultLaunchView == .month)
         #expect(loaded.weekStart == .system)
         #expect(loaded.timeFormat == .system)
+        #expect(loaded.showTodayButton == false)
         #expect(loaded.defaultReminder == .none)
         #expect(loaded.defaultEventDuration == .oneHour)
 
         let inMemory = AppSettings(userDefaults: defaults, inMemory: true)
+        #expect(inMemory.showTodayButton == false)
         inMemory.appearance = .light
+        inMemory.showTodayButton = true
         #expect(defaults.string(forKey: "settings.appearance") == "invalid")
+        #expect(defaults.string(forKey: "settings.showTodayButton") == "invalid")
     }
 }
