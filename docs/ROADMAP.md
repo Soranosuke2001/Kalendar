@@ -20,6 +20,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **ViewModel Helper Split & Shared View/Service Deduplication** (PR #13): Extracted `CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`, `CalendarServicing` default implementations, shared `EventRowView`, and `.onHorizontalSwipe` modifier
 - [x] **Header Toolbar Customization & Today Toggle** (PR #16, spec: [docs/specs/settings.md](./specs/settings.md)): Customized header toolbar layout, removed Liquid Glass border, and added Today button toggle in Settings
 - [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
+- [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
 
 ## In Progress
 - [ ] **Year View & Zoom View Transitions** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Apple Calendar–style vertically scrollable 3×4 mini-month grid with themed Today highlight, holiday date coloring, tap-to-open Month view, and directional zoom-in/zoom-out transitions across Year / Month / Week / Day
@@ -42,7 +43,6 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Quick-add events using speech-to-text (and natural-language parsing)
 - [ ] Siri integration (App Intents / Shortcuts)
 
-### Settings, Localization, Account & Support
+### Settings, Localization & Account
 - [ ] Change default app language in Settings
-- [ ] Support page with a ticket submission form for bug reports and feature requests
 - [ ] Social login and cloud backup option
