@@ -195,9 +195,10 @@ private struct MiniMonthDaysCanvas: View {
         let regularTextColor = theme.resolvedDateTextColor(isCurrentMonth: true)
 
         Canvas { context, size in
+            guard size.width > 0, size.height > 0 else { return }
             let columnWidth = size.width / 7.0
             let rowHeight = size.height / 6.0
-            let circleDiameter = min(columnWidth, rowHeight) - 1.0
+            let circleDiameter = max(0, min(columnWidth, rowHeight) - 1.0)
 
             for item in days {
                 let center = CGPoint(

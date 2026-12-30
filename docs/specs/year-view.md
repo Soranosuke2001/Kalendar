@@ -40,7 +40,7 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
 - **EventKit 4-year predicate cap:** The `.year` fetch window spans 3 years (`displayedYear - 1` through `displayedYear + 1`), safely below EventKit's 4-year predicate limit.
 - **Mode switching alignment:** Switching from `.month` to `.year` preserves the currently scrolled year; switching from `.week` or `.day` to `.year` aligns `displayedYear` with `selectedDate`.
 - **Leap years & week start:** Mini-month grids reuse `daysInMonthGrid(for:)`, automatically honoring `settings.weekStart` (System / Sunday / Monday) and Feb 29 in leap years.
-- **Distant year jumps:** Selecting a year outside the loaded ±10-year window recenters `anchorYear` directly on the target year.
+- **Distant year jumps:** Selecting a year outside the loaded ±5-year window recenters `anchorYear` directly on the target year.
 - **Accessibility:** Each mini-month is grouped as a single button labeled `"<Full Month> <Year>"` with hint `"Opens month view"`; view transitions honor `accessibilityReduceMotion`.
 
 ## Verification
