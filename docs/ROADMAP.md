@@ -20,7 +20,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **ViewModel Helper Split & Shared View/Service Deduplication** (PR #13): Extracted `CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`, `CalendarServicing` default implementations, shared `EventRowView`, and `.onHorizontalSwipe` modifier
 
 ## In Progress
-*(None currently)*
+- [ ] **Move Calendar Visibility into Settings** (spec: [docs/specs/settings.md](./specs/settings.md)): Remove the bottom toolbar footer from `CalendarView` and move `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
 
 ## Future Backlog (Unordered)
 
