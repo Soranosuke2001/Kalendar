@@ -12,6 +12,17 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     case week = "Week"
 
     var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .year:
+            return "Year"
+        case .month:
+            return "Month"
+        case .week:
+            return "Day"
+        }
+    }
 }
 
 enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {

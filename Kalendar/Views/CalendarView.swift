@@ -35,7 +35,7 @@ struct CalendarView: View {
             VStack(spacing: 0) {
                 Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(mode.displayName).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -43,17 +43,7 @@ struct CalendarView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 10)
 
-                if viewModel.isSampleDataModeActive {
-                    sampleDataBanner
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
-                }
-
                 if viewModel.hasCalendarAccess {
-                    navigationHeader
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
-
                     activeModeContent
                 } else {
                     calendarAccessUnavailableView
@@ -212,40 +202,14 @@ struct CalendarView: View {
         }
     }
 
-    private var sampleDataBanner: some View {
-        Button {
-            viewModel.activeSheet = .settings
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "flask.fill")
-                    .font(.caption2)
-                Text("Sample Data")
-                    .font(.caption.weight(.semibold))
-                Text("· Tap to manage")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .foregroundStyle(Color.orange)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
-    }
-
     private var activeModeContent: some View {
         ZStack {
             switch viewModel.displayMode {
             case .year:
-                VStack(spacing: 0) {
-                    Divider()
-                    YearCalendarView(viewModel: viewModel) { monthStart in
-                        guard viewModel.displayMode == .year else { return }
-                        withAnimation(modeSwitchAnimation) {
-                            viewModel.openMonthFromYear(monthStart)
-                        }
+                YearCalendarView(viewModel: viewModel) { monthStart in
+                    guard viewModel.displayMode == .year else { return }
+                    withAnimation(modeSwitchAnimation) {
+                        viewModel.openMonthFromYear(monthStart)
                     }
                 }
                 .allowsHitTesting(viewModel.displayMode == .year)
@@ -253,6 +217,10 @@ struct CalendarView: View {
 
             case .month:
                 VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+
                     CalendarGridView(viewModel: viewModel)
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
@@ -264,8 +232,14 @@ struct CalendarView: View {
                 .transition(.opacity)
 
             case .week:
-                WeekTimelineView(viewModel: viewModel)
-                    .transition(.opacity)
+                VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+
+                    WeekTimelineView(viewModel: viewModel)
+                }
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -275,9 +249,7 @@ struct CalendarView: View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
         return HStack(spacing: 6) {
-            if viewModel.displayMode != .year {
-                monthPickerButton(color: headerColor)
-            }
+            monthPickerButton(color: headerColor)
 
             yearPickerButton(color: headerColor)
 
@@ -362,7 +334,7 @@ struct CalendarView: View {
     }
 }
 
-private struct YearPickerPopoverView: View {
+struct YearPickerPopoverView: View {
     let years: [Int]
     let selectedYear: Int
     let onSelect: (Int) -> Void

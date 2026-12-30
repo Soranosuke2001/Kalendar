@@ -21,9 +21,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Header Toolbar Customization & Today Toggle** (PR #16, spec: [docs/specs/settings.md](./specs/settings.md)): Customized header toolbar layout, removed Liquid Glass border, and added Today button toggle in Settings
 - [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
 - [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
+- [x] **Year View** (PR #17, spec: [docs/specs/year-view.md](./specs/year-view.md)): 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, simple crossfade transitions across Year / Month / Week, and removal of redundant Day view
 
 ## In Progress
-- [ ] **Year View** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Single-year 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, simple crossfade transitions across Year / Month / Week, and removal of redundant Day view
+- [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
 
 ## Future Backlog (Unordered)
 

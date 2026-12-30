@@ -101,6 +101,13 @@ struct CalendarHelperTests {
         #expect(CalendarDateHelper.wideMonthLabel(for: months2028[0], calendar: calendar) == "January")
     }
 
+    @Test func yearWindowGeneratesContiguousYearsAndClampsLowerBound() {
+        #expect(CalendarDateHelper.yearWindow(centeredOn: 2026, radius: 2) == [2024, 2025, 2026, 2027, 2028])
+        #expect(CalendarDateHelper.yearWindow(centeredOn: 2, radius: 5) == [1, 2, 3, 4, 5, 6, 7])
+        #expect(CalendarDateHelper.yearWindow(centeredOn: 0, radius: 2) == [1, 2, 3])
+        #expect(CalendarDateHelper.yearWindow(centeredOn: 2026, radius: -3) == [2026])
+    }
+
     @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
         let calendar = TestFixtures.calendar()
         let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
