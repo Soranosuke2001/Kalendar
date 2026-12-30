@@ -71,7 +71,7 @@ struct SettingsView: View {
 
                     Picker("Default Launch View", selection: $settings.defaultLaunchView) {
                         ForEach(CalendarDisplayMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(mode.displayName).tag(mode)
                         }
                     }
 

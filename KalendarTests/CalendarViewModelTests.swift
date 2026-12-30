@@ -157,6 +157,7 @@ struct CalendarViewModelTests {
 
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, settings: settings)
         #expect(CalendarDisplayMode.allCases == [.year, .month, .week])
+        #expect(CalendarDisplayMode.allCases.map(\.displayName) == ["Year", "Month", "Day"])
         #expect(viewModel.displayMode == .year)
         #expect(viewModel.displayedYear == 2026)
         #expect(viewModel.headerYearLabel == "2026")

@@ -35,7 +35,7 @@ struct CalendarView: View {
             VStack(spacing: 0) {
                 Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(mode.displayName).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
