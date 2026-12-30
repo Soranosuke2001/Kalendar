@@ -66,15 +66,6 @@ enum CalendarDateHelper {
         }
     }
 
-    static func yearWindow(
-        centeredOn anchorYear: Int,
-        radius: Int = 10
-    ) -> [Int] {
-        let lower = max(1, anchorYear - radius)
-        let upper = max(lower, anchorYear + radius)
-        return Array(lower...upper)
-    }
-
     static func monthsInYear(_ year: Int, calendar: Calendar) -> [Date] {
         guard year >= 1 else { return [] }
         return (1...12).compactMap { month in

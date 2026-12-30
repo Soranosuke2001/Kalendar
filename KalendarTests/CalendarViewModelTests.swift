@@ -98,35 +98,37 @@ struct CalendarViewModelTests {
         #expect(viewModel.events(for: april10).isEmpty)
     }
 
-    @Test func yearModePrefetchesAdjacentYearsAndHolidaysWithinThreeYearWindow() {
+    @Test func yearModeFetchesDisplayedYearRangeAndHolidays() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let june15 = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
-        let holiday2024 = TestFixtures.date(2024, 12, 25, calendar: calendar)
         let holiday2025 = TestFixtures.date(2025, 12, 25, calendar: calendar)
         let holiday2026 = TestFixtures.date(2026, 1, 1, calendar: calendar)
         let holiday2027 = TestFixtures.date(2027, 7, 4, calendar: calendar)
-        let holiday2028 = TestFixtures.date(2028, 1, 1, calendar: calendar)
 
         let events = [
-            TestFixtures.event(id: "h24", title: "Christmas 2024", start: holiday2024, end: holiday2024, isAllDay: true, isHoliday: true),
             TestFixtures.event(id: "h25", title: "Christmas 2025", start: holiday2025, end: holiday2025, isAllDay: true, isHoliday: true),
             TestFixtures.event(id: "h26", title: "New Year 2026", start: holiday2026, end: holiday2026, isAllDay: true, isHoliday: true),
-            TestFixtures.event(id: "h27", title: "Independence Day 2027", start: holiday2027, end: holiday2027, isAllDay: true, isHoliday: true),
-            TestFixtures.event(id: "h28", title: "New Year 2028", start: holiday2028, end: holiday2028, isAllDay: true, isHoliday: true)
+            TestFixtures.event(id: "h27", title: "Independence Day 2027", start: holiday2027, end: holiday2027, isAllDay: true, isHoliday: true)
         ]
 
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: events)
         viewModel.displayMode = .year
 
         let range = viewModel.visibleDateRange
-        #expect(range.start == TestFixtures.date(2025, 1, 1, calendar: calendar))
-        #expect(range.end == TestFixtures.date(2028, 1, 1, calendar: calendar))
+        #expect(range.start == TestFixtures.date(2026, 1, 1, calendar: calendar))
+        #expect(range.end == TestFixtures.date(2027, 1, 1, calendar: calendar))
 
-        #expect(!viewModel.isHoliday(holiday2024))
-        #expect(viewModel.isHoliday(holiday2025))
+        #expect(!viewModel.isHoliday(holiday2025))
         #expect(viewModel.isHoliday(holiday2026))
+        #expect(!viewModel.isHoliday(holiday2027))
+
+        // Picking another year updates the visible range and loads that year's holidays.
+        viewModel.selectYear(2027)
+        let range2027 = viewModel.visibleDateRange
+        #expect(range2027.start == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(range2027.end == TestFixtures.date(2028, 1, 1, calendar: calendar))
+        #expect(!viewModel.isHoliday(holiday2026))
         #expect(viewModel.isHoliday(holiday2027))
-        #expect(!viewModel.isHoliday(holiday2028))
     }
 
     @Test func yearModeNavigationSetDisplayedYearAndOpenMonthFromYear() {
@@ -155,11 +157,9 @@ struct CalendarViewModelTests {
         viewModel.setDisplayedYear(0)
         #expect(viewModel.displayedYear == 2029)
 
-        // selectYear in .year mode updates displayedYear and increments year scroll trigger without mutating selectedDate
-        let triggerBefore = viewModel.scrollToDisplayedYearTrigger
+        // selectYear in .year mode updates displayedYear without mutating selectedDate
         viewModel.selectYear(2030)
         #expect(viewModel.displayedYear == 2030)
-        #expect(viewModel.scrollToDisplayedYearTrigger == triggerBefore + 1)
         #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 15, calendar: calendar))
 
         // Tapping a non-current month switches to .month and selects the 1st of that month
@@ -186,39 +186,6 @@ struct CalendarViewModelTests {
         viewModel.selectDate(TestFixtures.date(2027, 4, 20, calendar: calendar))
         viewModel.displayMode = .year
         #expect(viewModel.displayedYear == 2027)
-    }
-
-    @Test func displayModeTransitionDirectionTracksZoomInAndZoomOut() {
-        let calendar = TestFixtures.calendar()
-        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
-        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar)
-
-        viewModel.displayMode = .year
-        #expect(viewModel.modeTransitionDirection == .zoomOut)
-
-        viewModel.displayMode = .month
-        #expect(viewModel.modeTransitionDirection == .zoomIn)
-
-        viewModel.displayMode = .week
-        #expect(viewModel.modeTransitionDirection == .zoomIn)
-
-        viewModel.displayMode = .day
-        #expect(viewModel.modeTransitionDirection == .zoomIn)
-
-        viewModel.displayMode = .week
-        #expect(viewModel.modeTransitionDirection == .zoomOut)
-
-        viewModel.displayMode = .month
-        #expect(viewModel.modeTransitionDirection == .zoomOut)
-
-        viewModel.displayMode = .year
-        #expect(viewModel.modeTransitionDirection == .zoomOut)
-
-        // Direct multi-step jumps
-        viewModel.displayMode = .day
-        #expect(viewModel.modeTransitionDirection == .zoomIn)
-        viewModel.displayMode = .year
-        #expect(viewModel.modeTransitionDirection == .zoomOut)
     }
 
     @Test func monthWindowGeneratesContiguousMonthStartsAcrossYearBoundary() {

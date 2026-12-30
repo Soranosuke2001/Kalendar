@@ -6,88 +6,15 @@
 import SwiftUI
 
 struct YearCalendarView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
-
-    private let windowRadius = 5
-    private let recenterEdgeThreshold = 2
-
-    @State private var anchorYear: Int
-    @State private var scrolledYear: Int?
-    @State private var isUserScrolling = false
-
-    init(viewModel: CalendarViewModel) {
-        self.viewModel = viewModel
-        let initialYear = viewModel.displayedYear
-        _anchorYear = State(initialValue: initialYear)
-        _scrolledYear = State(initialValue: initialYear)
-    }
-
-    private var years: [Int] {
-        viewModel.yearWindow(centeredOn: anchorYear, radius: windowRadius)
-    }
+    var onSelectMonth: ((Date) -> Void)?
 
     var body: some View {
-        GeometryReader { geometry in
-            let pageHeight = geometry.size.height
-
-            if pageHeight > 0 {
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(spacing: 0) {
-                            ForEach(years, id: \.self) { year in
-                                yearSection(for: year)
-                                    .padding(.horizontal, 16)
-                                    .padding(.top, 10)
-                                    .padding(.bottom, 12)
-                                    .frame(height: pageHeight)
-                                    .id(year)
-                            }
-                        }
-                        .scrollTargetLayout()
-                    }
-                    .frame(height: pageHeight)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollPosition(id: $scrolledYear, anchor: .center)
-                    .onAppear {
-                        let target = viewModel.displayedYear
-                        if !years.contains(target) {
-                            anchorYear = target
-                        }
-                        scrolledYear = target
-                        proxy.scrollTo(target, anchor: .top)
-                    }
-                    .onScrollPhaseChange { _, newPhase in
-                        let activeScroll = newPhase == .interacting || newPhase == .decelerating
-                        isUserScrolling = activeScroll
-                        if newPhase == .idle, let settledYear = scrolledYear {
-                            if settledYear != viewModel.displayedYear {
-                                viewModel.setDisplayedYear(settledYear)
-                            }
-                            recenterWindowIfNeeded(for: settledYear, using: proxy)
-                        }
-                    }
-                    .onChange(of: scrolledYear) { _, newYear in
-                        guard isUserScrolling, let newYear else { return }
-                        viewModel.setDisplayedYear(newYear)
-                    }
-                    .onChange(of: viewModel.scrollToDisplayedYearTrigger) { _, _ in
-                        jumpToYear(viewModel.displayedYear, using: proxy)
-                    }
-                    .onChange(of: viewModel.displayedYear) { _, newYear in
-                        guard !isUserScrolling, scrolledYear != newYear else { return }
-                        jumpToYear(newYear, using: proxy)
-                    }
-                }
-            }
-        }
-    }
-
-    private func yearSection(for year: Int) -> some View {
+        let year = viewModel.displayedYear
         let theme = viewModel.settings.theme
         let months = viewModel.monthsInYear(year)
 
-        return VStack(spacing: 12) {
+        VStack(spacing: 12) {
             ForEach(0..<4, id: \.self) { row in
                 HStack(spacing: 12) {
                     ForEach(0..<3, id: \.self) { col in
@@ -101,10 +28,9 @@ struct YearCalendarView: View {
                                 days: miniDayItems(for: monthStart),
                                 theme: theme
                             ) {
-                                let animation: Animation = reduceMotion
-                                    ? .easeInOut(duration: 0.16)
-                                    : .easeOut(duration: 0.22)
-                                withAnimation(animation) {
+                                if let onSelectMonth {
+                                    onSelectMonth(monthStart)
+                                } else {
                                     viewModel.openMonthFromYear(monthStart)
                                 }
                             }
@@ -114,6 +40,9 @@ struct YearCalendarView: View {
                 .frame(maxHeight: .infinity)
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -134,32 +63,6 @@ struct YearCalendarView: View {
             )
         }
         return items
-    }
-
-    private func jumpToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
-        if years.contains(targetYear) {
-            withAnimation(.easeOut(duration: 0.25)) {
-                scrolledYear = targetYear
-                proxy.scrollTo(targetYear, anchor: .top)
-            }
-        } else {
-            anchorYear = targetYear
-            scrolledYear = targetYear
-            DispatchQueue.main.async {
-                proxy.scrollTo(targetYear, anchor: .top)
-            }
-        }
-    }
-
-    private func recenterWindowIfNeeded(for year: Int, using proxy: ScrollViewProxy) {
-        guard let index = years.firstIndex(of: year) else { return }
-        if index < recenterEdgeThreshold || index >= years.count - recenterEdgeThreshold {
-            anchorYear = year
-            scrolledYear = year
-            DispatchQueue.main.async {
-                proxy.scrollTo(year, anchor: .top)
-            }
-        }
     }
 }
 

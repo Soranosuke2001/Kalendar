@@ -102,11 +102,8 @@ struct CalendarHelperTests {
         ) == "2026")
     }
 
-    @Test func yearWindowMonthsInYearAndMonthLabels() {
+    @Test func monthsInYearAndMonthLabels() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
-
-        #expect(CalendarDateHelper.yearWindow(centeredOn: 2026, radius: 2) == [2024, 2025, 2026, 2027, 2028])
-        #expect(CalendarDateHelper.yearWindow(centeredOn: 2, radius: 5) == [1, 2, 3, 4, 5, 6, 7])
 
         let months2028 = CalendarDateHelper.monthsInYear(2028, calendar: calendar)
         #expect(months2028.count == 12)

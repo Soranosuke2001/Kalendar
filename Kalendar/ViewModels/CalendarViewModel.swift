@@ -40,7 +40,6 @@ final class CalendarViewModel {
     var displayMode: CalendarDisplayMode = .month {
         didSet {
             guard oldValue != displayMode else { return }
-            modeTransitionDirection = CalendarDisplayMode.transitionDirection(from: oldValue, to: displayMode)
             if (displayMode == .month || (displayMode == .year && (oldValue == .week || oldValue == .day))),
                let monthStart = calendar.dateInterval(of: .month, for: selectedDate)?.start {
                 displayedMonth = monthStart
@@ -49,11 +48,9 @@ final class CalendarViewModel {
         }
     }
 
-    private(set) var modeTransitionDirection: CalendarZoomDirection = .zoomIn
     var displayedMonth: Date
     var selectedDate: Date
     var scrollToDisplayedMonthTrigger = 0
-    var scrollToDisplayedYearTrigger = 0
     var events: [CalendarEvent] = [] {
         didSet {
             rebuildEventIndex()
@@ -198,14 +195,12 @@ final class CalendarViewModel {
     var visibleDateRange: (start: Date, end: Date) {
         switch displayMode {
         case .year:
-            let startYear = max(1, displayedYear - 1)
-            let endYearExclusive = displayedYear + 2
-            let start = calendar.date(from: DateComponents(year: startYear, month: 1, day: 1))
+            let start = calendar.date(from: DateComponents(year: displayedYear, month: 1, day: 1))
                 .map { calendar.startOfDay(for: $0) }
                 ?? calendar.startOfDay(for: displayedMonth)
-            let end = calendar.date(from: DateComponents(year: endYearExclusive, month: 1, day: 1))
+            let end = calendar.date(from: DateComponents(year: displayedYear + 1, month: 1, day: 1))
                 .map { calendar.startOfDay(for: $0) }
-                ?? calendar.date(byAdding: .year, value: 3, to: start)
+                ?? calendar.date(byAdding: .year, value: 1, to: start)
                 ?? start
             return (start, end)
 
@@ -313,10 +308,6 @@ final class CalendarViewModel {
         CalendarDateHelper.monthWindow(centeredOn: anchor, radius: radius, calendar: calendar)
     }
 
-    func yearWindow(centeredOn anchorYear: Int, radius: Int = 10) -> [Int] {
-        CalendarDateHelper.yearWindow(centeredOn: anchorYear, radius: radius)
-    }
-
     func monthsInYear(_ year: Int) -> [Date] {
         CalendarDateHelper.monthsInYear(year, calendar: calendar)
     }
@@ -327,10 +318,6 @@ final class CalendarViewModel {
 
     func wideMonthLabel(for monthStart: Date) -> String {
         CalendarDateHelper.wideMonthLabel(for: monthStart, calendar: calendar)
-    }
-
-    func isCurrentYear(_ year: Int) -> Bool {
-        calendar.component(.year, from: .now) == year
     }
 
     func isCurrentMonth(_ monthStart: Date) -> Bool {
@@ -380,7 +367,8 @@ final class CalendarViewModel {
     }
 
     func events(for date: Date) -> [CalendarEvent] {
-        eventsByDay[calendar.startOfDay(for: date)] ?? []
+        _ = events.count
+        return eventsByDay[calendar.startOfDay(for: date)] ?? []
     }
 
     func allDayEvents(for date: Date) -> [CalendarEvent] {
@@ -505,7 +493,6 @@ final class CalendarViewModel {
             displayedMonth = currentMonth
         }
         scrollToDisplayedMonthTrigger += 1
-        scrollToDisplayedYearTrigger += 1
         loadEventsForVisibleRange()
     }
 
@@ -567,7 +554,6 @@ final class CalendarViewModel {
         switch displayMode {
         case .year:
             setDisplayedYear(year)
-            scrollToDisplayedYearTrigger += 1
 
         case .month:
             setDisplayedMonth(targetMonthStart)
@@ -584,7 +570,6 @@ final class CalendarViewModel {
             selectedDate = normalized
             displayedMonth = targetMonthStart
             scrollToDisplayedMonthTrigger += 1
-            scrollToDisplayedYearTrigger += 1
             loadEventsForVisibleRange()
         }
     }
@@ -626,7 +611,6 @@ final class CalendarViewModel {
             displayedMonth = monthStart
         }
         scrollToDisplayedMonthTrigger += 1
-        scrollToDisplayedYearTrigger += 1
         loadEventsForVisibleRange()
         pendingDetailEventAfterSearch = event
         activeSheet = nil

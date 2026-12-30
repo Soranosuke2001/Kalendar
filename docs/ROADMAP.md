@@ -23,7 +23,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
 
 ## In Progress
-- [ ] **Year View & Zoom View Transitions** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Apple Calendar–style vertically scrollable 3×4 mini-month grid with themed Today highlight, holiday date coloring, tap-to-open Month view, and directional zoom-in/zoom-out transitions across Year / Month / Week / Day
+- [ ] **Year View** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Single-year 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, and simple crossfade transitions across Year / Month / Week / Day
 
 ## Future Backlog (Unordered)
 

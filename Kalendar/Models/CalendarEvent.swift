@@ -6,11 +6,6 @@
 import EventKit
 import SwiftUI
 
-enum CalendarZoomDirection: Equatable, Hashable {
-    case zoomIn
-    case zoomOut
-}
-
 enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     case year = "Year"
     case month = "Month"
@@ -18,22 +13,6 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     case day = "Day"
 
     var id: String { rawValue }
-
-    var zoomLevel: Int {
-        switch self {
-        case .year: return 0
-        case .month: return 1
-        case .week: return 2
-        case .day: return 3
-        }
-    }
-
-    static func transitionDirection(
-        from previous: CalendarDisplayMode,
-        to next: CalendarDisplayMode
-    ) -> CalendarZoomDirection {
-        next.zoomLevel >= previous.zoomLevel ? .zoomIn : .zoomOut
-    }
 }
 
 enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {

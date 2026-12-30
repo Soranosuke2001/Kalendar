@@ -15,14 +15,15 @@ struct CalendarView: View {
         _viewModel = State(initialValue: viewModel ?? CalendarViewModel())
     }
 
+    private var modeSwitchAnimation: Animation {
+        .easeInOut(duration: reduceMotion ? 0.14 : 0.2)
+    }
+
     private var displayModeSelection: Binding<CalendarDisplayMode> {
         Binding(
             get: { viewModel.displayMode },
             set: { newMode in
-                let animation: Animation = reduceMotion
-                    ? .easeInOut(duration: 0.16)
-                    : .easeOut(duration: 0.22)
-                withAnimation(animation) {
+                withAnimation(modeSwitchAnimation) {
                     viewModel.displayMode = newMode
                 }
             }
@@ -240,11 +241,13 @@ struct CalendarView: View {
             case .year:
                 VStack(spacing: 0) {
                     Divider()
-                    YearCalendarView(viewModel: viewModel)
+                    YearCalendarView(viewModel: viewModel) { monthStart in
+                        withAnimation(modeSwitchAnimation) {
+                            viewModel.openMonthFromYear(monthStart)
+                        }
+                    }
                 }
-                .background(Color(.systemBackground))
-                .zIndex(Double(CalendarDisplayMode.year.zoomLevel))
-                .transition(modeTransition)
+                .transition(.opacity)
 
             case .month:
                 VStack(spacing: 0) {
@@ -256,40 +259,21 @@ struct CalendarView: View {
 
                     AgendaListView(viewModel: viewModel)
                 }
-                .background(Color(.systemBackground))
-                .zIndex(Double(CalendarDisplayMode.month.zoomLevel))
-                .transition(modeTransition)
+                .transition(.opacity)
 
             case .week:
                 WeekTimelineView(viewModel: viewModel)
-                    .background(Color(.systemBackground))
-                    .zIndex(Double(CalendarDisplayMode.week.zoomLevel))
-                    .transition(modeTransition)
+                    .transition(.opacity)
 
             case .day:
                 VStack(spacing: 0) {
                     Divider()
                     DayTimelineView(viewModel: viewModel)
                 }
-                .background(Color(.systemBackground))
-                .zIndex(Double(CalendarDisplayMode.day.zoomLevel))
-                .transition(modeTransition)
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
-    }
-
-    private var modeTransition: AnyTransition {
-        guard !reduceMotion else {
-            return .opacity
-        }
-        let scale: CGFloat = viewModel.modeTransitionDirection == .zoomIn ? 0.94 : 1.06
-        return .asymmetric(
-            insertion: .scale(scale: scale, anchor: .center)
-                .combined(with: .opacity),
-            removal: .opacity
-        )
     }
 
     private var navigationHeader: some View {
