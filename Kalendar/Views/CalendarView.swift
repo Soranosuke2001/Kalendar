@@ -21,7 +21,7 @@ struct CalendarView: View {
             set: { newMode in
                 let animation: Animation = reduceMotion
                     ? .easeInOut(duration: 0.16)
-                    : .snappy(duration: 0.26, extraBounce: 0)
+                    : .easeOut(duration: 0.22)
                 withAnimation(animation) {
                     viewModel.displayMode = newMode
                 }
@@ -284,9 +284,9 @@ struct CalendarView: View {
         guard !reduceMotion else {
             return .opacity
         }
-        let scale: CGFloat = viewModel.modeTransitionDirection == .zoomIn ? 0.92 : 1.06
+        let scale: CGFloat = viewModel.modeTransitionDirection == .zoomIn ? 0.94 : 1.06
         return .asymmetric(
-            insertion: .scale(scale: scale, anchor: viewModel.modeTransitionAnchor)
+            insertion: .scale(scale: scale, anchor: .center)
                 .combined(with: .opacity),
             removal: .opacity
         )

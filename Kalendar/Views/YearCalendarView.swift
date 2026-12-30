@@ -9,11 +9,6 @@ struct YearCalendarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
 
-    private let monthColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
-    private let windowRadius = 5
-    private let recenterEdgeThreshold = 2
-    private let yearSectionHeight: CGFloat = 568
-
     @State private var anchorYear: Int
     @State private var scrolledYear: Int?
     @State private var isUserScrolling = false
@@ -26,29 +21,36 @@ struct YearCalendarView: View {
     }
 
     private var years: [Int] {
-        viewModel.yearWindow(centeredOn: anchorYear, radius: windowRadius)
+        viewModel.yearWindow(centeredOn: anchorYear, radius: 1)
     }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            LazyVStack(spacing: 20) {
+            VStack(spacing: 0) {
                 ForEach(years, id: \.self) { year in
                     yearSection(for: year)
-                        .frame(height: yearSectionHeight, alignment: .top)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
+                        .containerRelativeFrame(.vertical)
                         .id(year)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
             .scrollTargetLayout()
         }
-        .scrollPosition(id: $scrolledYear, anchor: .top)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $scrolledYear)
         .onScrollPhaseChange { _, newPhase in
             let activeScroll = newPhase == .interacting || newPhase == .decelerating
             isUserScrolling = activeScroll
-            if newPhase == .idle {
-                recenterWindowIfNeeded(for: viewModel.displayedYear)
+            if newPhase == .idle, let settledYear = scrolledYear {
+                if settledYear != viewModel.displayedYear {
+                    viewModel.setDisplayedYear(settledYear)
+                }
+                if settledYear != anchorYear {
+                    anchorYear = settledYear
+                    scrolledYear = settledYear
+                }
             }
         }
         .onChange(of: scrolledYear) { _, newYear in
@@ -67,8 +69,9 @@ struct YearCalendarView: View {
     private func yearSection(for year: Int) -> some View {
         let theme = viewModel.settings.theme
         let isCurrentYear = viewModel.isCurrentYear(year)
+        let months = viewModel.monthsInYear(year)
 
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             Text(String(year))
                 .font(.title2.weight(.bold))
                 .monospacedDigit()
@@ -80,25 +83,36 @@ struct YearCalendarView: View {
 
             Divider()
 
-            LazyVGrid(columns: monthColumns, spacing: 12) {
-                ForEach(viewModel.monthsInYear(year), id: \.self) { monthStart in
-                    MiniMonthView(
-                        monthLabel: viewModel.shortMonthLabel(for: monthStart),
-                        accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
-                        isCurrentMonth: viewModel.isCurrentMonth(monthStart),
-                        days: miniDayItems(for: monthStart),
-                        theme: theme
-                    ) {
-                        let animation: Animation = reduceMotion
-                            ? .easeInOut(duration: 0.16)
-                            : .snappy(duration: 0.26, extraBounce: 0)
-                        withAnimation(animation) {
-                            viewModel.openMonthFromYear(monthStart)
+            VStack(spacing: 10) {
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(spacing: 12) {
+                        ForEach(0..<3, id: \.self) { col in
+                            let monthIndex = row * 3 + col
+                            if monthIndex < months.count {
+                                let monthStart = months[monthIndex]
+                                MiniMonthView(
+                                    monthLabel: viewModel.shortMonthLabel(for: monthStart),
+                                    accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
+                                    isCurrentMonth: viewModel.isCurrentMonth(monthStart),
+                                    days: miniDayItems(for: monthStart),
+                                    theme: theme
+                                ) {
+                                    let animation: Animation = reduceMotion
+                                        ? .easeInOut(duration: 0.16)
+                                        : .easeOut(duration: 0.22)
+                                    withAnimation(animation) {
+                                        viewModel.openMonthFromYear(monthStart)
+                                    }
+                                }
+                            }
                         }
                     }
+                    .frame(maxHeight: .infinity)
                 }
             }
+            .frame(maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func miniDayItems(for monthStart: Date) -> [MiniDayItem] {
@@ -122,20 +136,12 @@ struct YearCalendarView: View {
 
     private func jumpToYear(_ targetYear: Int) {
         if years.contains(targetYear) {
-            withAnimation(.snappy(duration: 0.3)) {
+            withAnimation(.easeOut(duration: 0.25)) {
                 scrolledYear = targetYear
             }
         } else {
             anchorYear = targetYear
             scrolledYear = targetYear
-        }
-    }
-
-    private func recenterWindowIfNeeded(for year: Int) {
-        guard let index = years.firstIndex(of: year) else { return }
-        if index < recenterEdgeThreshold || index >= years.count - recenterEdgeThreshold {
-            anchorYear = year
-            scrolledYear = year
         }
     }
 }
@@ -156,8 +162,6 @@ private struct MiniMonthView: View {
     let theme: CalendarTheme
     let onTap: () -> Void
 
-    private let gridHeight: CGFloat = 96
-
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 4) {
@@ -171,10 +175,9 @@ private struct MiniMonthView: View {
                     .lineLimit(1)
 
                 MiniMonthDaysCanvas(days: days, theme: theme)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: gridHeight)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -199,6 +202,7 @@ private struct MiniMonthDaysCanvas: View {
             let columnWidth = size.width / 7.0
             let rowHeight = size.height / 6.0
             let circleDiameter = max(0, min(columnWidth, rowHeight) - 1.0)
+            let fontSize = max(8, min(11, rowHeight * 0.56))
 
             for item in days {
                 let center = CGPoint(
@@ -230,7 +234,7 @@ private struct MiniMonthDaysCanvas: View {
                 }
 
                 let label = Text(item.text)
-                    .font(.system(size: 9, weight: weight).monospacedDigit())
+                    .font(.system(size: fontSize, weight: weight).monospacedDigit())
                     .foregroundStyle(foreground)
                 context.draw(context.resolve(label), at: center, anchor: .center)
             }
