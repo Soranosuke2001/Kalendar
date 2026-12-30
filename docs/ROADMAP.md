@@ -18,10 +18,13 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Custom Holiday Date Color** (PR #11, spec: [docs/specs/theming.md](./specs/theming.md)): Auto-detect EventKit holiday calendars and customize holiday date text color (default red) with presets, `ColorPicker`, live theme preview, optional holiday calendar color sync, and Month/Week support
 - [x] **Calendar Reliability, Concurrency & Performance Fixes** (PR #12): Read-only event details in `AddEventView`, recurring event delete `EKSpan` confirmation, day-indexed event lookup, debounced search, and `@MainActor` isolation fixes
 - [x] **ViewModel Helper Split & Shared View/Service Deduplication** (PR #13): Extracted `CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`, `CalendarServicing` default implementations, shared `EventRowView`, and `.onHorizontalSwipe` modifier
+- [x] **Header Toolbar Customization & Today Toggle** (PR #16, spec: [docs/specs/settings.md](./specs/settings.md)): Customized header toolbar layout, removed Liquid Glass border, and added Today button toggle in Settings
 - [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
+- [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
+- [x] **Year View** (PR #17, spec: [docs/specs/year-view.md](./specs/year-view.md)): 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, simple crossfade transitions across Year / Month / Week, and removal of redundant Day view
 
 ## In Progress
-- [ ] **Customer Support in Settings** (spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
+- [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
 - [ ] **In-App Language Settings** (spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 
 ## Future Backlog (Unordered)
@@ -31,9 +34,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 
 ### Calendar Views, Navigation & Motion
 - [ ] Home Screen / Lock Screen widgets (`WidgetKit`)
-- [ ] Year view showing all 12 months and dates (Apple Calendar style)
 - [ ] Horizontal touch scroll between months *(maybe)*
-- [ ] Transitions and animations when switching between Year / Month / Week / Day
 - [ ] Timeline interactions (tap empty hour slot to quick-add, drag to reschedule)
 - [ ] Richer Month view cells (event titles and multi-day bars instead of dots only)
 

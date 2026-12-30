@@ -7,14 +7,25 @@ import EventKit
 import SwiftUI
 
 enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
+    case year = "Year"
     case month = "Month"
     case week = "Week"
-    case day = "Day"
 
     var id: String { rawValue }
 
+    var displayName: String {
+        switch self {
+        case .year:
+            return "Year"
+        case .month:
+            return "Month"
+        case .week:
+            return "Day"
+        }
+    }
+
     var localizedTitle: LocalizedStringKey {
-        LocalizedStringKey(rawValue)
+        LocalizedStringKey(displayName)
     }
 }
 

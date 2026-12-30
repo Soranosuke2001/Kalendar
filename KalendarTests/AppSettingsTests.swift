@@ -161,6 +161,20 @@ struct AppSettingsTests {
         #endif
     }
 
+    @Test func persistsYearAsDefaultLaunchView() throws {
+        let (defaults, suiteName) = try makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = AppSettings(userDefaults: defaults)
+        settings.defaultLaunchView = .year
+
+        let reloaded = AppSettings(userDefaults: defaults)
+        #expect(reloaded.defaultLaunchView == .year)
+
+        reloaded.resetToDefaults()
+        #expect(AppSettings(userDefaults: defaults).defaultLaunchView == .month)
+    }
+
     @Test func invalidStoredValuesFallBackToDefaultsAndInMemoryDoesNotPersist() throws {
         let (defaults, suiteName) = try makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -193,5 +207,9 @@ struct AppSettingsTests {
         #expect(defaults.string(forKey: "settings.appearance") == "invalid")
         #expect(defaults.string(forKey: "settings.language") == "invalid")
         #expect(defaults.string(forKey: "settings.showTodayButton") == "invalid")
+
+        // Legacy stored "Day" default launch view falls back cleanly to .month.
+        defaults.set("Day", forKey: "settings.defaultLaunchView")
+        #expect(AppSettings(userDefaults: defaults).defaultLaunchView == .month)
     }
 }

@@ -2721,6 +2721,23 @@
         }
       }
     },
+    "Opens month view": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens month view"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月表示を開く"
+          }
+        }
+      }
+    },
     "Please log in to your account to submit a support request.": {
       "extractionState": "manual",
       "localizations": {
@@ -3720,6 +3737,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "一部の予定を編集・削除できないのはなぜですか？"
+          }
+        }
+      }
+    },
+    "Year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年"
           }
         }
       }

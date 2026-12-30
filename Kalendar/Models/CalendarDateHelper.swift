@@ -66,6 +66,35 @@ enum CalendarDateHelper {
         }
     }
 
+    static func yearWindow(
+        centeredOn anchorYear: Int,
+        radius: Int = 10
+    ) -> [Int] {
+        let clampedAnchor = max(1, anchorYear)
+        let clampedRadius = max(0, radius)
+        let lower = max(1, clampedAnchor - clampedRadius)
+        let upper = clampedAnchor + clampedRadius
+        return Array(lower...upper)
+    }
+
+    static func monthsInYear(_ year: Int, calendar: Calendar) -> [Date] {
+        guard year >= 1 else { return [] }
+        return (1...12).compactMap { month in
+            guard let rawDate = calendar.date(from: DateComponents(year: year, month: month, day: 1)) else {
+                return nil
+            }
+            return calendar.dateInterval(of: .month, for: rawDate)?.start ?? rawDate
+        }
+    }
+
+    static func shortMonthLabel(for monthStart: Date, calendar: Calendar) -> String {
+        monthStart.formatted(formatStyle(for: calendar).month(.abbreviated))
+    }
+
+    static func wideMonthLabel(for monthStart: Date, calendar: Calendar) -> String {
+        monthStart.formatted(formatStyle(for: calendar).month(.wide))
+    }
+
     static func daysInWeek(containing date: Date, calendar: Calendar) -> [Date] {
         guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: date) else {
             return [date]
@@ -85,6 +114,8 @@ enum CalendarDateHelper {
     ) -> String {
         let style = formatStyle(for: calendar)
         switch displayMode {
+        case .year:
+            return ""
         case .month:
             return displayedMonth.formatted(style.month(.wide))
         case .week:
@@ -97,8 +128,6 @@ enum CalendarDateHelper {
             let startMonth = first.formatted(style.month(.abbreviated))
             let endMonth = last.formatted(style.month(.abbreviated))
             return "\(startMonth) – \(endMonth)"
-        case .day:
-            return selectedDate.formatted(style.month(.abbreviated))
         }
     }
 
@@ -109,7 +138,7 @@ enum CalendarDateHelper {
         calendar: Calendar
     ) -> String {
         switch displayMode {
-        case .month, .day:
+        case .year, .month:
             return String(displayedYear)
         case .week:
             guard let first = weekDays.first, let last = weekDays.last else {

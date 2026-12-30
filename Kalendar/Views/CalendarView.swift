@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct CalendarView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
 
@@ -14,10 +15,25 @@ struct CalendarView: View {
         _viewModel = State(initialValue: viewModel ?? CalendarViewModel())
     }
 
+    private var modeSwitchAnimation: Animation {
+        .easeInOut(duration: reduceMotion ? 0.14 : 0.2)
+    }
+
+    private var displayModeSelection: Binding<CalendarDisplayMode> {
+        Binding(
+            get: { viewModel.displayMode },
+            set: { newMode in
+                withAnimation(modeSwitchAnimation) {
+                    viewModel.displayMode = newMode
+                }
+            }
+        )
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Calendar View", selection: $viewModel.displayMode) {
+                Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
                         Text(mode.localizedTitle).tag(mode)
                     }
@@ -27,17 +43,7 @@ struct CalendarView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 10)
 
-                if viewModel.isSampleDataModeActive {
-                    sampleDataBanner
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
-                }
-
                 if viewModel.hasCalendarAccess {
-                    navigationHeader
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
-
                     activeModeContent
                 } else {
                     calendarAccessUnavailableView
@@ -198,48 +204,47 @@ struct CalendarView: View {
         }
     }
 
-    private var sampleDataBanner: some View {
-        Button {
-            viewModel.activeSheet = .settings
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "flask.fill")
-                    .font(.caption2)
-                Text(verbatim: "Sample Data")
-                    .font(.caption.weight(.semibold))
-                Text(verbatim: "· Tap to manage")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .foregroundStyle(Color.orange)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "Sample Data Mode Active. Open Settings to manage."))
-    }
-
-    @ViewBuilder
     private var activeModeContent: some View {
-        switch viewModel.displayMode {
-        case .month:
-            CalendarGridView(viewModel: viewModel)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+        ZStack {
+            switch viewModel.displayMode {
+            case .year:
+                YearCalendarView(viewModel: viewModel) { monthStart in
+                    guard viewModel.displayMode == .year else { return }
+                    withAnimation(modeSwitchAnimation) {
+                        viewModel.openMonthFromYear(monthStart)
+                    }
+                }
+                .allowsHitTesting(viewModel.displayMode == .year)
+                .transition(.opacity)
 
-            Divider()
+            case .month:
+                VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
 
-            AgendaListView(viewModel: viewModel)
+                    CalendarGridView(viewModel: viewModel)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
 
-        case .week:
-            WeekTimelineView(viewModel: viewModel)
+                    Divider()
 
-        case .day:
-            Divider()
-            DayTimelineView(viewModel: viewModel)
+                    AgendaListView(viewModel: viewModel)
+                }
+                .transition(.opacity)
+
+            case .week:
+                VStack(spacing: 0) {
+                    navigationHeader
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+
+                    WeekTimelineView(viewModel: viewModel)
+                }
+                .transition(.opacity)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var isJapaneseLocale: Bool {
@@ -253,43 +258,8 @@ struct CalendarView: View {
             if isJapaneseLocale {
                 yearPickerButton(color: headerColor)
                 monthPickerButton(color: headerColor)
-
-                if viewModel.displayMode == .day {
-                    Text(verbatim: "\(viewModel.dayHeaderDayLabel)日")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(headerColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.numericText())
-
-                    Text(verbatim: "(\(viewModel.shortWeekday(for: viewModel.selectedDate)))")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(headerColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.numericText())
-                }
             } else {
-                if viewModel.displayMode == .day {
-                    Text(verbatim: "\(viewModel.dayHeaderWeekdayLabel),")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(headerColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.numericText())
-                }
-
                 monthPickerButton(color: headerColor)
-
-                if viewModel.displayMode == .day {
-                    Text(verbatim: "\(viewModel.dayHeaderDayLabel),")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(headerColor)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.numericText())
-                }
-
                 yearPickerButton(color: headerColor)
             }
 
@@ -385,7 +355,7 @@ struct CalendarView: View {
     }
 }
 
-private struct YearPickerPopoverView: View {
+struct YearPickerPopoverView: View {
     let years: [Int]
     let selectedYear: Int
     var isJapaneseLocale: Bool = false
