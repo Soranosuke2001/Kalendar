@@ -4,9 +4,9 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 
 ## v1 (Shipped — PR #1)
 
-### Entry Point & Toolbar Layout (`CalendarView`)
-- `.topBarLeading`: **Search** (`magnifyingglass`) to the left of **Today**.
-- `.topBarTrailing`: **Add** (`plus`), with **Settings** (`gearshape`) to its right.
+### Entry Point & Toolbar Layout (`CalendarView`, updated PR #16)
+- `.topBarLeading`: **Settings** (`gearshape`) with `.sharedBackgroundVisibility(.hidden)`.
+- `.topBarTrailing`: **Today** (optional, hidden by default), **Search** (`magnifyingglass`), and **Add** (`plus`) with `.sharedBackgroundVisibility(.hidden)`.
 - `.bottomBar`: Stays **Calendars**.
 - Opens `SettingsView` as a modal sheet.
 - **Always enabled**, even when EventKit calendar access is denied or not yet granted.
@@ -21,9 +21,11 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
    - Updates `Calendar.firstWeekday` live across `CalendarGridView`, `WeekTimelineView`, and `CalendarViewModel.visibleDateRange`, reloading visible events immediately.
 4. **Time Format:** `System` / `12-Hour` / `24-Hour`
    - Applied to timeline hour labels, timeline event cards, agenda rows, search results, and `AddEventView` `DatePicker`s (via locale override when not `.system`).
-5. **Default Reminder (New Events):** Any `EventReminderOption` (default: `.none`)
+5. **Show Today Button (added PR #16):** `Bool` (default: `false`)
+   - Toggle in **Calendar Display** that shows or hides the **Today** button in the top-right header toolbar live.
+6. **Default Reminder (New Events):** Any `EventReminderOption` (default: `.none`)
    - Pre-filled in `AddEventView` for new events only; never overrides an existing event when editing.
-6. **Default Event Duration (New Events):** `30 minutes` / `1 hour` / `2 hours` (default: `1 hour`)
+7. **Default Event Duration (New Events):** `30 minutes` / `1 hour` / `2 hours` (default: `1 hour`)
    - Pre-filled in `AddEventView` for new events only.
 
 ### Calendar Theme (Shipped, PR #6; updated PR #11, PR #14)
