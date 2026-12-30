@@ -23,6 +23,7 @@ struct SupportFormView: View {
     @State private var viewModel = SupportFormViewModel()
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var mailComposerSheet: MailComposerSheetItem?
+    @State private var pendingMailResult: Result<MFMailComposeResult, Error>?
     @State private var fallbackSubmission: SupportSubmission?
     @State private var isShowingSentConfirmation = false
     @State private var mailErrorMessage: String?
@@ -62,14 +63,22 @@ struct SupportFormView: View {
                     }
                 }
             }
-            .sheet(item: $mailComposerSheet) { item in
+            .sheet(
+                item: $mailComposerSheet,
+                onDismiss: {
+                    if let result = pendingMailResult {
+                        pendingMailResult = nil
+                        handleMailResult(result)
+                    }
+                }
+            ) { item in
                 MailComposerView(
                     submission: item.submission,
                     appVersion: appVersionString,
                     osVersion: osVersionString
                 ) { result in
+                    pendingMailResult = result
                     mailComposerSheet = nil
-                    handleMailResult(result)
                 }
                 .preferredColorScheme(appearance.colorScheme)
             }
@@ -320,33 +329,33 @@ struct SupportFormView: View {
 
         var loaded: [SupportAttachment] = []
         var failedCount = 0
-        let existingCount = viewModel.attachments.count
 
-        for (offset, item) in items.enumerated() {
+        for item in items {
             do {
-                guard let rawData = try await item.loadTransferable(type: Data.self) else {
+                guard let rawData = try await item.loadTransferable(type: Data.self),
+                      let uiImage = UIImage(data: rawData) else {
                     failedCount += 1
                     continue
                 }
 
-                let index = existingCount + offset + 1
-                if let uiImage = UIImage(data: rawData),
-                   let jpegData = uiImage.jpegData(compressionQuality: 0.85) {
+                if let jpegData = uiImage.jpegData(compressionQuality: 0.85) {
                     loaded.append(
                         SupportAttachment(
-                            filename: "attachment-\(index).jpg",
+                            filename: viewModel.nextAttachmentFilename(fileExtension: "jpg"),
                             mimeType: "image/jpeg",
                             data: jpegData
                         )
                     )
-                } else {
+                } else if let pngData = uiImage.pngData() {
                     loaded.append(
                         SupportAttachment(
-                            filename: "attachment-\(index).png",
+                            filename: viewModel.nextAttachmentFilename(fileExtension: "png"),
                             mimeType: "image/png",
-                            data: rawData
+                            data: pngData
                         )
                     )
+                } else {
+                    failedCount += 1
                 }
             } catch {
                 failedCount += 1

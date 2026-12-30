@@ -135,4 +135,26 @@ struct CustomerSupportTests {
         #expect(viewModel.attachments.isEmpty)
         #expect(viewModel.attachmentErrorMessage == nil)
     }
+
+    @Test func viewModelGeneratesUniqueAttachmentFilenamesAcrossRemovalsAndResets() {
+        let viewModel = SupportFormViewModel()
+        let first = SupportAttachment(
+            filename: viewModel.nextAttachmentFilename(),
+            data: Data([1])
+        )
+        let second = SupportAttachment(
+            filename: viewModel.nextAttachmentFilename(),
+            data: Data([2])
+        )
+        viewModel.addAttachments([first, second])
+        viewModel.removeAttachment(id: first.id)
+
+        let thirdName = viewModel.nextAttachmentFilename(fileExtension: "png")
+        #expect(first.filename == "attachment-1.jpg")
+        #expect(second.filename == "attachment-2.jpg")
+        #expect(thirdName == "attachment-3.png")
+
+        viewModel.reset()
+        #expect(viewModel.nextAttachmentFilename() == "attachment-1.jpg")
+    }
 }

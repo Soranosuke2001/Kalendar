@@ -62,5 +62,3 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 - **Localization & Account:**
   - App language selector (override default language)
   - Social login + cloud backup option (settings and app data)
-
-

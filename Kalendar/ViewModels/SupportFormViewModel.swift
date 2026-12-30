@@ -17,6 +17,7 @@ final class SupportFormViewModel {
 
     let maxAttachments: Int
     let recipientEmail: String
+    private var nextAttachmentSequenceNumber: Int
 
     init(
         topic: SupportTopic = .bugReport,
@@ -29,7 +30,9 @@ final class SupportFormViewModel {
         self.details = details
         self.maxAttachments = max(0, maxAttachments)
         self.recipientEmail = recipientEmail
-        self.attachments = Array(attachments.prefix(self.maxAttachments))
+        let clampedAttachments = Array(attachments.prefix(self.maxAttachments))
+        self.attachments = clampedAttachments
+        self.nextAttachmentSequenceNumber = clampedAttachments.count + 1
     }
 
     var canSubmit: Bool {
@@ -42,6 +45,11 @@ final class SupportFormViewModel {
 
     var canAddMoreAttachments: Bool {
         remainingAttachmentSlots > 0
+    }
+
+    func nextAttachmentFilename(fileExtension: String = "jpg") -> String {
+        defer { nextAttachmentSequenceNumber += 1 }
+        return "attachment-\(nextAttachmentSequenceNumber).\(fileExtension)"
     }
 
     @discardableResult
@@ -72,5 +80,6 @@ final class SupportFormViewModel {
         attachments = []
         isLoadingAttachments = false
         attachmentErrorMessage = nil
+        nextAttachmentSequenceNumber = 1
     }
 }
