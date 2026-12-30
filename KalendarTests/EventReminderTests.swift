@@ -123,4 +123,22 @@ struct EventReminderTests {
         }
         #expect(EventReminder.custom(value: 25, unit: .minutes).isCustom == true)
     }
+
+    @Test func localizedDisplayTitlesSupportEnglishAndJapanese() {
+        let english = Locale(identifier: "en")
+        let japanese = Locale(identifier: "ja")
+
+        #expect(EventReminder.none.localizedDisplayTitle(locale: english) == "None")
+        #expect(EventReminder.atTime.localizedDisplayTitle(locale: english) == "At time of event")
+        #expect(EventReminder.custom(value: 1, unit: .hours).localizedDisplayTitle(locale: english) == "1 hour before")
+        #expect(EventReminder.custom(value: 15, unit: .minutes).localizedDisplayTitle(locale: english) == "15 minutes before")
+
+        #expect(EventReminder.none.localizedDisplayTitle(locale: japanese) == "なし")
+        #expect(EventReminder.atTime.localizedDisplayTitle(locale: japanese) == "予定の時刻")
+        #expect(EventReminder.tenMinutesBefore.localizedDisplayTitle(locale: japanese) == "10分前")
+        #expect(EventReminder.custom(value: 15, unit: .minutes).localizedDisplayTitle(locale: japanese) == "15分前")
+        #expect(EventReminder.custom(value: 2, unit: .hours).localizedDisplayTitle(locale: japanese) == "2時間前")
+        #expect(EventReminder.custom(value: 3, unit: .days).localizedDisplayTitle(locale: japanese) == "3日前")
+        #expect(EventReminder.custom(value: 1, unit: .weeks).localizedDisplayTitle(locale: japanese) == "1週間前")
+    }
 }

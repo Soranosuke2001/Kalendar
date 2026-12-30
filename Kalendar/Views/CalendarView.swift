@@ -205,9 +205,9 @@ struct CalendarView: View {
             HStack(spacing: 6) {
                 Image(systemName: "flask.fill")
                     .font(.caption2)
-                Text("Sample Data")
+                Text(verbatim: "Sample Data")
                     .font(.caption.weight(.semibold))
-                Text("· Tap to manage")
+                Text(verbatim: "· Tap to manage")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -218,7 +218,7 @@ struct CalendarView: View {
             .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Sample Data Mode Active. Open Settings to manage.")
+        .accessibilityLabel(Text(verbatim: "Sample Data Mode Active. Open Settings to manage."))
     }
 
     @ViewBuilder
@@ -255,14 +255,14 @@ struct CalendarView: View {
                 monthPickerButton(color: headerColor)
 
                 if viewModel.displayMode == .day {
-                    Text("\(viewModel.dayHeaderDayLabel)日")
+                    Text(verbatim: "\(viewModel.dayHeaderDayLabel)日")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(headerColor)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .contentTransition(.numericText())
 
-                    Text("(\(viewModel.shortWeekday(for: viewModel.selectedDate)))")
+                    Text(verbatim: "(\(viewModel.shortWeekday(for: viewModel.selectedDate)))")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(headerColor)
                         .lineLimit(1)
@@ -271,7 +271,7 @@ struct CalendarView: View {
                 }
             } else {
                 if viewModel.displayMode == .day {
-                    Text("\(viewModel.dayHeaderWeekdayLabel),")
+                    Text(verbatim: "\(viewModel.dayHeaderWeekdayLabel),")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(headerColor)
                         .lineLimit(1)
@@ -282,7 +282,7 @@ struct CalendarView: View {
                 monthPickerButton(color: headerColor)
 
                 if viewModel.displayMode == .day {
-                    Text("\(viewModel.dayHeaderDayLabel),")
+                    Text(verbatim: "\(viewModel.dayHeaderDayLabel),")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(headerColor)
                         .lineLimit(1)
@@ -326,11 +326,19 @@ struct CalendarView: View {
     }
 
     private func yearPickerButton(color: Color) -> some View {
-        let displayYearLabel = isJapaneseLocale ? "\(viewModel.headerYearLabel)年" : viewModel.headerYearLabel
+        let displayYearLabel: String
+        if isJapaneseLocale {
+            displayYearLabel = viewModel.headerYearLabel
+                .components(separatedBy: " – ")
+                .map { "\($0)年" }
+                .joined(separator: " – ")
+        } else {
+            displayYearLabel = viewModel.headerYearLabel
+        }
         return Button {
             isShowingYearPicker = true
         } label: {
-            Text(displayYearLabel)
+            Text(verbatim: displayYearLabel)
                 .font(.title3.weight(.bold))
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -393,7 +401,7 @@ private struct YearPickerPopoverView: View {
                             onSelect(year)
                         } label: {
                             HStack {
-                                Text(isJapaneseLocale ? "\(year)年" : String(year))
+                                Text(verbatim: isJapaneseLocale ? "\(year)年" : String(year))
                                     .font(.body.weight(isSelected ? .semibold : .regular))
                                     .monospacedDigit()
                                 Spacer()
