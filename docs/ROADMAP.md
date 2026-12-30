@@ -16,6 +16,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Shared Xcode Scheme & Test Plan** (PR #7): Shared `Kalendar.xcscheme` and `Kalendar.xctestplan` running `KalendarTests` on a single simulator without parallel simulator cloning
 - [x] **Vertical Month Scrolling & Header Date Pickers** (PR #9, spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Continuous vertical month scrolling with pinned weekday header, adjacent-month prefetching, tappable Month/Year header pickers, smooth Today/Search scrolling, and horizontal swipe in Week & Day views
 - [x] **Custom Holiday Date Color** (PR #11, spec: [docs/specs/theming.md](./specs/theming.md)): Auto-detect EventKit holiday calendars and customize holiday date text color (default red) with presets, `ColorPicker`, live theme preview, optional holiday calendar color sync, and Month/Week support
+- [x] **Calendar Reliability, Concurrency & Performance Fixes** (PR #12): Read-only event details in `AddEventView`, recurring event delete `EKSpan` confirmation, day-indexed event lookup, debounced search, and `@MainActor` isolation fixes
+- [x] **ViewModel Helper Split & Shared View/Service Deduplication** (PR #13): Extracted `CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`, `CalendarServicing` default implementations, shared `EventRowView`, and `.onHorizontalSwipe` modifier
+- [x] **Header Toolbar Customization & Today Toggle** (PR #16, spec: [docs/specs/settings.md](./specs/settings.md)): Customized header toolbar layout, removed Liquid Glass border, and added Today button toggle in Settings
+- [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
 
 ## In Progress
 - [ ] **Year View & Zoom View Transitions** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Apple Calendar–style vertically scrollable 3×4 mini-month grid with themed Today highlight, holiday date coloring, tap-to-open Month view, and directional zoom-in/zoom-out transitions across Year / Month / Week / Day
@@ -42,6 +46,3 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Change default app language in Settings
 - [ ] Support page with a ticket submission form for bug reports and feature requests
 - [ ] Social login and cloud backup option
-
-### Engineering & Quality
-- [x] Split `CalendarViewModel` helpers as features grow (`CalendarDateHelper`, `TimelineLayoutEngine`, `CalendarActiveSheet`)

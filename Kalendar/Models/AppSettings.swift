@@ -146,6 +146,7 @@ final class AppSettings {
         static let defaultLaunchView = "settings.defaultLaunchView"
         static let weekStart = "settings.weekStart"
         static let timeFormat = "settings.timeFormat"
+        static let showTodayButton = "settings.showTodayButton"
         static let defaultReminder = "settings.defaultReminder"
         static let defaultEventDuration = "settings.defaultEventDuration"
         static let dateTextColor = "settings.theme.dateTextColor"
@@ -173,6 +174,10 @@ final class AppSettings {
 
     var timeFormat: TimeFormatOption {
         didSet { persist(timeFormat.rawValue, forKey: Keys.timeFormat) }
+    }
+
+    var showTodayButton: Bool {
+        didSet { persist(showTodayButton, forKey: Keys.showTodayButton) }
     }
 
     var defaultReminder: EventReminderOption {
@@ -225,6 +230,7 @@ final class AppSettings {
             self.defaultLaunchView = .month
             self.weekStart = .system
             self.timeFormat = .system
+            self.showTodayButton = false
             self.defaultReminder = .none
             self.defaultEventDuration = .oneHour
             self.dateTextColor = nil
@@ -243,6 +249,7 @@ final class AppSettings {
                 .flatMap(WeekStartOption.init(rawValue:)) ?? .system
             self.timeFormat = userDefaults.string(forKey: Keys.timeFormat)
                 .flatMap(TimeFormatOption.init(rawValue:)) ?? .system
+            self.showTodayButton = userDefaults.object(forKey: Keys.showTodayButton) as? Bool ?? false
             self.defaultReminder = userDefaults.string(forKey: Keys.defaultReminder)
                 .flatMap(EventReminderOption.init(rawValue:)) ?? .none
             let savedMinutes = userDefaults.integer(forKey: Keys.defaultEventDuration)
@@ -271,6 +278,7 @@ final class AppSettings {
         defaultLaunchView = .month
         weekStart = .system
         timeFormat = .system
+        showTodayButton = false
         defaultReminder = .none
         defaultEventDuration = .oneHour
         resetThemeToDefaults()

@@ -60,7 +60,26 @@ struct CalendarView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        viewModel.activeSheet = .settings
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
+                }
+                .sharedBackgroundVisibility(.hidden)
+
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if viewModel.settings.showTodayButton {
+                        Button("Today") {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                viewModel.goToToday()
+                            }
+                        }
+                        .disabled(!viewModel.hasCalendarAccess || viewModel.isOnTodayForCurrentMode)
+                    }
+
                     Button {
                         viewModel.activeSheet = .search
                     } label: {
@@ -69,15 +88,6 @@ struct CalendarView: View {
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Search Events")
 
-                    Button("Today") {
-                        withAnimation(.snappy(duration: 0.25)) {
-                            viewModel.goToToday()
-                        }
-                    }
-                    .disabled(viewModel.isOnTodayForCurrentMode)
-                }
-
-                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         viewModel.activeSheet = .addEvent
                     } label: {
@@ -86,30 +96,8 @@ struct CalendarView: View {
                     }
                     .disabled(!viewModel.hasCalendarAccess)
                     .accessibilityLabel("Add Event")
-
-                    Button {
-                        viewModel.activeSheet = .settings
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Settings")
                 }
-
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        viewModel.activeSheet = .calendarFilter
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Calendars")
-                            if !viewModel.calendarService.disabledCalendarIdentifiers.isEmpty {
-                                Circle()
-                                    .fill(Color.accentColor)
-                                    .frame(width: 6, height: 6)
-                            }
-                        }
-                    }
-                    .disabled(!viewModel.hasCalendarAccess)
-                }
+                .sharedBackgroundVisibility(.hidden)
             }
             .sheet(
                 item: $viewModel.activeSheet,
@@ -212,15 +200,10 @@ struct CalendarView: View {
         case .search:
             EventSearchView(viewModel: viewModel)
 
-        case .calendarFilter:
-            CalendarFilterView(
-                calendarService: viewModel.calendarService,
-                theme: viewModel.settings.theme
-            )
-
         case .settings:
             SettingsView(
                 settings: viewModel.settings,
+                calendarService: viewModel.calendarService,
                 onResetSampleData: {
                     viewModel.resetSampleData()
                 }

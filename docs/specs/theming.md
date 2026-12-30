@@ -6,7 +6,7 @@ Living spec for Kalendar's visual customization features.
 
 ### Entry Point (`SettingsView` -> `ThemeSettingsView`)
 - Accessible from **Settings -> Appearance -> Calendar Theme** via a `NavigationLink` showing a compact summary of active custom colors (or `Default` when using automatic colors).
-- Includes a live **Preview** card at the top of `ThemeSettingsView` reflecting date text color and today highlight color in real time.
+- Includes a live **Preview** card at the top of `ThemeSettingsView` reflecting date text color, holiday date color (including holiday calendar color sync), and today highlight color in real time.
 
 ### Date Text, Holiday Date & Current-Day Highlight Colors
 - **Date Text Color (`AppSettings.dateTextColor`):** `nil` (`Auto` / system `.primary`) by default, or user-selected via `ThemeColor.dateTextPresets` or `ColorPicker`.
@@ -19,6 +19,7 @@ Living spec for Kalendar's visual customization features.
   - **Precedence:** Selected day circles and Today highlight take precedence over the holiday date color. Disabling a holiday calendar in `CalendarFilterView` removes holiday coloring for its dates.
 - **Current Day Highlight (`AppSettings.todayHighlightColor`):** `nil` (`Auto` / system `.accentColor`) by default, or user-selected via `ThemeColor.todayHighlightPresets` or `ColorPicker`.
   - Applied to Today's cell or circle in `CalendarGridView` and `WeekTimelineView` (including Today's weekday label in `WeekTimelineView`, with `ThemeColor.contrastingForegroundColor` on selected Today circles), the "Today" pill in `AgendaListView`, and the current-time indicator in `HourlyTimelineView` (defaults to `.red` when Automatic).
+- **Shared Day Styling Helpers:** `CalendarTheme.dayForegroundColor(isSelected:isToday:isHoliday:isCurrentMonth:)` and `CalendarTheme.dayBackgroundColor(isSelected:isToday:)` centralize day cell styling across `CalendarGridView`, `WeekTimelineView`, and `ThemePreviewCard`.
 
 ### Persistence, Reset & Testability
 - Owned by `AppSettings` (`Kalendar/Models/AppSettings.swift`).

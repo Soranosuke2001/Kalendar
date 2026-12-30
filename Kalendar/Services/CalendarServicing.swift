@@ -177,6 +177,21 @@ extension CalendarServicing {
         !disabledCalendarIdentifiers.contains(calendarIdentifier)
     }
 
+    var calendarVisibilitySummary: String {
+        guard hasReadAccess else {
+            return "Access Needed"
+        }
+        let total = allCalendars.count
+        guard total > 0 else {
+            return "None"
+        }
+        let enabled = enabledCalendars.count
+        if enabled == total {
+            return "All"
+        }
+        return "\(enabled) of \(total)"
+    }
+
     func searchEvents(
         matching query: String,
         from startDate: Date,
