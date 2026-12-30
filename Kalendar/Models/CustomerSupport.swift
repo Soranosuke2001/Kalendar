@@ -8,8 +8,8 @@ import SwiftUI
 
 enum SupportConfiguration {
     /// Replace with your production support email address before release.
-    static let recipientEmail = "support@kalendar.app"
-    static let maxAttachments = 5
+    nonisolated static let recipientEmail = "support@kalendar.app"
+    nonisolated static let maxAttachments = 5
 }
 
 struct FAQItem: Identifiable, Hashable {
