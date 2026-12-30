@@ -6,12 +6,20 @@
 import SwiftUI
 
 struct SettingsView: View {
+    private enum SupportSheet: Identifiable {
+        case faq
+        case contactSupport
+
+        var id: Self { self }
+    }
+
     @Environment(\.dismiss) private var dismiss
     @Bindable var settings: AppSettings
     let calendarService: any CalendarServicing
     var onResetSampleData: (() -> Void)? = nil
 
     @State private var isShowingResetConfirmation = false
+    @State private var activeSupportSheet: SupportSheet?
 
     private var calendarVisibilitySummary: String {
         _ = calendarService.storeChangeToken
@@ -100,6 +108,22 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Customer Support") {
+                    Button {
+                        activeSupportSheet = .faq
+                    } label: {
+                        Label("FAQ", systemImage: "questionmark.circle")
+                            .foregroundStyle(.primary)
+                    }
+
+                    Button {
+                        activeSupportSheet = .contactSupport
+                    } label: {
+                        Label("Contact Support", systemImage: "envelope")
+                            .foregroundStyle(.primary)
+                    }
+                }
+
                 #if DEBUG
                 Section {
                     Toggle("Use Sample Data", isOn: $settings.useSampleData)
@@ -109,10 +133,12 @@ struct SettingsView: View {
                             onResetSampleData?()
                         }
                     }
+
+                    Toggle("Simulate Logged In", isOn: $settings.simulateLoggedIn)
                 } header: {
                     Text("Developer")
                 } footer: {
-                    Text("Uses an in-memory sandbox with sample calendars and events. Changes never touch your real Apple Calendar.")
+                    Text("Sample Data uses an in-memory sandbox that never touches your real Apple Calendar. Simulate Logged In unlocks the Contact Support form for local testing.")
                 }
                 #endif
 
@@ -129,6 +155,18 @@ struct SettingsView: View {
                     Button("Done") {
                         dismiss()
                     }
+                }
+            }
+            .sheet(item: $activeSupportSheet) { sheet in
+                switch sheet {
+                case .faq:
+                    SupportFAQView()
+                        .preferredColorScheme(settings.appearance.colorScheme)
+                case .contactSupport:
+                    SupportFormView(
+                        isLoggedIn: settings.isUserLoggedIn,
+                        appearance: settings.appearance
+                    )
                 }
             }
             .confirmationDialog(

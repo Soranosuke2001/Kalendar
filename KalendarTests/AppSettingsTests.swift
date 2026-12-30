@@ -90,6 +90,8 @@ struct AppSettingsTests {
         settings.defaultEventDuration = .twoHours
         #if DEBUG
         settings.useSampleData = true
+        settings.simulateLoggedIn = true
+        #expect(settings.isUserLoggedIn == true)
         #endif
 
         let reloaded = AppSettings(userDefaults: defaults)
@@ -102,6 +104,8 @@ struct AppSettingsTests {
         #expect(reloaded.defaultEventDuration == .twoHours)
         #if DEBUG
         #expect(reloaded.useSampleData == true)
+        #expect(reloaded.simulateLoggedIn == true)
+        #expect(reloaded.isUserLoggedIn == true)
         #endif
 
         reloaded.resetToDefaults()
@@ -115,6 +119,8 @@ struct AppSettingsTests {
         #expect(afterReset.defaultEventDuration == .oneHour)
         #if DEBUG
         #expect(afterReset.useSampleData == false)
+        #expect(afterReset.simulateLoggedIn == false)
+        #expect(afterReset.isUserLoggedIn == false)
         #endif
     }
 
