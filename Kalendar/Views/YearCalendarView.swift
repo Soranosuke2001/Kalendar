@@ -9,8 +9,8 @@ struct YearCalendarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
 
-    private let windowRadius = 25
-    private let recenterEdgeThreshold = 3
+    private let windowRadius = 5
+    private let recenterEdgeThreshold = 2
 
     @State private var anchorYear: Int
     @State private var scrolledYear: Int?
@@ -34,7 +34,7 @@ struct YearCalendarView: View {
             if pageHeight > 0 {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        LazyVStack(spacing: 0) {
+                        VStack(spacing: 0) {
                             ForEach(years, id: \.self) { year in
                                 yearSection(for: year)
                                     .padding(.horizontal, 16)
@@ -47,7 +47,7 @@ struct YearCalendarView: View {
                         .scrollTargetLayout()
                     }
                     .frame(height: pageHeight)
-                    .scrollTargetBehavior(.paging)
+                    .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $scrolledYear, anchor: .center)
                     .onAppear {
                         let target = viewModel.displayedYear
