@@ -805,15 +805,17 @@ final class CalendarViewModel {
             }
         }
 
-        for day in index.keys {
-            index[day]?.sort { lhs, rhs in
-                if lhs.isAllDay != rhs.isAllDay {
-                    return lhs.isAllDay
+        if displayMode != .year {
+            for day in index.keys {
+                index[day]?.sort { lhs, rhs in
+                    if lhs.isAllDay != rhs.isAllDay {
+                        return lhs.isAllDay
+                    }
+                    if lhs.startDate != rhs.startDate {
+                        return lhs.startDate < rhs.startDate
+                    }
+                    return lhs.endDate > rhs.endDate
                 }
-                if lhs.startDate != rhs.startDate {
-                    return lhs.startDate < rhs.startDate
-                }
-                return lhs.endDate > rhs.endDate
             }
         }
 

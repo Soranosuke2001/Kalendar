@@ -10,12 +10,13 @@ struct YearCalendarView: View {
     let viewModel: CalendarViewModel
 
     private let monthColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
-    private let windowRadius = 10
+    private let windowRadius = 5
     private let recenterEdgeThreshold = 2
+    private let yearSectionHeight: CGFloat = 568
 
     @State private var anchorYear: Int
     @State private var scrolledYear: Int?
-    @State private var programmaticTargetYear: Int?
+    @State private var isUserScrolling = false
 
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
@@ -29,44 +30,37 @@ struct YearCalendarView: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 24) {
-                    ForEach(years, id: \.self) { year in
-                        yearSection(for: year)
-                            .id(year)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-                .scrollTargetLayout()
-            }
-            .scrollPosition(id: $scrolledYear, anchor: .top)
-            .onScrollPhaseChange { _, newPhase in
-                if newPhase == .interacting {
-                    programmaticTargetYear = nil
+        ScrollView(.vertical, showsIndicators: false) {
+            LazyVStack(spacing: 20) {
+                ForEach(years, id: \.self) { year in
+                    yearSection(for: year)
+                        .frame(height: yearSectionHeight, alignment: .top)
+                        .id(year)
                 }
             }
-            .onChange(of: scrolledYear) { _, newYear in
-                guard let newYear else { return }
-                if let target = programmaticTargetYear {
-                    if newYear == target {
-                        programmaticTargetYear = nil
-                        recenterWindowIfNeeded(for: newYear)
-                    }
-                    return
-                }
-                viewModel.setDisplayedYear(newYear)
-                recenterWindowIfNeeded(for: newYear)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .scrollTargetLayout()
+        }
+        .scrollPosition(id: $scrolledYear, anchor: .top)
+        .onScrollPhaseChange { _, newPhase in
+            let activeScroll = newPhase == .interacting || newPhase == .decelerating
+            isUserScrolling = activeScroll
+            if newPhase == .idle {
+                recenterWindowIfNeeded(for: viewModel.displayedYear)
             }
-            .onChange(of: viewModel.scrollToDisplayedYearTrigger) { _, _ in
-                scrollToYear(viewModel.displayedYear, using: proxy)
-            }
-            .onChange(of: viewModel.displayedYear) { _, newYear in
-                guard scrolledYear != newYear else { return }
-                scrollToYear(newYear, using: proxy)
-            }
+        }
+        .onChange(of: scrolledYear) { _, newYear in
+            guard isUserScrolling, let newYear else { return }
+            viewModel.setDisplayedYear(newYear)
+        }
+        .onChange(of: viewModel.scrollToDisplayedYearTrigger) { _, _ in
+            jumpToYear(viewModel.displayedYear)
+        }
+        .onChange(of: viewModel.displayedYear) { _, newYear in
+            guard !isUserScrolling, scrolledYear != newYear else { return }
+            jumpToYear(newYear)
         }
     }
 
@@ -86,21 +80,18 @@ struct YearCalendarView: View {
 
             Divider()
 
-            LazyVGrid(columns: monthColumns, spacing: 14) {
+            LazyVGrid(columns: monthColumns, spacing: 12) {
                 ForEach(viewModel.monthsInYear(year), id: \.self) { monthStart in
                     MiniMonthView(
                         monthLabel: viewModel.shortMonthLabel(for: monthStart),
                         accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
                         isCurrentMonth: viewModel.isCurrentMonth(monthStart),
-                        days: viewModel.daysInMonthGrid(for: monthStart),
-                        dayNumber: { viewModel.dayNumber(for: $0) },
-                        isToday: { viewModel.isToday($0) },
-                        isHoliday: { viewModel.isHoliday($0) },
+                        days: miniDayItems(for: monthStart),
                         theme: theme
                     ) {
                         let animation: Animation = reduceMotion
-                            ? .easeInOut(duration: 0.18)
-                            : .spring(duration: 0.34, bounce: 0.0)
+                            ? .easeInOut(duration: 0.16)
+                            : .snappy(duration: 0.26, extraBounce: 0)
                         withAnimation(animation) {
                             viewModel.openMonthFromYear(monthStart)
                         }
@@ -110,20 +101,33 @@ struct YearCalendarView: View {
         }
     }
 
-    private func scrollToYear(_ targetYear: Int, using proxy: ScrollViewProxy) {
-        guard programmaticTargetYear != targetYear else { return }
+    private func miniDayItems(for monthStart: Date) -> [MiniDayItem] {
+        let gridDays = viewModel.daysInMonthGrid(for: monthStart)
+        var items: [MiniDayItem] = []
+        items.reserveCapacity(31)
+
+        for (index, day) in gridDays.enumerated() where day.isCurrentMonth {
+            items.append(
+                MiniDayItem(
+                    column: index % 7,
+                    row: index / 7,
+                    text: viewModel.dayNumber(for: day.date),
+                    isToday: viewModel.isToday(day.date),
+                    isHoliday: viewModel.isHoliday(day.date)
+                )
+            )
+        }
+        return items
+    }
+
+    private func jumpToYear(_ targetYear: Int) {
         if years.contains(targetYear) {
-            programmaticTargetYear = scrolledYear == targetYear ? nil : targetYear
-            withAnimation(.snappy(duration: 0.35)) {
-                proxy.scrollTo(targetYear, anchor: .top)
+            withAnimation(.snappy(duration: 0.3)) {
+                scrolledYear = targetYear
             }
         } else {
-            programmaticTargetYear = nil
             anchorYear = targetYear
             scrolledYear = targetYear
-            DispatchQueue.main.async {
-                proxy.scrollTo(targetYear, anchor: .top)
-            }
         }
     }
 
@@ -131,33 +135,28 @@ struct YearCalendarView: View {
         guard let index = years.firstIndex(of: year) else { return }
         if index < recenterEdgeThreshold || index >= years.count - recenterEdgeThreshold {
             anchorYear = year
+            scrolledYear = year
         }
     }
+}
+
+private struct MiniDayItem {
+    let column: Int
+    let row: Int
+    let text: String
+    let isToday: Bool
+    let isHoliday: Bool
 }
 
 private struct MiniMonthView: View {
     let monthLabel: String
     let accessibilityMonthLabel: String
     let isCurrentMonth: Bool
-    let days: [CalendarDay]
-    let dayNumber: (Date) -> String
-    let isToday: (Date) -> Bool
-    let isHoliday: (Date) -> Bool
+    let days: [MiniDayItem]
     let theme: CalendarTheme
     let onTap: () -> Void
 
-    private let dayRowHeight: CGFloat = 15
-    private let dayRowSpacing: CGFloat = 2
-
-    private var gridHeight: CGFloat {
-        (dayRowHeight * 6) + (dayRowSpacing * 5)
-    }
-
-    private var weeks: [[CalendarDay]] {
-        stride(from: 0, to: days.count, by: 7).map { startIndex in
-            Array(days[startIndex..<min(startIndex + 7, days.count)])
-        }
-    }
+    private let gridHeight: CGFloat = 96
 
     var body: some View {
         Button(action: onTap) {
@@ -171,22 +170,9 @@ private struct MiniMonthView: View {
                     )
                     .lineLimit(1)
 
-                VStack(spacing: dayRowSpacing) {
-                    ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
-                        HStack(spacing: 0) {
-                            ForEach(week) { day in
-                                if day.isCurrentMonth {
-                                    miniDayCell(for: day.date)
-                                } else {
-                                    Color.clear
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: dayRowHeight)
-                                }
-                            }
-                        }
-                    }
-                }
-                .frame(height: gridHeight, alignment: .top)
+                MiniMonthDaysCanvas(days: days, theme: theme)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: gridHeight)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -196,31 +182,59 @@ private struct MiniMonthView: View {
         .accessibilityLabel(accessibilityMonthLabel)
         .accessibilityHint("Opens month view")
     }
+}
 
-    private func miniDayCell(for date: Date) -> some View {
-        let today = isToday(date)
-        let holiday = isHoliday(date)
+private struct MiniMonthDaysCanvas: View {
+    let days: [MiniDayItem]
+    let theme: CalendarTheme
 
-        return Text(dayNumber(date))
-            .font(.system(size: 9, weight: today ? .bold : (holiday ? .medium : .regular)))
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(dayForegroundColor(isToday: today, isHoliday: holiday))
-            .frame(width: dayRowHeight, height: dayRowHeight)
-            .background {
-                if today {
-                    Circle().fill(theme.resolvedTodayHighlightColor)
+    var body: some View {
+        let todayFillColor = theme.resolvedTodayHighlightColor
+        let todayTextColor = theme.resolvedTodaySelectedTextColor
+        let holidayTextColor = theme.resolvedHolidayDateTextColor(isCurrentMonth: true)
+        let regularTextColor = theme.resolvedDateTextColor(isCurrentMonth: true)
+
+        Canvas { context, size in
+            let columnWidth = size.width / 7.0
+            let rowHeight = size.height / 6.0
+            let circleDiameter = min(columnWidth, rowHeight) - 1.0
+
+            for item in days {
+                let center = CGPoint(
+                    x: (CGFloat(item.column) + 0.5) * columnWidth,
+                    y: (CGFloat(item.row) + 0.5) * rowHeight
+                )
+
+                if item.isToday {
+                    let circleRect = CGRect(
+                        x: center.x - circleDiameter / 2.0,
+                        y: center.y - circleDiameter / 2.0,
+                        width: circleDiameter,
+                        height: circleDiameter
+                    )
+                    context.fill(Path(ellipseIn: circleRect), with: .color(todayFillColor))
                 }
-            }
-            .frame(maxWidth: .infinity)
-    }
 
-    private func dayForegroundColor(isToday: Bool, isHoliday: Bool) -> Color {
-        if isToday {
-            return theme.resolvedTodaySelectedTextColor
+                let foreground: Color
+                let weight: Font.Weight
+                if item.isToday {
+                    foreground = todayTextColor
+                    weight = .bold
+                } else if item.isHoliday {
+                    foreground = holidayTextColor
+                    weight = .medium
+                } else {
+                    foreground = regularTextColor
+                    weight = .regular
+                }
+
+                let label = Text(item.text)
+                    .font(.system(size: 9, weight: weight).monospacedDigit())
+                    .foregroundStyle(foreground)
+                context.draw(context.resolve(label), at: center, anchor: .center)
+            }
         }
-        return theme.resolvedDateTextColor(isCurrentMonth: true, isHoliday: isHoliday)
+        .allowsHitTesting(false)
     }
 }
 

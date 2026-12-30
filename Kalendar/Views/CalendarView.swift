@@ -20,8 +20,8 @@ struct CalendarView: View {
             get: { viewModel.displayMode },
             set: { newMode in
                 let animation: Animation = reduceMotion
-                    ? .easeInOut(duration: 0.18)
-                    : .spring(duration: 0.34, bounce: 0.0)
+                    ? .easeInOut(duration: 0.16)
+                    : .snappy(duration: 0.26, extraBounce: 0)
                 withAnimation(animation) {
                     viewModel.displayMode = newMode
                 }
@@ -242,6 +242,7 @@ struct CalendarView: View {
                     Divider()
                     YearCalendarView(viewModel: viewModel)
                 }
+                .background(Color(.systemBackground))
                 .zIndex(Double(CalendarDisplayMode.year.zoomLevel))
                 .transition(modeTransition)
 
@@ -255,11 +256,13 @@ struct CalendarView: View {
 
                     AgendaListView(viewModel: viewModel)
                 }
+                .background(Color(.systemBackground))
                 .zIndex(Double(CalendarDisplayMode.month.zoomLevel))
                 .transition(modeTransition)
 
             case .week:
                 WeekTimelineView(viewModel: viewModel)
+                    .background(Color(.systemBackground))
                     .zIndex(Double(CalendarDisplayMode.week.zoomLevel))
                     .transition(modeTransition)
 
@@ -268,6 +271,7 @@ struct CalendarView: View {
                     Divider()
                     DayTimelineView(viewModel: viewModel)
                 }
+                .background(Color(.systemBackground))
                 .zIndex(Double(CalendarDisplayMode.day.zoomLevel))
                 .transition(modeTransition)
             }
@@ -277,35 +281,14 @@ struct CalendarView: View {
     }
 
     private var modeTransition: AnyTransition {
-        .asymmetric(
-            insertion: .modifier(
-                active: ZoomTransitionModifier(
-                    viewModel: viewModel,
-                    isActive: true,
-                    isInsertion: true,
-                    reduceMotion: reduceMotion
-                ),
-                identity: ZoomTransitionModifier(
-                    viewModel: viewModel,
-                    isActive: false,
-                    isInsertion: true,
-                    reduceMotion: reduceMotion
-                )
-            ),
-            removal: .modifier(
-                active: ZoomTransitionModifier(
-                    viewModel: viewModel,
-                    isActive: true,
-                    isInsertion: false,
-                    reduceMotion: reduceMotion
-                ),
-                identity: ZoomTransitionModifier(
-                    viewModel: viewModel,
-                    isActive: false,
-                    isInsertion: false,
-                    reduceMotion: reduceMotion
-                )
-            )
+        guard !reduceMotion else {
+            return .opacity
+        }
+        let scale: CGFloat = viewModel.modeTransitionDirection == .zoomIn ? 0.92 : 1.06
+        return .asymmetric(
+            insertion: .scale(scale: scale, anchor: viewModel.modeTransitionAnchor)
+                .combined(with: .opacity),
+            removal: .opacity
         )
     }
 
@@ -460,41 +443,6 @@ private struct YearPickerPopoverView: View {
                 }
             }
         }
-    }
-}
-
-private struct ZoomTransitionModifier: ViewModifier {
-    let viewModel: CalendarViewModel
-    let isActive: Bool
-    let isInsertion: Bool
-    let reduceMotion: Bool
-
-    func body(content: Content) -> some View {
-        let isZoomIn = viewModel.modeTransitionDirection == .zoomIn
-        let anchor = viewModel.modeTransitionAnchor
-
-        let scale: CGFloat
-        let opacity: Double
-        if !isActive {
-            scale = 1.0
-            opacity = 1.0
-        } else if reduceMotion {
-            scale = 1.0
-            opacity = 0.0
-        } else if isInsertion {
-            scale = isZoomIn ? 0.86 : 1.06
-            opacity = 0.0
-        } else {
-            scale = isZoomIn ? 1.06 : 0.86
-            opacity = 0.0
-        }
-
-        return content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemBackground))
-            .compositingGroup()
-            .scaleEffect(scale, anchor: anchor)
-            .opacity(opacity)
     }
 }
 

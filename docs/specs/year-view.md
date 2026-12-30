@@ -28,12 +28,12 @@ Adds an Apple Calendar–style **Year** view alongside the existing **Month**, *
   - `openMonthFromYear(_:referenceNow:)`: Switches to `.month`, sets `displayedMonth`, selects today (if current month) or the 1st of the month, and triggers Month grid scrolling.
   - `scrollToDisplayedYearTrigger`: Coordinates smooth programmatic scrolling on **Today**, header **Year Picker**, and **Search** jumps.
 - **`YearCalendarView`** (`Kalendar/Views/YearCalendarView.swift`)
-  - Uses `ScrollViewReader` + `.scrollPosition(id: $scrolledYear, anchor: .top)` + `programmaticTargetYear` so initial appearance lands flush at the top with no mid-animation scroll jump.
-  - Renders each year with a bold year heading (tinted with `todayHighlightColor` for the current year), a divider, and a 3-column `LazyVGrid` of `MiniMonthView` tiles.
-  - Each `MiniMonthView` uses a fixed 6-row grid height with lightweight `VStack`/`HStack` week rows so all 3 columns align cleanly across 4-, 5-, and 6-week months, and renders only in-month days.
+  - Uses `.scrollPosition(id: $scrolledYear, anchor: .top)` with a fixed `yearSectionHeight` (`568pt`) per year so SwiftUI computes exact scroll offsets on frame 0 without height-estimation drift or mid-animation scroll jumps.
+  - Gates `scrolledYear → viewModel.setDisplayedYear(_:)` on active user scrolling (`isUserScrolling` via `.onScrollPhaseChange`) and recenters the ±5-year window only when idle, preventing initial layout or view transitions from ever overwriting `displayedYear`.
+  - Draws each mini-month's 7×6 day grid with a single GPU-accelerated `Canvas` (`MiniMonthDaysCanvas`), reducing per-year SwiftUI view count from ~500 views to 12 canvases for smooth scrolling and instant transitions.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Renders `YearCalendarView(viewModel:)` when `displayMode == .year` and hides `monthPickerButton` in `navigationHeader` for Year mode while keeping Month, Week, and Day views unchanged.
-  - Animates switching between Year, Month, Week, and Day with `ZoomTransitionModifier` using a critically damped spring (`.spring(duration: 0.34, bounce: 0.0)`), opaque `Color(.systemBackground)` + `.compositingGroup()` layers, `.zIndex(Double(mode.zoomLevel))` (finer view always layered over coarser view), live direction evaluation on both insertion and removal, and focal-point anchoring (to the active month's cell in the 3×4 Year grid for Year ↔ Month transitions, upper-center for Month/Week/Day). Falls back to cross-fade (`.opacity`) when Reduce Motion is enabled.
+  - Animates switching between Year, Month, Week, and Day with a lightweight directional transition (`.snappy(duration: 0.26, extraBounce: 0)`): incoming view scales from `0.92 → 1.0` (zoom-in) or `1.06 → 1.0` (zoom-out) anchored at the focal point (active month cell in the 3×4 Year grid for Year ↔ Month, upper-center for Month/Week/Day) while the outgoing view fades out cleanly with `.opacity` (avoiding offscreen `.compositingGroup()` render passes on `ScrollView`s). Falls back to `.opacity` when Reduce Motion is enabled.
 
 ## Edge Cases Handled
 
