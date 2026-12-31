@@ -339,7 +339,7 @@ struct CalendarHelperTests {
         #expect(singleChunk[0].end == shortEnd)
     }
 
-    @Test func timelineTransitionDirectionAndOffsetsMatchChronologyAndReduceMotion() {
+    @Test func timelineTransitionDirectionAndSlotPhaseMatchChronologyAndReduceMotion() {
         let calendar = TestFixtures.calendar()
         let dec31Morning = TestFixtures.date(2026, 12, 31, hour: 9, calendar: calendar)
         let dec31Evening = TestFixtures.date(2026, 12, 31, hour: 21, calendar: calendar)
@@ -350,33 +350,24 @@ struct CalendarHelperTests {
         #expect(TimelineTransitionDirection.between(from: dec31Morning, to: nextWeek, calendar: calendar) == .forward)
         #expect(TimelineTransitionDirection.between(from: dec31Morning, to: prevWeek, calendar: calendar) == .backward)
 
-        // Forward: incoming enters from trailing (+32 -> 0); outgoing exits toward leading (0 -> -32).
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: false) == 32)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0.5, isIncoming: true, slideDistance: 32, reduceMotion: false) == 16)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1, isIncoming: true, slideDistance: 32, reduceMotion: false) == 0)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: false, slideDistance: 32, reduceMotion: false) == 0)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0.5, isIncoming: false, slideDistance: 32, reduceMotion: false) == -16)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: false) == -32)
+        // Forward: entering starts trailing (+32, opacity 0), active rests centered (0, opacity 1), exiting moves leading (-32, opacity 0).
+        #expect(TimelineSlotPhase.entering(.forward).horizontalOffset(slideDistance: 32, reduceMotion: false) == 32)
+        #expect(TimelineSlotPhase.entering(.forward).opacity == 0)
+        #expect(TimelineSlotPhase.active.horizontalOffset(slideDistance: 32, reduceMotion: false) == 0)
+        #expect(TimelineSlotPhase.active.opacity == 1)
+        #expect(TimelineSlotPhase.exiting(.forward).horizontalOffset(slideDistance: 32, reduceMotion: false) == -32)
+        #expect(TimelineSlotPhase.exiting(.forward).opacity == 0)
 
-        // Backward: incoming enters from leading (-32 -> 0); outgoing exits toward trailing (0 -> +32).
-        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: false) == -32)
-        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: true, slideDistance: 32, reduceMotion: false) == 0)
-        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 0, isIncoming: false, slideDistance: 32, reduceMotion: false) == 0)
-        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: false) == 32)
+        // Backward: entering starts leading (-32, opacity 0), exiting moves trailing (+32, opacity 0).
+        #expect(TimelineSlotPhase.entering(.backward).horizontalOffset(slideDistance: 32, reduceMotion: false) == -32)
+        #expect(TimelineSlotPhase.entering(.backward).opacity == 0)
+        #expect(TimelineSlotPhase.exiting(.backward).horizontalOffset(slideDistance: 32, reduceMotion: false) == 32)
+        #expect(TimelineSlotPhase.exiting(.backward).opacity == 0)
 
         // Reduce motion disables horizontal translation completely while preserving opacity crossfade.
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: true) == 0)
-        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: true) == 0)
-
-        // Clamping and opacity crossfade.
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: -0.5, isIncoming: true, slideDistance: 32, reduceMotion: false) == 32)
-        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1.5, isIncoming: false, slideDistance: 32, reduceMotion: false) == -32)
-        #expect(TimelineTransitionDirection.opacity(progress: 0, isIncoming: true) == 0)
-        #expect(TimelineTransitionDirection.opacity(progress: 1, isIncoming: true) == 1)
-        #expect(TimelineTransitionDirection.opacity(progress: 0, isIncoming: false) == 1)
-        #expect(TimelineTransitionDirection.opacity(progress: 1, isIncoming: false) == 0)
-        #expect(TimelineTransitionDirection.opacity(progress: 1.5, isIncoming: true) == 1)
-        #expect(TimelineTransitionDirection.opacity(progress: -0.5, isIncoming: false) == 1)
+        #expect(TimelineSlotPhase.entering(.forward).horizontalOffset(slideDistance: 32, reduceMotion: true) == 0)
+        #expect(TimelineSlotPhase.exiting(.backward).horizontalOffset(slideDistance: 32, reduceMotion: true) == 0)
+        #expect(TimelineSlotPhase.active.opacity == 1)
     }
 
     @Test func timelineLayoutEngineInitialScrollHourCoversTodayEarliestEventAndFallback() {

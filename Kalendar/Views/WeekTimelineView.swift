@@ -17,11 +17,10 @@ struct WeekTimelineView: View {
     @State private var scrolledWeekStart: Date?
     @State private var programmaticWeekTarget: Date?
 
-    @State private var activeSlot: TimelinePagerSlot
-    @State private var outgoingSlot: TimelinePagerSlot?
+    @State private var slots: [TimelinePagerSlot]
+    @State private var activeSlotID = 0
     @State private var nextSlotID = 1
-    @State private var transitionDirection: TimelineTransitionDirection = .forward
-    @State private var transitionProgress: CGFloat = 1
+    @State private var pendingTransitionDirection: TimelineTransitionDirection = .forward
     @State private var lastTimelineSwipedDate: Date?
 
     init(viewModel: CalendarViewModel) {
@@ -29,7 +28,11 @@ struct WeekTimelineView: View {
         let initialWeekStart = viewModel.weekStart(for: viewModel.selectedDate)
         _anchorWeekStart = State(initialValue: initialWeekStart)
         _scrolledWeekStart = State(initialValue: initialWeekStart)
-        _activeSlot = State(initialValue: TimelinePagerSlot(id: 0, seedDate: viewModel.selectedDate))
+        _slots = State(
+            initialValue: [
+                TimelinePagerSlot(id: 0, seedDate: viewModel.selectedDate, phase: .active)
+            ]
+        )
     }
 
     private var theme: CalendarTheme {
@@ -46,13 +49,6 @@ struct WeekTimelineView: View {
 
     private var timelineJumpAnimation: Animation {
         reduceMotion ? .easeInOut(duration: 0.16) : .smooth(duration: 0.28)
-    }
-
-    private var visibleSlots: [TimelinePagerSlot] {
-        if let outgoingSlot {
-            return [outgoingSlot, activeSlot]
-        }
-        return [activeSlot]
     }
 
     var body: some View {
@@ -117,10 +113,11 @@ struct WeekTimelineView: View {
 
     private var timelineTransitionDeck: some View {
         ZStack {
-            ForEach(visibleSlots) { slot in
-                let isActive = slot.id == activeSlot.id
+            ForEach(slots) { slot in
+                let isActive = slot.id == activeSlotID
                 DayTimelinePagerView(
                     initialDay: slot.seedDate,
+                    isActive: isActive,
                     viewModel: viewModel
                 ) { swipedDay in
                     guard isActive else { return }
@@ -130,11 +127,9 @@ struct WeekTimelineView: View {
                     }
                 }
                 .allowsHitTesting(isActive)
-                .opacity(TimelineTransitionDirection.opacity(progress: transitionProgress, isIncoming: isActive))
+                .opacity(slot.phase.opacity)
                 .offset(
-                    x: transitionDirection.horizontalOffset(
-                        progress: transitionProgress,
-                        isIncoming: isActive,
+                    x: slot.phase.horizontalOffset(
                         slideDistance: jumpSlideDistance,
                         reduceMotion: reduceMotion
                     )
@@ -142,16 +137,25 @@ struct WeekTimelineView: View {
             }
         }
         .clipped()
-        .task(id: activeSlot.id) {
-            guard let outgoingID = outgoingSlot?.id else { return }
+        .task(id: activeSlotID) {
+            let targetSlotID = activeSlotID
+            let direction = pendingTransitionDirection
+            let exitingIDs = Set(slots.lazy.filter { $0.id != targetSlotID }.map(\.id))
+            guard !exitingIDs.isEmpty else { return }
+
             await Task.yield()
-            guard !Task.isCancelled, outgoingSlot?.id == outgoingID else { return }
+            guard !Task.isCancelled, activeSlotID == targetSlotID else { return }
+
             withAnimation(timelineJumpAnimation, completionCriteria: .removed) {
-                transitionProgress = 1
-            } completion: {
-                if outgoingSlot?.id == outgoingID {
-                    outgoingSlot = nil
+                for index in slots.indices {
+                    if slots[index].id == targetSlotID {
+                        slots[index].phase = .active
+                    } else {
+                        slots[index].phase = .exiting(direction)
+                    }
                 }
+            } completion: {
+                slots.removeAll { exitingIDs.contains($0.id) && $0.id != activeSlotID }
             }
         }
     }
@@ -238,16 +242,23 @@ struct WeekTimelineView: View {
             return
         }
 
-        let newSlot = TimelinePagerSlot(id: nextSlotID, seedDate: newDate)
+        let newSlot = TimelinePagerSlot(
+            id: nextSlotID,
+            seedDate: newDate,
+            phase: .entering(direction)
+        )
         nextSlotID += 1
 
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            outgoingSlot = activeSlot
-            activeSlot = newSlot
-            transitionDirection = direction
-            transitionProgress = 0
+            // Keep at most two prior slots alive during rapid consecutive jumps.
+            if slots.count >= 3 {
+                slots.removeFirst(slots.count - 2)
+            }
+            slots.append(newSlot)
+            pendingTransitionDirection = direction
+            activeSlotID = newSlot.id
         }
     }
 
@@ -262,9 +273,17 @@ struct WeekTimelineView: View {
 private struct TimelinePagerSlot: Identifiable, Equatable {
     let id: Int
     let seedDate: Date
+    var phase: TimelineSlotPhase
+}
+
+private struct DayTimelineSnapshot {
+    let day: Date
+    let allDayEvents: [CalendarEvent]
+    let timedLayouts: [TimelineEventLayout]
 }
 
 private struct DayTimelinePagerView: View {
+    let isActive: Bool
     let viewModel: CalendarViewModel
     let onSwipeToDay: (Date) -> Void
 
@@ -273,16 +292,26 @@ private struct DayTimelinePagerView: View {
 
     @State private var anchorDay: Date
     @State private var scrolledDay: Date?
+    @State private var cachedActiveDaySnapshot: DayTimelineSnapshot
 
     init(
         initialDay: Date,
+        isActive: Bool,
         viewModel: CalendarViewModel,
         onSwipeToDay: @escaping (Date) -> Void
     ) {
+        self.isActive = isActive
         self.viewModel = viewModel
         self.onSwipeToDay = onSwipeToDay
         _anchorDay = State(initialValue: initialDay)
         _scrolledDay = State(initialValue: initialDay)
+        _cachedActiveDaySnapshot = State(
+            initialValue: DayTimelineSnapshot(
+                day: initialDay,
+                allDayEvents: viewModel.allDayEvents(for: initialDay),
+                timedLayouts: viewModel.timelineLayout(for: initialDay)
+            )
+        )
     }
 
     private var theme: CalendarTheme {
@@ -312,13 +341,29 @@ private struct DayTimelinePagerView: View {
             }
         }
         .onChange(of: scrolledDay) { _, newDay in
-            guard let newDay, !viewModel.isSelected(newDay) else { return }
-            onSwipeToDay(newDay)
+            guard let newDay else { return }
+            refreshSnapshotIfActive(requireSelectedMatch: false)
+            if !viewModel.isSelected(newDay) {
+                onSwipeToDay(newDay)
+            }
+        }
+        .onChange(of: viewModel.events) { _, _ in
+            refreshSnapshotIfActive(requireSelectedMatch: true)
         }
     }
 
     private func dayPage(for day: Date) -> some View {
-        let allDayEvents = viewModel.allDayEvents(for: day)
+        let allDayEvents: [CalendarEvent]
+        let timedLayouts: [TimelineEventLayout]
+
+        if (!isActive || !viewModel.isSelected(day)),
+           viewModel.calendar.isDate(cachedActiveDaySnapshot.day, inSameDayAs: day) {
+            allDayEvents = cachedActiveDaySnapshot.allDayEvents
+            timedLayouts = cachedActiveDaySnapshot.timedLayouts
+        } else {
+            allDayEvents = viewModel.allDayEvents(for: day)
+            timedLayouts = viewModel.timelineLayout(for: day)
+        }
 
         return VStack(spacing: 0) {
             if !allDayEvents.isEmpty {
@@ -333,7 +378,7 @@ private struct DayTimelinePagerView: View {
 
             HourlyTimelineView(
                 date: day,
-                layouts: viewModel.timelineLayout(for: day),
+                layouts: timedLayouts,
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
                 theme: theme,
@@ -342,6 +387,18 @@ private struct DayTimelinePagerView: View {
                 viewModel.activeSheet = .editEvent(event)
             }
         }
+    }
+
+    private func refreshSnapshotIfActive(requireSelectedMatch: Bool) {
+        guard isActive, let currentDay = scrolledDay else { return }
+        if requireSelectedMatch && !viewModel.isSelected(currentDay) {
+            return
+        }
+        cachedActiveDaySnapshot = DayTimelineSnapshot(
+            day: currentDay,
+            allDayEvents: viewModel.allDayEvents(for: currentDay),
+            timedLayouts: viewModel.timelineLayout(for: currentDay)
+        )
     }
 
     private func recenterDayWindowIfNeeded(for day: Date) {

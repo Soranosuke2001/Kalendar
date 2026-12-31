@@ -34,26 +34,32 @@ enum TimelineTransitionDirection: Equatable, Sendable {
         }
         return nil
     }
+}
 
-    func horizontalOffset(
-        progress: CGFloat,
-        isIncoming: Bool,
-        slideDistance: CGFloat,
-        reduceMotion: Bool
-    ) -> CGFloat {
-        guard !reduceMotion else { return 0 }
-        let clamped = min(max(progress, 0), 1)
-        let sign: CGFloat = self == .forward ? 1 : -1
-        if isIncoming {
-            return sign * slideDistance * (1 - clamped)
-        } else {
-            return -sign * slideDistance * clamped
+enum TimelineSlotPhase: Equatable, Sendable {
+    case entering(TimelineTransitionDirection)
+    case active
+    case exiting(TimelineTransitionDirection)
+
+    var opacity: Double {
+        switch self {
+        case .entering, .exiting:
+            return 0
+        case .active:
+            return 1
         }
     }
 
-    static func opacity(progress: CGFloat, isIncoming: Bool) -> Double {
-        let clamped = Double(min(max(progress, 0), 1))
-        return isIncoming ? clamped : (1 - clamped)
+    func horizontalOffset(slideDistance: CGFloat, reduceMotion: Bool) -> CGFloat {
+        guard !reduceMotion else { return 0 }
+        switch self {
+        case .entering(let direction):
+            return direction == .forward ? slideDistance : -slideDistance
+        case .active:
+            return 0
+        case .exiting(let direction):
+            return direction == .forward ? -slideDistance : slideDistance
+        }
     }
 }
 

@@ -28,7 +28,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **UI Polish — Custom Theme Badge, Selected Date Highlight & Blue Submission Buttons** (PR #26, spec: [docs/specs/theming.md](./specs/theming.md)): Show `Custom` in Settings when the calendar theme is customized, style selected non-today dates with the same highlight circle/contrast color as selected Today, and use prominent blue-tinted buttons (`.borderedProminent` + `.tint(.blue)`) for `Add`, `Save`, `Done`, and `Send Support Request` actions
 
 ## In Progress
-- [ ] **Smooth Day View Timeline Transitions** (spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Replace multi-day pager skips on week-strip swipes, day taps, Today, and Month/Year/Search jumps with a smooth directional crossfade + subtle slide (Respecting Reduce Motion), preserve 1:1 timeline paging, and initialize `HourlyTimelineView` at its target hour via `ScrollPosition` without a 12 AM flash
+- [ ] **Smooth Day View Timeline Transitions** (spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Replace multi-day pager skips on week-strip swipes, day taps, Today, and Month/Year/Search jumps with a smooth directional crossfade + subtle slide (respecting Reduce Motion), preserve 1:1 timeline paging, and initialize `HourlyTimelineView` at its target hour via `ScrollPosition` without a 12 AM flash
 
 ## Future Backlog (Unordered)
 
