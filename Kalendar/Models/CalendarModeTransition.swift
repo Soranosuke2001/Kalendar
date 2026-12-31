@@ -19,8 +19,8 @@ enum CalendarZoomDirection: Equatable {
 enum CalendarTransitionStyle: Equatable {
     /// Year ↔ Month and Year ↔ Day: focal zoom anchored on a month cell in the 4×3 Year grid.
     case yearGridZoom
-    /// Month ↔ Day: focal zoom anchored on the selected date's week row in the Month grid.
-    case monthWeekZoom
+    /// Month ↔ Day: vertical slide moving the selected week row into the Day view's week strip.
+    case monthWeekSlide
 }
 
 enum CalendarLayerRole: Equatable {
@@ -101,7 +101,6 @@ struct CalendarModeTransitionSpec: Equatable {
     static let defaultDayWeekStripTop: CGFloat = 35
     static let defaultDayWeekStripBottom: CGFloat = 109
     static let defaultDayWeekStripCenterY: CGFloat = 71
-    static let monthWeekZoomScale: CGFloat = 2.0
 
     let from: CalendarDisplayMode
     let to: CalendarDisplayMode
@@ -128,7 +127,7 @@ struct CalendarModeTransitionSpec: Equatable {
         guard from != to else { return nil }
 
         let direction: CalendarZoomDirection = from.hierarchyDepth < to.hierarchyDepth ? .zoomIn : .zoomOut
-        let style: CalendarTransitionStyle = (from == .year || to == .year) ? .yearGridZoom : .monthWeekZoom
+        let style: CalendarTransitionStyle = (from == .year || to == .year) ? .yearGridZoom : .monthWeekSlide
 
         let yearAnchorDate = (from == .week) ? selectedDate : displayedMonth
         let monthNumber = calendar.component(.month, from: yearAnchorDate)
@@ -145,7 +144,7 @@ struct CalendarModeTransitionSpec: Equatable {
 
         let weekRowIndex: Int
         let monthWeekCenterY: CGFloat
-        if style == .monthWeekZoom {
+        if style == .monthWeekSlide {
             let referenceMonth: Date
             if from == .week {
                 referenceMonth = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
@@ -258,8 +257,8 @@ struct CalendarModeTransitionSpec: Equatable {
         switch style {
         case .yearGridZoom:
             return yearGridTransform(for: role, isComplete: isComplete)
-        case .monthWeekZoom:
-            return monthWeekTransform(
+        case .monthWeekSlide:
+            return monthWeekSlideTransform(
                 for: role,
                 isComplete: isComplete,
                 containerHeight: containerHeight
@@ -305,62 +304,54 @@ struct CalendarModeTransitionSpec: Equatable {
         }
     }
 
-    private func monthWeekTransform(
+    private func monthWeekSlideTransform(
         for role: CalendarLayerRole,
         isComplete: Bool,
         containerHeight: CGFloat
     ) -> CalendarLayerTransform {
         let safeHeight = max(containerHeight, 1)
         let verticalDelta = monthWeekCenterY - dayWeekStripCenterY
-        let monthAnchor = UnitPoint(
-            x: 0.5,
-            y: Self.clamp(monthWeekCenterY / safeHeight, min: 0.05, max: 0.95)
-        )
-        let dayAnchor = UnitPoint(
-            x: 0.5,
-            y: Self.clamp(dayWeekStripCenterY / safeHeight, min: 0.05, max: 0.95)
-        )
-        let expandedScale = Self.monthWeekZoomScale
-        let collapsedScale = 1.0 / Self.monthWeekZoomScale
         let collapsedClipTop = max(0, dayWeekStripTop)
         let collapsedClipBottom = max(0, safeHeight - dayWeekStripBottom)
 
         switch (direction, role) {
         case (.zoomIn, .outgoing):
-            // Month zooms 2× into the selected week row and lifts it into the top week-strip slot,
-            // pushing surrounding weeks and the agenda outward off screen.
+            // Month slides straight up at 1:1 scale so the selected week row glides into
+            // the Day view's top week-strip slot while surrounding weeks and agenda fade out.
             return CalendarLayerTransform(
-                scale: isComplete ? expandedScale : 1,
-                anchor: monthAnchor,
+                scale: 1,
+                anchor: .center,
                 offsetY: isComplete ? -verticalDelta : 0,
                 opacity: isComplete ? 0 : 1
             )
         case (.zoomIn, .incoming):
-            // Day emerges as a zoomed-down week strip directly over the selected week row,
-            // expanding to full scale as the aperture unfurls the header and hourly timeline.
+            // Day starts cropped to its week strip directly over Month's selected week row
+            // at 1:1 scale, sliding smoothly into place as the header and timeline unfurl.
             return CalendarLayerTransform(
-                scale: isComplete ? 1 : collapsedScale,
-                anchor: dayAnchor,
+                scale: 1,
+                anchor: .center,
                 offsetY: isComplete ? 0 : verticalDelta,
                 opacity: isComplete ? 1 : 0,
                 clipTopInset: isComplete ? 0 : collapsedClipTop,
                 clipBottomInset: isComplete ? 0 : collapsedClipBottom
             )
         case (.zoomOut, .outgoing):
-            // Day folds back into its week strip and shrinks down onto the selected week row.
+            // Day folds back into its week strip and slides down at 1:1 scale onto the
+            // selected week row inside the Month grid.
             return CalendarLayerTransform(
-                scale: isComplete ? collapsedScale : 1,
-                anchor: dayAnchor,
+                scale: 1,
+                anchor: .center,
                 offsetY: isComplete ? verticalDelta : 0,
                 opacity: isComplete ? 0 : 1,
                 clipTopInset: isComplete ? collapsedClipTop : 0,
                 clipBottomInset: isComplete ? collapsedClipBottom : 0
             )
         case (.zoomOut, .incoming):
-            // Month zooms back out from the selected week row into the full month grid.
+            // Month starts with the selected week row aligned to Day's week strip and slides
+            // down into the full month grid + agenda.
             return CalendarLayerTransform(
-                scale: isComplete ? 1 : expandedScale,
-                anchor: monthAnchor,
+                scale: 1,
+                anchor: .center,
                 offsetY: isComplete ? 0 : -verticalDelta,
                 opacity: isComplete ? 1 : 0
             )

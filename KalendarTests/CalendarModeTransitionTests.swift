@@ -42,8 +42,8 @@ struct CalendarModeTransitionTests {
         let expected: [(CalendarDisplayMode, CalendarDisplayMode, CalendarZoomDirection, CalendarTransitionStyle)] = [
             (.year, .month, .zoomIn, .yearGridZoom),
             (.month, .year, .zoomOut, .yearGridZoom),
-            (.month, .week, .zoomIn, .monthWeekZoom),
-            (.week, .month, .zoomOut, .monthWeekZoom),
+            (.month, .week, .zoomIn, .monthWeekSlide),
+            (.week, .month, .zoomOut, .monthWeekSlide),
             (.year, .week, .zoomIn, .yearGridZoom),
             (.week, .year, .zoomOut, .yearGridZoom)
         ]
@@ -186,7 +186,7 @@ struct CalendarModeTransitionTests {
         #expect(reverseIncomingStart.anchor == forwardOutgoingEnd.anchor)
     }
 
-    @Test func monthToDayAndDayToMonthTransformsAreExactReversesAnchoredOnSelectedWeek() throws {
+    @Test func monthToDayAndDayToMonthTransformsAreExactReversesSlidingSelectedWeek() throws {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let decMonth = TestFixtures.date(2026, 12, 1, calendar: calendar)
         let dec31 = TestFixtures.date(2026, 12, 31, calendar: calendar) // Row 4
@@ -224,12 +224,12 @@ struct CalendarModeTransitionTests {
         let reverseOutgoingEnd = reverse.transform(for: .outgoing, isComplete: true, containerHeight: containerHeight, reduceMotion: false)
         let reverseIncomingStart = reverse.transform(for: .incoming, isComplete: false, containerHeight: containerHeight, reduceMotion: false)
 
-        // Month -> Day: Month zooms 2x into row 4 and lifts upward by -expectedDelta;
-        // Day emerges scaled down (0.5x) at +expectedDelta clipped strictly to its week strip.
+        // Month -> Day: Slides at 1:1 scale so row 4 glides upward by -expectedDelta into Day's
+        // week strip while Day starts at +expectedDelta cropped strictly to its week strip.
         #expect(abs(forwardOutgoingEnd.offsetY - (-expectedDelta)) < 0.0001)
         #expect(abs(forwardIncomingStart.offsetY - expectedDelta) < 0.0001)
-        #expect(abs(forwardOutgoingEnd.scale - 2.0) < 0.0001)
-        #expect(abs(forwardIncomingStart.scale - 0.5) < 0.0001)
+        #expect(forwardOutgoingEnd.scale == 1.0)
+        #expect(forwardIncomingStart.scale == 1.0)
         #expect(abs(forwardIncomingStart.clipTopInset - CalendarModeTransitionSpec.defaultDayWeekStripTop) < 0.0001)
         #expect(abs(forwardIncomingStart.clipBottomInset - (containerHeight - CalendarModeTransitionSpec.defaultDayWeekStripBottom)) < 0.0001)
         #expect(forwardIncomingEnd.clipTopInset == 0)
@@ -238,8 +238,8 @@ struct CalendarModeTransitionTests {
         // Day -> Month: Exact reverse geometry including aperture clip insets.
         #expect(abs(reverseOutgoingEnd.offsetY - forwardIncomingStart.offsetY) < 0.0001)
         #expect(abs(reverseIncomingStart.offsetY - forwardOutgoingEnd.offsetY) < 0.0001)
-        #expect(abs(reverseOutgoingEnd.scale - forwardIncomingStart.scale) < 0.0001)
-        #expect(abs(reverseIncomingStart.scale - forwardOutgoingEnd.scale) < 0.0001)
+        #expect(reverseOutgoingEnd.scale == 1.0)
+        #expect(reverseIncomingStart.scale == 1.0)
         #expect(abs(reverseOutgoingEnd.clipTopInset - forwardIncomingStart.clipTopInset) < 0.0001)
         #expect(abs(reverseOutgoingEnd.clipBottomInset - forwardIncomingStart.clipBottomInset) < 0.0001)
         #expect(reverseOutgoingEnd.anchor == forwardIncomingStart.anchor)

@@ -28,7 +28,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **UI Polish — Custom Theme Badge, Selected Date Highlight & Blue Submission Buttons** (PR #26, spec: [docs/specs/theming.md](./specs/theming.md)): Show `Custom` in Settings when the calendar theme is customized, style selected non-today dates with the same highlight circle/contrast color as selected Today, and use prominent blue-tinted buttons (`.borderedProminent` + `.tint(.blue)`) for `Add`, `Save`, `Done`, and `Send Support Request` actions
 
 ## In Progress
-- [ ] **Mode Zoom Transitions** (spec: [docs/specs/mode-zoom-transitions.md](./specs/mode-zoom-transitions.md)): Directional, reversible focal zoom transitions across Year ↔ Month (anchored on the selected/tapped month cell), Month ↔ Day (anchored on the selected date's week row), and direct Year ↔ Day, with Reduce Motion opacity fallback
+- [ ] **Mode Zoom Transitions** (spec: [docs/specs/mode-zoom-transitions.md](./specs/mode-zoom-transitions.md)): Directional, reversible transitions across Year ↔ Month and Year ↔ Day (focal zoom on the selected/tapped month cell) and Month ↔ Day (1:1 vertical week-slide moving the selected week row into Day view's week strip), with Reduce Motion opacity fallback
 
 ## Future Backlog (Unordered)
 
