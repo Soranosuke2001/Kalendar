@@ -122,6 +122,10 @@ struct CalendarTheme: Equatable, Sendable {
 
     static let `default` = CalendarTheme()
 
+    var isDefault: Bool {
+        self == .default
+    }
+
     var resolvedTodayHighlightColor: Color {
         todayHighlightColor?.color ?? .accentColor
     }
@@ -131,11 +135,11 @@ struct CalendarTheme: Equatable, Sendable {
     }
 
     var resolvedSelectedDayCircleColor: Color {
-        dateTextColor?.color ?? .primary
+        resolvedTodayHighlightColor
     }
 
     var resolvedSelectedDayTextColor: Color {
-        dateTextColor?.contrastingForegroundColor ?? Color(.systemBackground)
+        resolvedTodaySelectedTextColor
     }
 
     var resolvedCurrentTimeIndicatorColor: Color {

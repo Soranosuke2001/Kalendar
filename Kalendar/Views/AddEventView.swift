@@ -220,18 +220,28 @@ struct AddEventView: View {
             .navigationTitle(navigationTitleText)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(isReadOnly ? "Done" : "Cancel") {
-                        dismiss()
+                if isReadOnly {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            dismiss()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
                     }
-                }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
 
-                if !isReadOnly {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(isEditing ? "Save" : "Add") {
                             handleSaveTapped()
                         }
                         .fontWeight(.semibold)
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
                         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }

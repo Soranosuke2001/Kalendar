@@ -94,14 +94,19 @@ struct CalendarThemeTests {
 
     @Test func calendarThemeResolvedColorsAndPresetUniqueness() {
         let defaults = CalendarTheme.default
+        #expect(defaults.isDefault)
         #expect(defaults.resolvedTodayHighlightColor == .accentColor)
         #expect(defaults.resolvedTodaySelectedTextColor == .white)
-        #expect(defaults.resolvedSelectedDayCircleColor == .primary)
+        #expect(defaults.resolvedSelectedDayCircleColor == .accentColor)
+        #expect(defaults.resolvedSelectedDayTextColor == .white)
         #expect(defaults.resolvedCurrentTimeIndicatorColor == .red)
         #expect(defaults.resolvedDateTextColor(isCurrentMonth: true) == .primary)
         #expect(defaults.resolvedHolidayDateTextColor(isCurrentMonth: true) == .red)
         #expect(defaults.resolvedDateTextColor(isCurrentMonth: true, isHoliday: true) == .red)
         #expect(defaults.resolvedDateTextColor(isCurrentMonth: false, isHoliday: true) == Color.red.opacity(0.4))
+        #expect(defaults.dayForegroundColor(isSelected: true, isToday: false) == .white)
+        #expect(defaults.dayBackgroundColor(isSelected: true, isToday: false) == .accentColor)
+        #expect(defaults.dayForegroundColor(isSelected: false, isToday: true) == .accentColor)
 
         let brightToday = ThemeColor(red: 0.95, green: 0.92, blue: 0.70)
         let darkDate = ThemeColor(red: 0.12, green: 0.18, blue: 0.28)
@@ -111,23 +116,30 @@ struct CalendarThemeTests {
             holidayDateTextColor: customHoliday,
             todayHighlightColor: brightToday
         )
+        #expect(!custom.isDefault)
         #expect(custom.resolvedTodayHighlightColor == brightToday.color)
         #expect(custom.resolvedTodaySelectedTextColor == .black)
         #expect(custom.resolvedCurrentTimeIndicatorColor == brightToday.color)
-        #expect(custom.resolvedSelectedDayCircleColor == darkDate.color)
-        #expect(custom.resolvedSelectedDayTextColor == .white)
+        #expect(custom.resolvedSelectedDayCircleColor == brightToday.color)
+        #expect(custom.resolvedSelectedDayTextColor == .black)
         #expect(custom.resolvedDateTextColor(isCurrentMonth: true) == darkDate.color)
         #expect(custom.resolvedHolidayDateTextColor(isCurrentMonth: true) == customHoliday.color)
         #expect(custom.resolvedDateTextColor(isCurrentMonth: true, isHoliday: true) == customHoliday.color)
         #expect(custom.resolvedDateTextColor(isCurrentMonth: false, isHoliday: true) == customHoliday.color.opacity(0.4))
         #expect(custom.dayForegroundColor(isSelected: true, isToday: true) == .black)
-        #expect(custom.dayForegroundColor(isSelected: true, isToday: false) == .white)
+        #expect(custom.dayForegroundColor(isSelected: true, isToday: false) == .black)
         #expect(custom.dayForegroundColor(isSelected: false, isToday: true) == brightToday.color)
         #expect(custom.dayForegroundColor(isSelected: false, isToday: false) == darkDate.color)
         #expect(custom.dayForegroundColor(isSelected: false, isToday: false, isHoliday: true) == customHoliday.color)
         #expect(custom.dayBackgroundColor(isSelected: true, isToday: true) == brightToday.color)
-        #expect(custom.dayBackgroundColor(isSelected: true, isToday: false) == darkDate.color)
+        #expect(custom.dayBackgroundColor(isSelected: true, isToday: false) == brightToday.color)
         #expect(custom.dayBackgroundColor(isSelected: false, isToday: false) == .clear)
+
+        // Changing any theme option marks it as custom (not default)
+        #expect(!CalendarTheme(dateTextColor: darkDate).isDefault)
+        #expect(!CalendarTheme(holidayDateTextColor: customHoliday).isDefault)
+        #expect(!CalendarTheme(syncHolidayCalendarColor: false).isDefault)
+        #expect(!CalendarTheme(todayHighlightColor: brightToday).isDefault)
 
         let presetGroups = [
             ThemeColor.dateTextPresets,

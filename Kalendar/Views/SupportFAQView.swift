@@ -45,6 +45,8 @@ struct SupportFAQView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.blue)
                 }
             }
         }
