@@ -7,6 +7,7 @@ import SwiftUI
 
 struct CalendarGridView: View {
     let viewModel: CalendarViewModel
+    var onSelectedRowCenterYChange: ((CGFloat) -> Void)?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
     private let viewportHeight: CGFloat = 316
@@ -17,8 +18,12 @@ struct CalendarGridView: View {
     @State private var scrolledMonth: Date?
     @State private var programmaticTargetMonth: Date?
 
-    init(viewModel: CalendarViewModel) {
+    init(
+        viewModel: CalendarViewModel,
+        onSelectedRowCenterYChange: ((CGFloat) -> Void)? = nil
+    ) {
         self.viewModel = viewModel
+        self.onSelectedRowCenterYChange = onSelectedRowCenterYChange
         _anchorMonth = State(initialValue: viewModel.displayedMonth)
         _scrolledMonth = State(initialValue: viewModel.displayedMonth)
     }
@@ -95,16 +100,28 @@ struct CalendarGridView: View {
         LazyVGrid(columns: columns, spacing: 6) {
             ForEach(viewModel.daysInMonthGrid(for: month)) { day in
                 if day.isCurrentMonth {
+                    let isSelected = viewModel.isSelected(day.date)
                     DayCellView(
                         dayNumber: viewModel.dayNumber(for: day.date),
                         isToday: viewModel.isToday(day.date),
-                        isSelected: viewModel.isSelected(day.date),
+                        isSelected: isSelected,
                         isHoliday: viewModel.isHoliday(day.date),
                         eventColors: viewModel.eventColors(for: day.date),
                         theme: viewModel.settings.theme
                     ) {
                         withAnimation(.snappy(duration: 0.2)) {
                             viewModel.selectDate(day.date)
+                        }
+                    }
+                    .background {
+                        if isSelected {
+                            Color.clear
+                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                    proxy.frame(in: .named(CalendarModeCoordinateSpace.name)).midY
+                                } action: { midY in
+                                    guard viewModel.displayMode == .month else { return }
+                                    onSelectedRowCenterYChange?(midY)
+                                }
                         }
                     }
                 } else {

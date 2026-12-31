@@ -18,6 +18,8 @@ struct CalendarView: View {
     @State private var isShowingYearPicker = false
     @State private var activeTransition: ActiveModeTransition?
     @State private var isTransitionComplete = true
+    @State private var measuredMonthWeekCenterY: CGFloat?
+    @State private var measuredDayWeekStripFrame: CGRect?
 
     @MainActor
     init(viewModel: CalendarViewModel? = nil) {
@@ -27,7 +29,7 @@ struct CalendarView: View {
     private var modeSwitchAnimation: Animation {
         reduceMotion
             ? .easeInOut(duration: 0.14)
-            : .spring(duration: 0.32, bounce: 0.0)
+            : .spring(duration: 0.35, bounce: 0.0)
     }
 
     private var displayModeSelection: Binding<CalendarDisplayMode> {
@@ -251,9 +253,14 @@ struct CalendarView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 10)
 
-                        CalendarGridView(viewModel: viewModel)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 12)
+                        CalendarGridView(viewModel: viewModel) { rowCenterY in
+                            guard activeTransition == nil,
+                                  rowCenterY >= 40,
+                                  rowCenterY <= 440 else { return }
+                            measuredMonthWeekCenterY = rowCenterY
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
 
                         Divider()
 
@@ -272,7 +279,12 @@ struct CalendarView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 10)
 
-                        WeekTimelineView(viewModel: viewModel)
+                        WeekTimelineView(viewModel: viewModel) { stripFrame in
+                            guard activeTransition == nil,
+                                  stripFrame.height > 10,
+                                  stripFrame.minY >= 0 else { return }
+                            measuredDayWeekStripFrame = stripFrame
+                        }
                     }
                     .modeTransitionTransform(
                         layerTransform(for: .week, containerHeight: containerSize.height)
@@ -333,7 +345,9 @@ struct CalendarView: View {
             displayedMonth: anchorMonth,
             selectedDate: viewModel.selectedDate,
             calendar: viewModel.calendar,
-            sourceMonthRect: sourceMonthRect
+            sourceMonthRect: sourceMonthRect,
+            measuredMonthWeekCenterY: measuredMonthWeekCenterY,
+            measuredDayWeekStripFrame: measuredDayWeekStripFrame
         ) else {
             return
         }
@@ -557,9 +571,34 @@ struct YearPickerPopoverView: View {
     }
 }
 
+private nonisolated struct VerticalApertureShape: Shape {
+    var topInset: CGFloat
+    var bottomInset: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(topInset, bottomInset) }
+        set {
+            topInset = newValue.first
+            bottomInset = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let minY = min(max(topInset, 0), rect.height)
+        let maxY = max(minY, rect.height - max(bottomInset, 0))
+        return Path(CGRect(x: 0, y: minY, width: rect.width, height: maxY - minY))
+    }
+}
+
 private extension View {
     func modeTransitionTransform(_ transform: CalendarLayerTransform) -> some View {
         self
+            .clipShape(
+                VerticalApertureShape(
+                    topInset: transform.clipTopInset,
+                    bottomInset: transform.clipBottomInset
+                )
+            )
             .scaleEffect(transform.scale, anchor: transform.anchor)
             .offset(y: transform.offsetY)
             .opacity(transform.opacity)

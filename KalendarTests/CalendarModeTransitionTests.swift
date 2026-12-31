@@ -213,25 +213,62 @@ struct CalendarModeTransitionTests {
         #expect(forward.weekRowIndex == 4)
         #expect(reverse.weekRowIndex == 4)
 
-        let expectedDelta = 4 * CalendarModeTransitionSpec.monthRowPitch
-        let forwardOutgoingEnd = forward.transform(for: .outgoing, isComplete: true, containerHeight: 700, reduceMotion: false)
-        let forwardIncomingStart = forward.transform(for: .incoming, isComplete: false, containerHeight: 700, reduceMotion: false)
-        let reverseOutgoingEnd = reverse.transform(for: .outgoing, isComplete: true, containerHeight: 700, reduceMotion: false)
-        let reverseIncomingStart = reverse.transform(for: .incoming, isComplete: false, containerHeight: 700, reduceMotion: false)
+        let expectedCenterY = CalendarModeTransitionSpec.monthRowZeroCenterY
+            + 4 * CalendarModeTransitionSpec.monthRowPitch
+        let expectedDelta = expectedCenterY - CalendarModeTransitionSpec.defaultDayWeekStripCenterY
+        let containerHeight: CGFloat = 700
 
-        // Month -> Day: Month lifts upward by -expectedDelta while scaling up; Day starts at +expectedDelta scaled down.
+        let forwardOutgoingEnd = forward.transform(for: .outgoing, isComplete: true, containerHeight: containerHeight, reduceMotion: false)
+        let forwardIncomingStart = forward.transform(for: .incoming, isComplete: false, containerHeight: containerHeight, reduceMotion: false)
+        let forwardIncomingEnd = forward.transform(for: .incoming, isComplete: true, containerHeight: containerHeight, reduceMotion: false)
+        let reverseOutgoingEnd = reverse.transform(for: .outgoing, isComplete: true, containerHeight: containerHeight, reduceMotion: false)
+        let reverseIncomingStart = reverse.transform(for: .incoming, isComplete: false, containerHeight: containerHeight, reduceMotion: false)
+
+        // Month -> Day: Month zooms 2x into row 4 and lifts upward by -expectedDelta;
+        // Day emerges scaled down (0.5x) at +expectedDelta clipped strictly to its week strip.
         #expect(abs(forwardOutgoingEnd.offsetY - (-expectedDelta)) < 0.0001)
         #expect(abs(forwardIncomingStart.offsetY - expectedDelta) < 0.0001)
-        #expect(forwardOutgoingEnd.scale > 1.0)
-        #expect(forwardIncomingStart.scale < 1.0)
+        #expect(abs(forwardOutgoingEnd.scale - 2.0) < 0.0001)
+        #expect(abs(forwardIncomingStart.scale - 0.5) < 0.0001)
+        #expect(abs(forwardIncomingStart.clipTopInset - CalendarModeTransitionSpec.defaultDayWeekStripTop) < 0.0001)
+        #expect(abs(forwardIncomingStart.clipBottomInset - (containerHeight - CalendarModeTransitionSpec.defaultDayWeekStripBottom)) < 0.0001)
+        #expect(forwardIncomingEnd.clipTopInset == 0)
+        #expect(forwardIncomingEnd.clipBottomInset == 0)
 
-        // Day -> Month: Exact reverse geometry.
+        // Day -> Month: Exact reverse geometry including aperture clip insets.
         #expect(abs(reverseOutgoingEnd.offsetY - forwardIncomingStart.offsetY) < 0.0001)
         #expect(abs(reverseIncomingStart.offsetY - forwardOutgoingEnd.offsetY) < 0.0001)
         #expect(abs(reverseOutgoingEnd.scale - forwardIncomingStart.scale) < 0.0001)
         #expect(abs(reverseIncomingStart.scale - forwardOutgoingEnd.scale) < 0.0001)
+        #expect(abs(reverseOutgoingEnd.clipTopInset - forwardIncomingStart.clipTopInset) < 0.0001)
+        #expect(abs(reverseOutgoingEnd.clipBottomInset - forwardIncomingStart.clipBottomInset) < 0.0001)
         #expect(reverseOutgoingEnd.anchor == forwardIncomingStart.anchor)
         #expect(reverseIncomingStart.anchor == forwardOutgoingEnd.anchor)
+    }
+
+    @Test func monthToDayUsesMeasuredRowCenterAndDayWeekStripFrame() throws {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let decMonth = TestFixtures.date(2026, 12, 1, calendar: calendar)
+        let dec15 = TestFixtures.date(2026, 12, 15, calendar: calendar)
+        let measuredStrip = CGRect(x: 0, y: 40, width: 390, height: 80) // midY = 80, maxY = 120
+
+        let spec = try #require(
+            CalendarModeTransitionSpec.resolve(
+                from: .month,
+                to: .week,
+                displayedMonth: decMonth,
+                selectedDate: dec15,
+                calendar: calendar,
+                measuredMonthWeekCenterY: 220,
+                measuredDayWeekStripFrame: measuredStrip
+            )
+        )
+
+        let incomingStart = spec.transform(for: .incoming, isComplete: false, containerHeight: 700, reduceMotion: false)
+        // delta = 220 - 80 = 140
+        #expect(abs(incomingStart.offsetY - 140) < 0.0001)
+        #expect(abs(incomingStart.clipTopInset - 40) < 0.0001)
+        #expect(abs(incomingStart.clipBottomInset - (700 - 120)) < 0.0001)
     }
 
     @Test func monthToDayFallsBackToRowZeroWhenSelectedDateIsOutsideDisplayedMonth() throws {
@@ -245,12 +282,15 @@ struct CalendarModeTransitionTests {
                 to: .week,
                 displayedMonth: marchMonth,
                 selectedDate: dec31,
-                calendar: calendar
+                calendar: calendar,
+                measuredMonthWeekCenterY: 290 // Ignored when selectedDate is not in displayedMonth
             )
         )
         #expect(spec.weekRowIndex == 0)
+        let expectedRowZeroDelta = CalendarModeTransitionSpec.monthRowZeroCenterY
+            - CalendarModeTransitionSpec.defaultDayWeekStripCenterY
         let outgoingEnd = spec.transform(for: .outgoing, isComplete: true, containerHeight: 700, reduceMotion: false)
-        #expect(outgoingEnd.offsetY == 0)
+        #expect(abs(outgoingEnd.offsetY - (-expectedRowZeroDelta)) < 0.0001)
     }
 
     @Test func directYearAndDayTransitionsZoomAroundTargetMonth() throws {
@@ -337,6 +377,8 @@ struct CalendarModeTransitionTests {
             for transform in [outStart, outEnd, inStart, inEnd] {
                 #expect(transform.scale == 1)
                 #expect(transform.offsetY == 0)
+                #expect(transform.clipTopInset == 0)
+                #expect(transform.clipBottomInset == 0)
             }
             #expect(outStart.opacity == 1)
             #expect(outEnd.opacity == 0)

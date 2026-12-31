@@ -8,6 +8,7 @@ import SwiftUI
 struct WeekTimelineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
+    var onWeekStripFrameChange: ((CGRect) -> Void)?
 
     private let weekWindowRadius = 12
     private let weekRecenterThreshold = 3
@@ -22,8 +23,12 @@ struct WeekTimelineView: View {
     @State private var scrolledDay: Date?
     @State private var programmaticDayTarget: Date?
 
-    init(viewModel: CalendarViewModel) {
+    init(
+        viewModel: CalendarViewModel,
+        onWeekStripFrameChange: ((CGRect) -> Void)? = nil
+    ) {
         self.viewModel = viewModel
+        self.onWeekStripFrameChange = onWeekStripFrameChange
         let initialWeekStart = viewModel.weekStart(for: viewModel.selectedDate)
         _anchorWeekStart = State(initialValue: initialWeekStart)
         _scrolledWeekStart = State(initialValue: initialWeekStart)
@@ -50,6 +55,12 @@ struct WeekTimelineView: View {
     var body: some View {
         VStack(spacing: 0) {
             weekStripPager
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(CalendarModeCoordinateSpace.name))
+                } action: { frame in
+                    guard viewModel.displayMode == .week else { return }
+                    onWeekStripFrameChange?(frame)
+                }
 
             Divider()
 

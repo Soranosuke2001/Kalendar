@@ -7,8 +7,8 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-enum CalendarModeCoordinateSpace {
-    static let name = "calendarModeContainer"
+nonisolated enum CalendarModeCoordinateSpace {
+    nonisolated static let name = "calendarModeContainer"
 }
 
 enum CalendarZoomDirection: Equatable {
@@ -63,6 +63,24 @@ struct CalendarLayerTransform: Equatable {
     let anchor: UnitPoint
     let offsetY: CGFloat
     let opacity: Double
+    let clipTopInset: CGFloat
+    let clipBottomInset: CGFloat
+
+    init(
+        scale: CGFloat,
+        anchor: UnitPoint,
+        offsetY: CGFloat,
+        opacity: Double,
+        clipTopInset: CGFloat = 0,
+        clipBottomInset: CGFloat = 0
+    ) {
+        self.scale = scale
+        self.anchor = anchor
+        self.offsetY = offsetY
+        self.opacity = opacity
+        self.clipTopInset = clipTopInset
+        self.clipBottomInset = clipBottomInset
+    }
 
     static let identity = CalendarLayerTransform(
         scale: 1,
@@ -76,11 +94,14 @@ struct CalendarModeTransitionSpec: Equatable {
     static let minYearMiniScale: CGFloat = 0.26
     static let maxYearMiniScale: CGFloat = 0.44
 
-    /// Layout metrics matching CalendarView + CalendarGridView + WeekTimelineView.
+    /// Fallback layout metrics matching CalendarView + CalendarGridView + WeekTimelineView
+    /// when live measured geometry is unavailable.
     static let monthRowPitch: CGFloat = 53
-    static let monthRowZeroCenterY: CGFloat = 83.5
-    static let dayWeekStripCenterY: CGFloat = 75
-    static let monthWeekZoomScale: CGFloat = 1.16
+    static let monthRowZeroCenterY: CGFloat = 75
+    static let defaultDayWeekStripTop: CGFloat = 35
+    static let defaultDayWeekStripBottom: CGFloat = 109
+    static let defaultDayWeekStripCenterY: CGFloat = 71
+    static let monthWeekZoomScale: CGFloat = 2.0
 
     let from: CalendarDisplayMode
     let to: CalendarDisplayMode
@@ -89,6 +110,10 @@ struct CalendarModeTransitionSpec: Equatable {
     let yearGridAnchor: UnitPoint
     let yearMiniScale: CGFloat
     let weekRowIndex: Int
+    let monthWeekCenterY: CGFloat
+    let dayWeekStripTop: CGFloat
+    let dayWeekStripBottom: CGFloat
+    let dayWeekStripCenterY: CGFloat
 
     static func resolve(
         from: CalendarDisplayMode,
@@ -96,7 +121,9 @@ struct CalendarModeTransitionSpec: Equatable {
         displayedMonth: Date,
         selectedDate: Date,
         calendar: Calendar,
-        sourceMonthRect: CalendarNormalizedRect? = nil
+        sourceMonthRect: CalendarNormalizedRect? = nil,
+        measuredMonthWeekCenterY: CGFloat? = nil,
+        measuredDayWeekStripFrame: CGRect? = nil
     ) -> CalendarModeTransitionSpec? {
         guard from != to else { return nil }
 
@@ -117,6 +144,7 @@ struct CalendarModeTransitionSpec: Equatable {
         )
 
         let weekRowIndex: Int
+        let monthWeekCenterY: CGFloat
         if style == .monthWeekZoom {
             let referenceMonth: Date
             if from == .week {
@@ -124,13 +152,39 @@ struct CalendarModeTransitionSpec: Equatable {
             } else {
                 referenceMonth = displayedMonth
             }
-            weekRowIndex = CalendarDateHelper.monthWeekRow(
+            let resolvedRow = CalendarDateHelper.monthWeekRow(
                 for: selectedDate,
                 in: referenceMonth,
                 calendar: calendar
-            ) ?? 0
+            )
+            weekRowIndex = resolvedRow ?? 0
+
+            if from == .month,
+               resolvedRow != nil,
+               let measuredY = measuredMonthWeekCenterY,
+               measuredY > 20 {
+                monthWeekCenterY = measuredY
+            } else {
+                monthWeekCenterY = monthRowZeroCenterY + CGFloat(weekRowIndex) * monthRowPitch
+            }
         } else {
             weekRowIndex = 0
+            monthWeekCenterY = monthRowZeroCenterY
+        }
+
+        let dayWeekStripTop: CGFloat
+        let dayWeekStripBottom: CGFloat
+        let dayWeekStripCenterY: CGFloat
+        if let frame = measuredDayWeekStripFrame,
+           frame.height > 10,
+           frame.minY >= 0 {
+            dayWeekStripTop = frame.minY
+            dayWeekStripBottom = frame.maxY
+            dayWeekStripCenterY = frame.midY
+        } else {
+            dayWeekStripTop = defaultDayWeekStripTop
+            dayWeekStripBottom = defaultDayWeekStripBottom
+            dayWeekStripCenterY = defaultDayWeekStripCenterY
         }
 
         return CalendarModeTransitionSpec(
@@ -140,7 +194,11 @@ struct CalendarModeTransitionSpec: Equatable {
             style: style,
             yearGridAnchor: yearGridAnchor,
             yearMiniScale: clampedMiniScale,
-            weekRowIndex: weekRowIndex
+            weekRowIndex: weekRowIndex,
+            monthWeekCenterY: monthWeekCenterY,
+            dayWeekStripTop: dayWeekStripTop,
+            dayWeekStripBottom: dayWeekStripBottom,
+            dayWeekStripCenterY: dayWeekStripCenterY
         )
     }
 
@@ -253,22 +311,24 @@ struct CalendarModeTransitionSpec: Equatable {
         containerHeight: CGFloat
     ) -> CalendarLayerTransform {
         let safeHeight = max(containerHeight, 1)
-        let verticalDelta = CGFloat(weekRowIndex) * Self.monthRowPitch
-        let monthCenterY = Self.monthRowZeroCenterY + verticalDelta
+        let verticalDelta = monthWeekCenterY - dayWeekStripCenterY
         let monthAnchor = UnitPoint(
             x: 0.5,
-            y: Self.clamp(monthCenterY / safeHeight, min: 0.05, max: 0.95)
+            y: Self.clamp(monthWeekCenterY / safeHeight, min: 0.05, max: 0.95)
         )
         let dayAnchor = UnitPoint(
             x: 0.5,
-            y: Self.clamp(Self.dayWeekStripCenterY / safeHeight, min: 0.05, max: 0.95)
+            y: Self.clamp(dayWeekStripCenterY / safeHeight, min: 0.05, max: 0.95)
         )
         let expandedScale = Self.monthWeekZoomScale
         let collapsedScale = 1.0 / Self.monthWeekZoomScale
+        let collapsedClipTop = max(0, dayWeekStripTop)
+        let collapsedClipBottom = max(0, safeHeight - dayWeekStripBottom)
 
         switch (direction, role) {
         case (.zoomIn, .outgoing):
-            // Month zooms in around the selected week row and lifts it to the top week-strip slot.
+            // Month zooms 2× into the selected week row and lifts it into the top week-strip slot,
+            // pushing surrounding weeks and the agenda outward off screen.
             return CalendarLayerTransform(
                 scale: isComplete ? expandedScale : 1,
                 anchor: monthAnchor,
@@ -276,20 +336,25 @@ struct CalendarModeTransitionSpec: Equatable {
                 opacity: isComplete ? 0 : 1
             )
         case (.zoomIn, .incoming):
-            // Day emerges from the selected week row and settles into the top week-strip slot.
+            // Day emerges as a zoomed-down week strip directly over the selected week row,
+            // expanding to full scale as the aperture unfurls the header and hourly timeline.
             return CalendarLayerTransform(
                 scale: isComplete ? 1 : collapsedScale,
                 anchor: dayAnchor,
                 offsetY: isComplete ? 0 : verticalDelta,
-                opacity: isComplete ? 1 : 0
+                opacity: isComplete ? 1 : 0,
+                clipTopInset: isComplete ? 0 : collapsedClipTop,
+                clipBottomInset: isComplete ? 0 : collapsedClipBottom
             )
         case (.zoomOut, .outgoing):
-            // Day shrinks back down onto the selected week row in Month view.
+            // Day folds back into its week strip and shrinks down onto the selected week row.
             return CalendarLayerTransform(
                 scale: isComplete ? collapsedScale : 1,
                 anchor: dayAnchor,
                 offsetY: isComplete ? verticalDelta : 0,
-                opacity: isComplete ? 0 : 1
+                opacity: isComplete ? 0 : 1,
+                clipTopInset: isComplete ? collapsedClipTop : 0,
+                clipBottomInset: isComplete ? collapsedClipBottom : 0
             )
         case (.zoomOut, .incoming):
             // Month zooms back out from the selected week row into the full month grid.

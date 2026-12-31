@@ -11,11 +11,11 @@ Replaces the uniform `.opacity` crossfade between **Year**, **Month**, and **Day
   - **Year → Month:** Zooms into the tapped (or currently displayed) month cell in the 4×3 Year grid. The Year grid scales up around that month's focal anchor while fading out, and the Month view expands from that cell to fill the screen.
   - **Month → Year:** Exact reverse — the Month view shrinks back into its cell in the 4×3 Year grid while the Year grid zooms out from that month cell back to `1.0`.
 - **Month ↔ Day:**
-  - **Month → Day:** Anchors on the week row containing `selectedDate` in the displayed month grid. The Month view scales up around that week row and lifts it vertically to the top week-strip slot while fading out, and the Day view (`WeekTimelineView`) expands from that week row into the top week strip and hourly timeline.
-  - **Day → Month:** Exact reverse — the Day view's week strip scales down and descends into `selectedDate`'s week row inside the Month grid while the Month view zooms out from that week row into the full grid and agenda.
+  - **Month → Day:** Anchors on the week row containing `selectedDate` in the displayed month grid (using its live measured row center when visible). The Month view zooms **2×** into that week row and lifts it into the top week-strip slot while pushing surrounding weeks and the agenda off screen; simultaneously, the Day view (`WeekTimelineView`) starts cropped to just its week strip (`VerticalApertureShape`), scaled down (`0.5×`) directly over that week row, and zooms in while the aperture unfurls the header above and hourly timeline below.
+  - **Day → Month:** Exact reverse — the Day view's header and hourly timeline fold back into the week strip as it zooms down (`1.0× → 0.5×`) onto `selectedDate`'s week row, while the Month view zooms out (`2.0× → 1.0×`) from that week row into the full grid and agenda.
 - **Direct Year ↔ Day:** Switching directly between Year and Day via the segmented control zooms directly in or out around the active month cell in the Year grid without an intermediate Month step.
 - **Triggers:** Triggered by the top `Year | Month | Day` segmented control and by tapping a mini-month in `YearCalendarView`. Single-tapping a date in `CalendarGridView` continues to select that date for the Agenda list.
-- **Pacing & Accessibility:** Uses a crisp critically damped spring (`.spring(duration: 0.32, bounce: 0.0)`). When `accessibilityReduceMotion` is enabled, all mode transitions fall back to a pure `.opacity` crossfade (`0.14s` ease-in-out) with no scaling or vertical travel.
+- **Pacing & Accessibility:** Uses a crisp critically damped spring (`.spring(duration: 0.35, bounce: 0.0)`). When `accessibilityReduceMotion` is enabled, all mode transitions fall back to a pure `.opacity` crossfade (`0.14s` ease-in-out) with no scaling, clipping, or vertical travel.
 
 ## Architecture & Key Types
 
@@ -24,17 +24,18 @@ Replaces the uniform `.opacity` crossfade between **Year**, **Month**, and **Day
 - **`CalendarDateHelper.monthWeekRow(for:in:calendar:)`** (`Kalendar/Models/CalendarDateHelper.swift`)
   - Returns the 0-based visible week row index (`0...5`) of a date within `daysInMonthGrid(for:calendar:)`, matching only `isCurrentMonth == true` cells (padding days outside the month return `nil`) and honoring `settings.weekStart`.
 - **`CalendarModeTransition`** (`Kalendar/Models/CalendarModeTransition.swift`)
-  - `CalendarModeCoordinateSpace`: Shared named coordinate space (`"calendarModeContainer"`) for measuring tapped mini-month frames relative to `CalendarView`'s mode container.
-  - `CalendarZoomDirection` (`.zoomIn`, `.zoomOut`), `CalendarTransitionStyle` (`.yearGridZoom`, `.monthWeekZoom`), `CalendarLayerRole` (`.outgoing`, `.incoming`), `CalendarNormalizedRect`, and `CalendarLayerTransform`.
-  - `CalendarModeTransitionSpec`: Pure, deterministic resolver computing direction, style, fixed-point Year grid anchor (`fixedPointAnchor(forCellCenter:miniScale:)` so the Month view stays locked to the expanding mini-month cell across the entire spring curve), `weekRowIndex`, and start/end `CalendarLayerTransform` for both outgoing and incoming layers.
+  - `CalendarModeCoordinateSpace`: Shared named coordinate space (`"calendarModeContainer"`) for measuring tapped mini-month frames, the selected month week row's vertical center, and the Day view's week strip frame.
+  - `CalendarZoomDirection` (`.zoomIn`, `.zoomOut`), `CalendarTransitionStyle` (`.yearGridZoom`, `.monthWeekZoom`), `CalendarLayerRole` (`.outgoing`, `.incoming`), `CalendarNormalizedRect`, and `CalendarLayerTransform` (including `clipTopInset` / `clipBottomInset`).
+  - `CalendarModeTransitionSpec`: Pure, deterministic resolver computing direction, style, fixed-point Year grid anchor (`fixedPointAnchor(forCellCenter:miniScale:)` so the Month view stays locked to the expanding mini-month cell across the entire spring curve), `weekRowIndex`, live or fallback week-row/strip geometry, and symmetric start/end `CalendarLayerTransform` for both outgoing and incoming layers.
 - **`CalendarViewModel` mode-parameterized header helpers** (`Kalendar/ViewModels/CalendarViewModel.swift`)
   - `activeHeaderDate(for:)`, `displayedMonthNumber(for:)`, `displayedYear(for:)`, `headerMonthLabel(for:)`, `headerDayLabel(for:)`, and `headerYearLabel(for:)` keep outgoing Month/Day headers displaying their own mode's date text throughout the transition even after `viewModel.displayMode` has switched.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Uses three stable conditional slots (`.year`, `.month`, `.week`) inside a `.clipped()` `GeometryReader` + `ZStack` so the outgoing view preserves its exact structural identity and scroll position during the zoom instead of being recreated.
+  - Applies `VerticalApertureShape` (`nonisolated Shape` with `AnimatablePair<CGFloat, CGFloat>`) before `.scaleEffect` and `.offset` so Day view crops cleanly to its week strip at the start of Month → Day (and end of Day → Month) while expanding smoothly into the full timeline.
   - Commits the start frame in a non-animated transaction, triggers `withAnimation(modeSwitchAnimation, completionCriteria: .removed)` on the next main run-loop turn, and cleans up the outgoing slot via a transition `UUID` guard so rapid mid-flight mode changes never leave stale layers.
-- **Scroll-handler guards** (`YearCalendarView.swift`, `CalendarGridView.swift`, `WeekTimelineView.swift`)
+- **Geometry reporting & scroll-handler guards** (`YearCalendarView.swift`, `CalendarGridView.swift`, `WeekTimelineView.swift`)
   - Each mode view guards its `.onChange` and `.onScrollPhaseChange` handlers on `viewModel.displayMode == <own mode>` so outgoing layers stay frozen while animating out.
-  - `YearCalendarView` reports the tapped mini-month's `CGRect` in `CalendarModeCoordinateSpace.name` on tap (zero per-frame geometry overhead while scrolling).
+  - `YearCalendarView` reports the tapped mini-month's `CGRect` on tap; `CalendarGridView` reports only the single selected day cell's `midY`; `WeekTimelineView` reports `weekStripPager`'s `CGRect` in `CalendarModeCoordinateSpace.name`.
 
 ## Edge Cases Handled
 
