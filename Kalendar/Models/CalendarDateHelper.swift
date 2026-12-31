@@ -95,6 +95,40 @@ enum CalendarDateHelper {
         monthStart.formatted(formatStyle(for: calendar).month(.wide))
     }
 
+    static func weekStart(for date: Date, calendar: Calendar) -> Date {
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+    }
+
+    static func weekWindow(
+        centeredOn anchor: Date,
+        radius: Int = 12,
+        calendar: Calendar
+    ) -> [Date] {
+        let anchorStart = weekStart(for: anchor, calendar: calendar)
+        let clampedRadius = max(0, radius)
+        return (-clampedRadius...clampedRadius).compactMap { offset in
+            guard let shifted = calendar.date(byAdding: .weekOfYear, value: offset, to: anchorStart) else {
+                return nil
+            }
+            return weekStart(for: shifted, calendar: calendar)
+        }
+    }
+
+    static func dayWindow(
+        centeredOn anchor: Date,
+        radius: Int = 21,
+        calendar: Calendar
+    ) -> [Date] {
+        let anchorDay = calendar.startOfDay(for: anchor)
+        let clampedRadius = max(0, radius)
+        return (-clampedRadius...clampedRadius).compactMap { offset in
+            guard let shifted = calendar.date(byAdding: .day, value: offset, to: anchorDay) else {
+                return nil
+            }
+            return calendar.startOfDay(for: shifted)
+        }
+    }
+
     static func daysInWeek(containing date: Date, calendar: Calendar) -> [Date] {
         guard let weekInterval = calendar.dateInterval(of: .weekOfYear, for: date) else {
             return [date]

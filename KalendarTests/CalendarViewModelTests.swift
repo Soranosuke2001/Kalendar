@@ -57,15 +57,16 @@ struct CalendarViewModelTests {
         #expect(monthRange.start == TestFixtures.date(2026, 4, 26, calendar: calendar))
         #expect(monthRange.end == TestFixtures.date(2026, 8, 2, calendar: calendar))
 
-        // Week mode covers Sunday Jun 14 -> Sunday Jun 21 (exclusive).
+        // Week mode pre-fetches previous, current, and next weeks:
+        // Sunday Jun 7 -> Sunday Jun 28 (exclusive).
         viewModel.displayMode = .week
         let weekDays = viewModel.daysInSelectedWeek
         #expect(weekDays.count == 7)
         #expect(weekDays.first == TestFixtures.date(2026, 6, 14, calendar: calendar))
         #expect(weekDays.last == TestFixtures.date(2026, 6, 20, calendar: calendar))
         let weekRange = viewModel.visibleDateRange
-        #expect(weekRange.start == TestFixtures.date(2026, 6, 14, calendar: calendar))
-        #expect(weekRange.end == TestFixtures.date(2026, 6, 21, calendar: calendar))
+        #expect(weekRange.start == TestFixtures.date(2026, 6, 7, calendar: calendar))
+        #expect(weekRange.end == TestFixtures.date(2026, 6, 28, calendar: calendar))
     }
 
     @Test func monthModePrefetchesAdjacentMonthEvents() {
@@ -381,20 +382,51 @@ struct CalendarViewModelTests {
         #expect(viewModel.daysInSelectedWeek.last == TestFixtures.date(2027, 1, 2, calendar: calendar))
     }
 
+    @Test func selectWeekPreservesWeekdayOffsetAndPrefetchesAdjacentWeeks() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let wednesday = TestFixtures.date(2026, 6, 17, calendar: calendar) // Wed (offset 3 from Sun Jun 14)
+        let nextWeekEvent = TestFixtures.event(
+            id: "next-week",
+            title: "Next Week Sync",
+            start: TestFixtures.date(2026, 6, 24, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 24, hour: 11, calendar: calendar)
+        )
+        let viewModel = TestFixtures.viewModel(
+            referenceDate: wednesday,
+            calendar: calendar,
+            events: [nextWeekEvent]
+        )
+        viewModel.displayMode = .week
+
+        // Adjacent next-week event is already prefetched before paging completes.
+        #expect(viewModel.events(for: TestFixtures.date(2026, 6, 24, calendar: calendar)).map(\.id) == ["next-week"])
+
+        // Paging the week strip to Sunday Jun 21 preserves Wednesday (Jun 24).
+        viewModel.selectWeek(startingAt: TestFixtures.date(2026, 6, 21, calendar: calendar))
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 24, calendar: calendar))
+        #expect(viewModel.selectedDayEvents.map(\.id) == ["next-week"])
+
+        // Paging back to Sunday Jun 14 returns to Wednesday Jun 17.
+        viewModel.selectWeek(startingAt: TestFixtures.date(2026, 6, 14, calendar: calendar))
+        #expect(viewModel.selectedDate == TestFixtures.date(2026, 6, 17, calendar: calendar))
+    }
+
     @Test func weekVisibleDateRangeHandlesDSTSpringForwardAndFallBack() {
         let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles", firstWeekday: 1)
-        let cases: [(Int, Int, Int, TimeInterval)] = [
-            (2026, 3, 8, 167 * 3600),   // US DST spring-forward week (167 hours)
-            (2026, 11, 1, 169 * 3600)   // US DST fall-back week (169 hours)
+        let cases: [(Int, Int, Int, Int, Int, Int, TimeInterval)] = [
+            // US DST spring-forward week (Mar 8 = 167h) + adjacent weeks (168h each) = 503h
+            (2026, 3, 8, 2026, 3, 1, 503 * 3600),
+            // US DST fall-back week (Nov 1 = 169h) + adjacent weeks (168h each) = 505h
+            (2026, 11, 1, 2026, 10, 25, 505 * 3600)
         ]
 
-        for (year, month, day, expectedSeconds) in cases {
+        for (year, month, day, startYear, startMonth, startDay, expectedSeconds) in cases {
             let ref = TestFixtures.date(year, month, day, hour: 12, calendar: pacific)
             let viewModel = TestFixtures.viewModel(referenceDate: ref, calendar: pacific)
             viewModel.displayMode = .week
 
             let range = viewModel.visibleDateRange
-            #expect(range.start == TestFixtures.date(year, month, day, calendar: pacific))
+            #expect(range.start == TestFixtures.date(startYear, startMonth, startDay, calendar: pacific))
             #expect(range.end.timeIntervalSince(range.start) == expectedSeconds)
         }
     }

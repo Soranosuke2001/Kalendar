@@ -8,18 +8,18 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
 
 - **Month mode:** Continuous vertical touch scrolling between months (free scrolling with no paging snap) with a pinned weekday header (`SUN MON TUE ...`) and adjacent-month event pre-fetching.
 - **Header Month & Year pickers:** Tapping the month label opens a 12-month selection menu; tapping the year label opens a scrollable year picker popover centered on the current year (±50 years). Both keep the existing plain bold header text style.
-- **Day mode horizontal swiping:** Swiping horizontally on the week strip (`weekHeaderStrip`) steps between previous/next weeks (`±7` days), while swiping horizontally on the day timeline (`HourlyTimelineView`) steps between previous/next days (`±1` day).
+- **Day mode interactive horizontal paging:** Both the week strip (`weekStripPager`, stepping by week while preserving weekday offset) and the day timeline (`dayTimelinePager`, stepping by day with its all-day banner) use native horizontal paging `ScrollView`s that track touch motion 1:1 with adjacent-week event pre-fetching.
 - **Smooth programmatic scrolling:** Jumping via **Today**, **Search**, or Month/Year selection smoothly scrolls the Month grid to the target month when within the loaded window.
 
 ## Architecture & Key Types
 
 - **`CalendarDateHelper`** (`Kalendar/Models/CalendarDateHelper.swift`)
-  - Pure date and header formatting helpers extracted from `CalendarViewModel`: `daysInMonthGrid(for:calendar:)`, `monthWindow(centeredOn:radius:calendar:)`, `daysInWeek(containing:calendar:)`, `weekdaySymbols(calendar:)`, `headerMonthLabel(...)`, `headerDayLabel(...)`, and `headerYearLabel(...)`.
+  - Pure date and header formatting helpers extracted from `CalendarViewModel`: `daysInMonthGrid(for:calendar:)`, `monthWindow(centeredOn:radius:calendar:)`, `weekStart(for:calendar:)`, `weekWindow(centeredOn:radius:calendar:)`, `dayWindow(centeredOn:radius:calendar:)`, `daysInWeek(containing:calendar:)`, `weekdaySymbols(calendar:)`, `headerMonthLabel(...)`, `headerDayLabel(...)`, and `headerYearLabel(...)`.
 - **`CalendarViewModel`** (`Kalendar/ViewModels/CalendarViewModel.swift`)
-  - `visibleDateRange`: In `.month` mode, expands to cover the full grids of `[displayedMonth - 1, displayedMonth, displayedMonth + 1]` so event dots are already populated while dragging between months.
-  - Delegates `daysInMonthGrid(for:)`, `monthWindow(centeredOn:radius:)`, `headerMonthLabel`, `headerDayLabel`, and `headerYearLabel` to `CalendarDateHelper`.
+  - `visibleDateRange`: In `.month` mode, expands to cover `[displayedMonth - 1, displayedMonth, displayedMonth + 1]`; in `.week` (Day) mode, expands to cover `[previousWeek, currentWeek, nextWeek]` so event dots and timelines are already populated while dragging horizontally.
+  - Delegates `daysInMonthGrid(for:)`, `monthWindow(centeredOn:radius:)`, `weekStart(for:)`, `weekWindow(centeredOn:radius:)`, `dayWindow(centeredOn:radius:)`, `daysInWeek(containing:)`, `headerMonthLabel`, `headerDayLabel`, and `headerYearLabel` to `CalendarDateHelper`.
   - `setDisplayedMonth(_:)`: Normalizes any date to its month start and reloads events only when the month actually changes.
-  - `goToPreviousDay()` / `goToNextDay()`: Steps `selectedDate` by `±1` day via `selectDate(_:)`, avoiding redundant fetches within the same week while reloading and updating `displayedMonth` across week/month/year boundaries.
+  - `goToPreviousDay()` / `goToNextDay()` / `selectWeek(startingAt:)`: Step `selectedDate` by `±1` day or jump to another week while preserving the current weekday offset via `selectDate(_:)`.
   - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` (Day view) mode, updates `selectedDate` (clamping days like Jan 31 to Feb 28 or Feb 29) and aligns `displayedMonth`.
   - Additional header helpers: `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
@@ -33,8 +33,9 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.
   - In Day (`.week`) mode, displays the selected date's full month, static day number, and year (`December 31, 2026` in English; `2026年 12月 31日` in Japanese) while keeping Month and Year tappable.
 - **`WeekTimelineView`**
-  - Attaches the shared `.onHorizontalSwipe(onDirectionDetected:onNext:onPrevious:)` modifier (defined in `Kalendar/Views/HourlyTimelineView.swift`, wrapping `.simultaneousGesture(DragGesture(minimumDistance: 24))` with a horizontal-intent threshold of `abs(dx) > 50` and `abs(dx) > abs(dy) * 1.5`) to clipped `ZStack` containers around `weekHeaderStrip` (`goToNext`/`goToPrevious` for `±7` days) and `HourlyTimelineView` (`goToNextDay`/`goToPreviousDay` for `±1` day), leaving vertical timeline scrolling and horizontal `AllDayBannerView` scrolling unaffected.
-  - Animates both the week strip (keyed by `daysInSelectedWeek.first`) and the day timeline (keyed by `selectedDate`) with directional `.push(from: .trailing / .leading)` sliding transitions (falling back to `.opacity` when `accessibilityReduceMotion` is enabled), updating slide direction early during drag so rapid direction reversals never slide from a stale edge.
+  - Uses two synchronized native horizontal paging `ScrollView`s (`.scrollTargetBehavior(.paging)` + `.scrollPosition(id:)` + `.containerRelativeFrame(.horizontal)`) backed by sliding windows (`weekWindow` ±12 weeks, `dayWindow` ±21 days) that recenter on `.idle` scroll phase.
+  - Dragging `weekStripPager` tracks touch 1:1 across weeks and calls `selectWeek(startingAt:)` (preserving weekday offset); dragging `dayTimelinePager` tracks touch 1:1 across days (including each day's `AllDayBannerView` and `HourlyTimelineView`) and calls `selectDate(_:)`.
+  - Programmatic jumps (day taps, Today, Month/Year pickers, Search) smoothly animate within the loaded window (respecting `accessibilityReduceMotion`) or recenter directly for distant jumps.
 
 ## Edge Cases Handled
 

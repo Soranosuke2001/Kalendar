@@ -174,6 +174,29 @@ struct CalendarHelperTests {
         #expect(CalendarDateHelper.yearWindow(centeredOn: 2026, radius: -3) == [2026])
     }
 
+    @Test func weekAndDayWindowsGenerateContiguousDatesAcrossYearRollover() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let dec31 = TestFixtures.date(2026, 12, 31, hour: 15, calendar: calendar)
+
+        // Week containing Thu Dec 31, 2026 starts Sun Dec 27, 2026.
+        let weekStart = CalendarDateHelper.weekStart(for: dec31, calendar: calendar)
+        #expect(weekStart == TestFixtures.date(2026, 12, 27, calendar: calendar))
+
+        let weeks = CalendarDateHelper.weekWindow(centeredOn: dec31, radius: 1, calendar: calendar)
+        #expect(weeks == [
+            TestFixtures.date(2026, 12, 20, calendar: calendar),
+            TestFixtures.date(2026, 12, 27, calendar: calendar),
+            TestFixtures.date(2027, 1, 3, calendar: calendar)
+        ])
+
+        let days = CalendarDateHelper.dayWindow(centeredOn: dec31, radius: 1, calendar: calendar)
+        #expect(days == [
+            TestFixtures.date(2026, 12, 30, calendar: calendar),
+            TestFixtures.date(2026, 12, 31, calendar: calendar),
+            TestFixtures.date(2027, 1, 1, calendar: calendar)
+        ])
+    }
+
     @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
         let calendar = TestFixtures.calendar()
         let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
