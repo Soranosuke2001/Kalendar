@@ -5,7 +5,7 @@ Living spec for Kalendar's visual customization features.
 ## Current Behavior
 
 ### Entry Point (`SettingsView` -> `ThemeSettingsView`)
-- Accessible from **Settings -> Appearance -> Calendar Theme** via a `NavigationLink` showing `Default` when `CalendarTheme.isDefault` is true, or active custom color swatches beside `Custom` whenever any theme setting differs from defaults.
+- Accessible from **Settings -> Appearance -> Calendar Theme** via a `NavigationLink` showing `Default` when `CalendarTheme.isDefault` is true, or `Custom` whenever any theme setting differs from defaults.
 - Includes a live **Preview** card at the top of `ThemeSettingsView` reflecting date text color, holiday date color (including holiday calendar color sync), and today highlight color in real time.
 
 ### Date Text, Holiday Date & Current-Day Highlight Colors

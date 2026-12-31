@@ -33,7 +33,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
    - Pre-filled in `AddEventView` for new events only.
 
 ### Calendar Theme (Shipped, PR #6; updated PR #11, PR #14)
-- **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays `Default` when using default settings, or active custom color swatches beside `Custom` when customized.
+- **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays `Default` when using default settings, or `Custom` when customized.
 - Covers date text color, holiday date color (defaulting to red, with optional holiday calendar color sync), and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
 
 ### Customer Support (Shipped, PR #19, spec: [docs/specs/customer-support.md](./customer-support.md))

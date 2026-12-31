@@ -207,34 +207,8 @@ struct SettingsView: View {
     }
 
     private var themeSummaryBadge: some View {
-        HStack(spacing: 6) {
-            if settings.theme.isDefault {
-                Text("Default")
-                    .foregroundStyle(.secondary)
-            } else {
-                if let dateTextColor = settings.dateTextColor {
-                    colorSwatchDot(dateTextColor.color)
-                }
-                if let holidayDateTextColor = settings.holidayDateTextColor {
-                    colorSwatchDot(holidayDateTextColor.color)
-                }
-                if let todayHighlightColor = settings.todayHighlightColor {
-                    colorSwatchDot(todayHighlightColor.color)
-                }
-                Text("Custom")
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func colorSwatchDot(_ color: Color) -> some View {
-        Circle()
-            .fill(color)
-            .frame(width: 14, height: 14)
-            .overlay(
-                Circle()
-                    .strokeBorder(Color(.separator), lineWidth: 0.5)
-            )
+        Text(settings.theme.isDefault ? "Default" : "Custom")
+            .foregroundStyle(.secondary)
     }
 }
 
