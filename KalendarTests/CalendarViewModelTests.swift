@@ -866,4 +866,70 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 6, 1, calendar: calendar))
         #expect(viewModel.events(for: TestFixtures.date(2026, 6, 20, calendar: calendar)).map(\.id) == ["jun-event"])
     }
+
+    @Test func handleSceneDidBecomeActiveRefreshesAuthorizationAndEvents() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let sample = TestFixtures.event(
+            id: "fg-1",
+            title: "Foreground Event",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let stub = StubCalendarService(
+            authorizationStatus: .denied,
+            requestAccessResult: false,
+            fetchedEvents: [sample]
+        )
+        let viewModel = CalendarViewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            calendarService: stub,
+            settings: AppSettings(inMemory: true)
+        )
+
+        #expect(viewModel.hasCalendarAccess == false)
+        #expect(viewModel.events.isEmpty)
+
+        // Simulates user granting Full Access in iOS Settings and returning to Kalendar.
+        let tokenBefore = viewModel.todayRefreshToken
+        stub.pendingAuthorizationStatus = .fullAccess
+        viewModel.handleSceneDidBecomeActive()
+        #expect(viewModel.hasCalendarAccess == true)
+        #expect(viewModel.events.map(\.id) == ["fg-1"])
+        #expect(viewModel.todayRefreshToken == tokenBefore + 1)
+
+        // Simulates user revoking access in iOS Settings and returning to Kalendar.
+        stub.pendingAuthorizationStatus = .denied
+        viewModel.handleSceneDidBecomeActive()
+        #expect(viewModel.hasCalendarAccess == false)
+        #expect(viewModel.events.isEmpty)
+    }
+
+    @Test func selectDateInCrossYearSameWeekDoesNotReloadEvents() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let dec31 = TestFixtures.date(2026, 12, 31, calendar: calendar)
+        let jan1 = TestFixtures.date(2027, 1, 1, calendar: calendar)
+        let jan3 = TestFixtures.date(2027, 1, 3, calendar: calendar)
+
+        let stub = StubCalendarService(authorizationStatus: .fullAccess, requestAccessResult: true)
+        let settings = AppSettings(inMemory: true)
+        settings.defaultLaunchView = .week
+
+        let viewModel = CalendarViewModel(
+            referenceDate: dec31,
+            calendar: calendar,
+            calendarService: stub,
+            settings: settings
+        )
+
+        let fetchesAfterInit = stub.fetchEventsCallCount
+        // Dec 31, 2026 and Jan 1, 2027 share the same week (Dec 27, 2026 – Jan 2, 2027).
+        viewModel.selectDate(jan1)
+        #expect(stub.fetchEventsCallCount == fetchesAfterInit)
+
+        // Jan 3, 2027 starts the next week and must trigger a reload.
+        viewModel.selectDate(jan3)
+        #expect(stub.fetchEventsCallCount == fetchesAfterInit + 1)
+    }
 }

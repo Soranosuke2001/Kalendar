@@ -305,7 +305,7 @@ struct CustomRecurrenceRule: Hashable {
             let ordered = RecurrenceWeekday
                 .orderedWeekdays(startingWith: calendar.firstWeekday)
                 .filter { weekdays.contains($0) }
-            let dayList = ordered.map(\.shortSymbol).joined(separator: ", ")
+            let dayList = ordered.map { $0.shortSymbol(calendar: calendar) }.joined(separator: ", ")
             result += " on \(dayList)"
         }
 
@@ -317,6 +317,7 @@ struct CustomRecurrenceRule: Hashable {
                 Date.FormatStyle(
                     date: .abbreviated,
                     time: .omitted,
+                    locale: calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 )

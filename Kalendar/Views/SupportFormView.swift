@@ -332,26 +332,21 @@ struct SupportFormView: View {
 
         for item in items {
             do {
-                guard let rawData = try await item.loadTransferable(type: Data.self),
-                      let uiImage = UIImage(data: rawData) else {
+                guard let rawData = try await item.loadTransferable(type: Data.self) else {
                     failedCount += 1
                     continue
                 }
 
-                if let jpegData = uiImage.jpegData(compressionQuality: 0.85) {
+                let processed = await Task.detached(priority: .userInitiated) {
+                    SupportImageProcessor.process(rawData: rawData)
+                }.value
+
+                if let processed {
                     loaded.append(
                         SupportAttachment(
-                            filename: viewModel.nextAttachmentFilename(fileExtension: "jpg"),
-                            mimeType: "image/jpeg",
-                            data: jpegData
-                        )
-                    )
-                } else if let pngData = uiImage.pngData() {
-                    loaded.append(
-                        SupportAttachment(
-                            filename: viewModel.nextAttachmentFilename(fileExtension: "png"),
-                            mimeType: "image/png",
-                            data: pngData
+                            filename: viewModel.nextAttachmentFilename(fileExtension: processed.fileExtension),
+                            mimeType: processed.mimeType,
+                            data: processed.data
                         )
                     )
                 } else {
@@ -394,6 +389,61 @@ struct SupportFormView: View {
             break
         case .failure(let error):
             mailErrorMessage = error.localizedDescription
+        }
+    }
+}
+
+private nonisolated struct ProcessedSupportImage: Sendable {
+    let data: Data
+    let fileExtension: String
+    let mimeType: String
+}
+
+private nonisolated enum SupportImageProcessor {
+    static func process(
+        rawData: Data,
+        maxDimension: CGFloat = 2048,
+        compressionQuality: CGFloat = 0.85
+    ) -> ProcessedSupportImage? {
+        guard let sourceImage = UIImage(data: rawData) else {
+            return nil
+        }
+
+        let normalizedImage = downscaleIfNeeded(sourceImage, maxDimension: maxDimension)
+        if let jpegData = normalizedImage.jpegData(compressionQuality: compressionQuality) {
+            return ProcessedSupportImage(
+                data: jpegData,
+                fileExtension: "jpg",
+                mimeType: "image/jpeg"
+            )
+        }
+        if let pngData = normalizedImage.pngData() {
+            return ProcessedSupportImage(
+                data: pngData,
+                fileExtension: "png",
+                mimeType: "image/png"
+            )
+        }
+        return nil
+    }
+
+    private static func downscaleIfNeeded(_ image: UIImage, maxDimension: CGFloat) -> UIImage {
+        let size = image.size
+        let longestSide = max(size.width, size.height)
+        guard longestSide > maxDimension, longestSide > 0 else {
+            return image
+        }
+
+        let scaleFactor = maxDimension / longestSide
+        let targetSize = CGSize(
+            width: floor(size.width * scaleFactor),
+            height: floor(size.height * scaleFactor)
+        )
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
         }
     }
 }

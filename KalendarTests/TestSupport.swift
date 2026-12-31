@@ -116,7 +116,9 @@ final class StubCalendarService: CalendarServicing {
     var defaultCalendar: CalendarItem?
 
     var requestAccessResult: Bool
+    var pendingAuthorizationStatus: EKAuthorizationStatus?
     var fetchedEvents: [CalendarEvent]
+    var fetchEventsCallCount = 0
     var mutationError: Error?
 
     init(
@@ -141,6 +143,13 @@ final class StubCalendarService: CalendarServicing {
         return requestAccessResult
     }
 
+    func refreshAuthorizationStatus() {
+        if let pendingAuthorizationStatus, pendingAuthorizationStatus != authorizationStatus {
+            authorizationStatus = pendingAuthorizationStatus
+            storeChangeToken = UUID()
+        }
+    }
+
     func isCalendarEnabled(_ calendarIdentifier: String) -> Bool {
         !disabledCalendarIdentifiers.contains(calendarIdentifier)
     }
@@ -149,7 +158,8 @@ final class StubCalendarService: CalendarServicing {
     func setAllCalendars(enabled: Bool) {}
 
     func fetchEvents(from startDate: Date, to endDate: Date) -> [CalendarEvent] {
-        fetchedEvents
+        fetchEventsCallCount += 1
+        return fetchedEvents
     }
 
     func searchEvents(matching query: String, from startDate: Date, to endDate: Date) -> [CalendarEvent] {

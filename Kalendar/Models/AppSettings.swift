@@ -185,7 +185,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
             return sampleDate.formatted(
                 Date.FormatStyle(
-                    locale: overrideLocale ?? calendar.locale ?? .current,
+                    locale: overrideLocale ?? calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 ).hour()

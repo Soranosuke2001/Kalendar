@@ -1,22 +1,22 @@
 # Year View
 
-**Status:** Shipped (PR #17), Vertical Scrolling In Progress
+**Status:** Shipped (PR #17, vertical scrolling PR #21)
 
 ## Overview
 
-Provides a **Year** view alongside **Month** and **Week** views (replacing the standalone **Day** view since **Week** already renders the selected day's hourly timeline):
+Provides a **Year** view alongside **Month** and **Day** (week-strip + daily timeline) views, replacing the standalone Day view:
 
-- **Top segmented control & Settings:** `CalendarDisplayMode` is `Year | Month | Week` (`.year`, `.month`, `.week`), making Year view accessible directly from the top segmented control and selectable as the **Default Launch View** in `SettingsView` (default remains `.month`; any legacy `"Day"` preference falls back cleanly to `.month`).
+- **Top segmented control & Settings:** `CalendarDisplayMode` defines `.year`, `.month`, and `.week`, displayed as `Year | Month | Day` (`CalendarDisplayMode.displayName`, preserving `.week`'s `"Week"` raw value for `UserDefaults` compatibility). Year view is accessible from the top segmented control and selectable as the **Default Launch View** in `SettingsView` (default remains `.month`; any legacy `"Day"` preference falls back cleanly to `.month`).
 - **Continuous vertical scrolling with inline year headers:** `YearCalendarView` renders a vertically scrolling list of years (Apple Calendar style, free scrolling with no forced page snap). Each year section displays an inline bold year header (accented with `todayHighlightColor` for the current year) and subtle divider above its 4×3 mini-month grid, sized to fit cleanly in the viewport.
 - **Clean Apple Calendar visual language:** Each mini-month displays day numbers aligned to `settings.weekStart` with themed **Today** highlighting (filled circle using `todayHighlightColor`) and **holiday date coloring** (`holidayDateTextColor`), without event dots.
 - **Tap month to open Month view:** Tapping any mini-month in any visible year switches to **Month** view for that exact month and year, selecting today if it is the current month or the 1st of that month otherwise.
 - **Header & Today integration:** In Year mode, `CalendarView` hides the top `navigationHeader` so each year appears once. Tapping any inline year header opens `YearPickerPopoverView`, and picking a year or tapping **Today** smoothly scrolls to that year (or recenters the sliding window directly for distant jumps).
-- **Simple crossfade transitions:** Switching between Year, Month, and Week (via the segmented control or tapping a mini-month in Year view) uses a simple `.opacity` crossfade (`0.2s` ease-in-out, `0.14s` when Reduce Motion is enabled).
+- **Simple crossfade transitions:** Switching between Year, Month, and Day (via the segmented control or tapping a mini-month in Year view) uses a simple `.opacity` crossfade (`0.2s` ease-in-out, `0.14s` when Reduce Motion is enabled).
 
 ## Architecture & Key Types
 
 - **`CalendarDisplayMode`** (`Kalendar/Models/CalendarEvent.swift`)
-  - Defines `.year`, `.month`, and `.week` (`Day` removed, along with `DayTimelineView.swift`).
+  - Defines `.year`, `.month`, and `.week` (`displayName`: `"Year"`, `"Month"`, `"Day"`; standalone `DayTimelineView.swift` removed).
 - **`CalendarDateHelper`** (`Kalendar/Models/CalendarDateHelper.swift`)
   - `yearWindow(centeredOn:radius:)`: Generates a contiguous sliding window of years clamped at year `>= 1`.
   - `monthsInYear(_:calendar:)`: Produces the 12 normalized month-start `Date`s for a given year.

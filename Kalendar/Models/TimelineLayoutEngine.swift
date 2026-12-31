@@ -3,6 +3,7 @@
 //  Kalendar
 //
 
+import CoreGraphics
 import Foundation
 
 struct TimelineEventLayout: Identifiable, Hashable {
@@ -16,6 +17,41 @@ struct TimelineEventLayout: Identifiable, Hashable {
 }
 
 enum TimelineLayoutEngine {
+    static func yOffset(
+        for targetDate: Date,
+        on day: Date,
+        calendar: Calendar,
+        hourHeight: CGFloat
+    ) -> CGFloat {
+        let startOfDay = calendar.startOfDay(for: day)
+        guard targetDate > startOfDay else { return 0 }
+        if let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay),
+           targetDate >= endOfDay {
+            return 24 * hourHeight
+        }
+
+        let components = calendar.dateComponents([.hour, .minute, .second], from: targetDate)
+        let fractionalHours = Double(components.hour ?? 0)
+            + Double(components.minute ?? 0) / 60.0
+            + Double(components.second ?? 0) / 3600.0
+        let clampedHours = min(max(fractionalHours, 0), 24)
+        return CGFloat(clampedHours) * hourHeight
+    }
+
+    static func blockHeight(
+        start: Date,
+        end: Date,
+        on day: Date,
+        calendar: Calendar,
+        hourHeight: CGFloat,
+        minHeight: CGFloat = 24
+    ) -> CGFloat {
+        let startY = yOffset(for: start, on: day, calendar: calendar, hourHeight: hourHeight)
+        let endY = yOffset(for: end, on: day, calendar: calendar, hourHeight: hourHeight)
+        let rawHeight = max(endY - startY, 0)
+        return max(rawHeight - 2, minHeight)
+    }
+
     static func layout(
         events: [CalendarEvent],
         for date: Date,
@@ -33,7 +69,13 @@ enum TimelineLayoutEngine {
         }
 
         let timedEvents: [ClampedEvent] = events
-            .filter { !$0.isAllDay }
+            .filter { event in
+                guard !event.isAllDay else { return false }
+                if event.startDate == event.endDate {
+                    return event.startDate >= dayStart && event.startDate < dayEnd
+                }
+                return event.startDate < dayEnd && event.endDate > dayStart
+            }
             .map { event in
                 let clampedStart = max(event.startDate, dayStart)
                 let rawEnd = min(event.endDate, dayEnd)

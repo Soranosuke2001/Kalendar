@@ -51,6 +51,7 @@ final class CalendarViewModel {
     var displayedMonth: Date
     var selectedDate: Date
     var scrollToDisplayedMonthTrigger = 0
+    var todayRefreshToken = 0
     var events: [CalendarEvent] = [] {
         didSet {
             rebuildEventIndex()
@@ -66,6 +67,12 @@ final class CalendarViewModel {
     @ObservationIgnored private let initialReferenceDate: Date
     @ObservationIgnored private var isPerformingMutation = false
     @ObservationIgnored private var eventsByDay: [Date: [CalendarEvent]] = [:]
+    @ObservationIgnored private var cachedCalendarModifiability: (
+        serviceID: ObjectIdentifier,
+        status: EKAuthorizationStatus,
+        token: UUID,
+        byID: [String: Bool]
+    )?
     let settings: AppSettings
 
     var calendar: Calendar {
@@ -175,6 +182,24 @@ final class CalendarViewModel {
         } else {
             events = []
         }
+    }
+
+    func handleSceneDidBecomeActive() {
+        let hadAccess = hasCalendarAccess
+        calendarService.refreshAuthorizationStatus()
+        todayRefreshToken += 1
+        if hasCalendarAccess {
+            if !hadAccess || events.isEmpty {
+                loadEventsForVisibleRange()
+            }
+        } else if hadAccess {
+            events = []
+        }
+    }
+
+    func handleSignificantTimeChange() {
+        todayRefreshToken += 1
+        loadEventsForVisibleRange()
     }
 
     func loadEventsForVisibleRange() {
@@ -324,11 +349,13 @@ final class CalendarViewModel {
     }
 
     func isCurrentMonth(_ monthStart: Date) -> Bool {
-        calendar.isDate(monthStart, equalTo: .now, toGranularity: .month)
+        _ = todayRefreshToken
+        return calendar.isDate(monthStart, equalTo: .now, toGranularity: .month)
     }
 
     func isCurrentYear(_ year: Int, referenceNow: Date = .now) -> Bool {
-        calendar.component(.year, from: referenceNow) == year
+        _ = todayRefreshToken
+        return calendar.component(.year, from: referenceNow) == year
     }
 
     func weekStart(for date: Date) -> Date {
@@ -366,10 +393,12 @@ final class CalendarViewModel {
     }
 
     var isSelectedDateToday: Bool {
-        calendar.isDateInToday(selectedDate)
+        _ = todayRefreshToken
+        return calendar.isDateInToday(selectedDate)
     }
 
     var isOnTodayForCurrentMode: Bool {
+        _ = todayRefreshToken
         switch displayMode {
         case .year:
             return calendar.isDate(displayedMonth, equalTo: .now, toGranularity: .year)
@@ -383,10 +412,30 @@ final class CalendarViewModel {
     func canModifyEvent(_ event: CalendarEvent) -> Bool {
         guard hasCalendarAccess else { return false }
         guard let calendarID = event.calendarIdentifier else { return true }
-        if let matched = calendarService.allCalendars.first(where: { $0.id == calendarID }) {
-            return matched.allowsContentModifications
+        let modifiabilityByID = resolvedCalendarModifiabilityByID()
+        if let allowsModifications = modifiabilityByID[calendarID] {
+            return allowsModifications
         }
         return true
+    }
+
+    private func resolvedCalendarModifiabilityByID() -> [String: Bool] {
+        let service = calendarService
+        let serviceID = ObjectIdentifier(service)
+        let status = service.authorizationStatus
+        let token = service.storeChangeToken
+        if let cached = cachedCalendarModifiability,
+           cached.serviceID == serviceID,
+           cached.status == status,
+           cached.token == token {
+            return cached.byID
+        }
+        let byID = Dictionary(
+            service.allCalendars.map { ($0.id, $0.allowsContentModifications) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        cachedCalendarModifiability = (serviceID, status, token, byID)
+        return byID
     }
 
     func events(for date: Date) -> [CalendarEvent] {
@@ -429,7 +478,8 @@ final class CalendarViewModel {
     }
 
     func isToday(_ date: Date) -> Bool {
-        calendar.isDateInToday(date)
+        _ = todayRefreshToken
+        return calendar.isDateInToday(date)
     }
 
     func isSelected(_ date: Date) -> Bool {
@@ -473,7 +523,7 @@ final class CalendarViewModel {
                 loadEventsForVisibleRange()
             }
         case .week:
-            if !calendar.isDate(previousSelected, equalTo: normalized, toGranularity: .weekOfYear) {
+            if !calendar.isDate(weekStart(for: previousSelected), inSameDayAs: weekStart(for: normalized)) {
                 loadEventsForVisibleRange()
             }
         }
@@ -691,7 +741,7 @@ final class CalendarViewModel {
         notes: String?,
         calendarIdentifier: String?,
         reminder: EventReminder,
-        recurrence: EventRecurrence = .never,
+        recurrence: EventRecurrence? = nil,
         span: EKSpan
     ) {
         guard canModifyEvent(originalEvent) else {
@@ -710,7 +760,7 @@ final class CalendarViewModel {
                 notes: notes,
                 calendarIdentifier: calendarIdentifier,
                 reminder: reminder,
-                recurrence: recurrence,
+                recurrence: recurrence ?? originalEvent.recurrence,
                 span: span,
                 calendar: calendar
             )
@@ -802,7 +852,9 @@ final class CalendarViewModel {
                     day = next
                 }
             } else if event.startDate == event.endDate {
-                index[eventStartDay, default: []].append(event)
+                if eventStartDay >= rangeStart && eventStartDay < rangeEnd {
+                    index[eventStartDay, default: []].append(event)
+                }
             } else {
                 var day = max(eventStartDay, rangeStart)
                 while day < event.endDate && day < rangeEnd {

@@ -182,4 +182,25 @@ enum CalendarDateHelper {
             return String(calendar.component(.year, from: selectedDate))
         }
     }
+
+    static func dateRangeChunks(
+        from startDate: Date,
+        to endDate: Date,
+        maxYears: Int = 3,
+        calendar: Calendar = .current
+    ) -> [(start: Date, end: Date)] {
+        guard startDate < endDate else { return [] }
+        let stepYears = max(1, maxYears)
+        var chunks: [(start: Date, end: Date)] = []
+        var currentStart = startDate
+
+        while currentStart < endDate {
+            let nextBoundary = calendar.date(byAdding: .year, value: stepYears, to: currentStart) ?? endDate
+            let chunkEnd = nextBoundary > currentStart ? min(nextBoundary, endDate) : endDate
+            chunks.append((start: currentStart, end: chunkEnd))
+            currentStart = chunkEnd
+        }
+
+        return chunks
+    }
 }

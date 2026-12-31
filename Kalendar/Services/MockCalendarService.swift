@@ -104,7 +104,9 @@ final class MockCalendarService: CalendarServicing {
         recurrence: EventRecurrence = .never,
         calendar: Calendar = .current
     ) throws {
-        let targetCalendar = resolveWritableCalendar(identifier: calendarIdentifier)
+        guard let targetCalendar = resolveWritableCalendar(identifier: calendarIdentifier) else {
+            throw CalendarServiceError.readOnlyCalendar
+        }
         let eventID = "sample-\(UUID().uuidString)"
         let clampedEnd = max(startDate, endDate)
 
@@ -117,12 +119,12 @@ final class MockCalendarService: CalendarServicing {
             isAllDay: isAllDay,
             location: location,
             notes: notes,
-            calendarIdentifier: targetCalendar?.id,
-            calendarTitle: targetCalendar?.title ?? "Calendar",
-            calendarColor: targetCalendar?.color ?? .blue,
+            calendarIdentifier: targetCalendar.id,
+            calendarTitle: targetCalendar.title,
+            calendarColor: targetCalendar.color,
             reminder: reminder,
             recurrence: recurrence,
-            isHoliday: targetCalendar?.isHolidayCalendar ?? false
+            isHoliday: targetCalendar.isHolidayCalendar
         )
 
         storedEvents.append(created)
@@ -139,7 +141,7 @@ final class MockCalendarService: CalendarServicing {
         notes: String?,
         calendarIdentifier: String?,
         reminder: EventReminder,
-        recurrence: EventRecurrence = .never,
+        recurrence: EventRecurrence,
         span: EKSpan,
         calendar: Calendar = .current
     ) throws {
@@ -147,7 +149,8 @@ final class MockCalendarService: CalendarServicing {
             throw CalendarServiceError.eventNotFound
         }
 
-        guard !isReadOnlyCalendar(identifier: existingEvent.calendarIdentifier) else {
+        guard !isReadOnlyCalendar(identifier: existingEvent.calendarIdentifier),
+              !isReadOnlyCalendar(identifier: calendarIdentifier) else {
             throw CalendarServiceError.readOnlyCalendar
         }
 
@@ -155,8 +158,19 @@ final class MockCalendarService: CalendarServicing {
         let clampedEnd = max(startDate, endDate)
 
         if span == .futureEvents, let sharedIdentifier = originalEvent.eventIdentifier {
-            let startShift = startDate.timeIntervalSince(originalEvent.startDate)
+            let originalStartDay = calendar.startOfDay(for: originalEvent.startDate)
+            let newStartDay = calendar.startOfDay(for: startDate)
+            let dayDelta = calendar.dateComponents([.day], from: originalStartDay, to: newStartDay).day ?? 0
+            let newTime = calendar.dateComponents([.hour, .minute, .second], from: startDate)
             let newDuration = clampedEnd.timeIntervalSince(startDate)
+            let allDaySpanDays = max(
+                0,
+                calendar.dateComponents(
+                    [.day],
+                    from: newStartDay,
+                    to: calendar.startOfDay(for: clampedEnd)
+                ).day ?? 0
+            )
 
             for index in storedEvents.indices {
                 let candidate = storedEvents[index]
@@ -164,8 +178,23 @@ final class MockCalendarService: CalendarServicing {
                       candidate.startDate >= originalEvent.startDate else {
                     continue
                 }
-                let updatedStart = candidate.startDate.addingTimeInterval(startShift)
-                let updatedEnd = updatedStart.addingTimeInterval(newDuration)
+                let candidateDay = calendar.startOfDay(for: candidate.startDate)
+                let shiftedDay = calendar.date(byAdding: .day, value: dayDelta, to: candidateDay) ?? candidateDay
+                let updatedStart: Date
+                let updatedEnd: Date
+                if isAllDay {
+                    updatedStart = shiftedDay
+                    let shiftedEndDay = calendar.date(byAdding: .day, value: allDaySpanDays, to: shiftedDay) ?? shiftedDay
+                    updatedEnd = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: shiftedEndDay) ?? shiftedEndDay
+                } else {
+                    updatedStart = calendar.date(
+                        bySettingHour: newTime.hour ?? 0,
+                        minute: newTime.minute ?? 0,
+                        second: newTime.second ?? 0,
+                        of: shiftedDay
+                    ) ?? shiftedDay
+                    updatedEnd = updatedStart.addingTimeInterval(newDuration)
+                }
                 let resolvedRecurrence = recurrence.isUnsupportedExisting ? candidate.recurrence : recurrence
                 storedEvents[index] = CalendarEvent(
                     id: "\(sharedIdentifier)_\(updatedStart.timeIntervalSince1970)",

@@ -78,7 +78,11 @@ final class CalendarService: CalendarServicing {
     }
 
     func refreshAuthorizationStatus() {
-        authorizationStatus = EKEventStore.authorizationStatus(for: .event)
+        let updatedStatus = EKEventStore.authorizationStatus(for: .event)
+        if updatedStatus != authorizationStatus {
+            authorizationStatus = updatedStatus
+            storeChangeToken = UUID()
+        }
     }
 
     @discardableResult
@@ -118,7 +122,8 @@ final class CalendarService: CalendarServicing {
 
     var defaultCalendar: CalendarItem? {
         guard hasReadAccess else { return nil }
-        if let defaultEKCalendar = eventStore.defaultCalendarForNewEvents {
+        if let defaultEKCalendar = eventStore.defaultCalendarForNewEvents,
+           defaultEKCalendar.allowsContentModifications {
             return CalendarItem(ekCalendar: defaultEKCalendar)
         }
         return writableCalendars.first
@@ -162,15 +167,25 @@ final class CalendarService: CalendarServicing {
             return []
         }
 
-        let predicate = eventStore.predicateForEvents(
-            withStart: startDate,
-            end: endDate,
-            calendars: activeCalendars
-        )
+        let chunks = CalendarDateHelper.dateRangeChunks(from: startDate, to: endDate, maxYears: 3)
+        var results: [CalendarEvent] = []
+        var seenIDs: Set<String> = []
 
-        return eventStore
-            .events(matching: predicate)
-            .map { CalendarEvent(ekEvent: $0) }
+        for chunk in chunks {
+            let predicate = eventStore.predicateForEvents(
+                withStart: chunk.start,
+                end: chunk.end,
+                calendars: activeCalendars
+            )
+            for ekEvent in eventStore.events(matching: predicate) {
+                let mapped = CalendarEvent(ekEvent: ekEvent)
+                if seenIDs.insert(mapped.id).inserted {
+                    results.append(mapped)
+                }
+            }
+        }
+
+        return results
     }
 
     // MARK: - Mutations
@@ -191,6 +206,7 @@ final class CalendarService: CalendarServicing {
             throw CalendarServiceError.accessDenied
         }
 
+        let targetCalendar = try resolveWritableTargetCalendar(identifier: calendarIdentifier, fallback: nil)
         let ekEvent = EKEvent(eventStore: eventStore)
         apply(
             title: title,
@@ -199,9 +215,11 @@ final class CalendarService: CalendarServicing {
             isAllDay: isAllDay,
             location: location,
             notes: notes,
-            calendarIdentifier: calendarIdentifier,
+            targetCalendar: targetCalendar,
             reminder: reminder,
             recurrence: recurrence,
+            originalEvent: nil,
+            span: .futureEvents,
             calendar: calendar,
             to: ekEvent
         )
@@ -219,7 +237,7 @@ final class CalendarService: CalendarServicing {
         notes: String?,
         calendarIdentifier: String?,
         reminder: EventReminder,
-        recurrence: EventRecurrence = .never,
+        recurrence: EventRecurrence,
         span: EKSpan,
         calendar: Calendar = .current
     ) throws {
@@ -235,6 +253,11 @@ final class CalendarService: CalendarServicing {
             throw CalendarServiceError.readOnlyCalendar
         }
 
+        let targetCalendar = try resolveWritableTargetCalendar(
+            identifier: calendarIdentifier,
+            fallback: ekEvent.calendar
+        )
+
         apply(
             title: title,
             startDate: startDate,
@@ -242,9 +265,11 @@ final class CalendarService: CalendarServicing {
             isAllDay: isAllDay,
             location: location,
             notes: notes,
-            calendarIdentifier: calendarIdentifier,
+            targetCalendar: targetCalendar,
             reminder: reminder,
             recurrence: recurrence,
+            originalEvent: originalEvent,
+            span: span,
             calendar: calendar,
             to: ekEvent
         )
@@ -270,6 +295,37 @@ final class CalendarService: CalendarServicing {
 
     // MARK: - Private Helpers
 
+    private func resolveWritableTargetCalendar(
+        identifier: String?,
+        fallback: EKCalendar?
+    ) throws -> EKCalendar {
+        if let identifier,
+           let selectedCalendar = eventStore.calendar(withIdentifier: identifier) {
+            guard selectedCalendar.allowsContentModifications else {
+                throw CalendarServiceError.readOnlyCalendar
+            }
+            return selectedCalendar
+        }
+
+        if let fallback {
+            guard fallback.allowsContentModifications else {
+                throw CalendarServiceError.readOnlyCalendar
+            }
+            return fallback
+        }
+
+        if let defaultCalendar = eventStore.defaultCalendarForNewEvents,
+           defaultCalendar.allowsContentModifications {
+            return defaultCalendar
+        }
+
+        if let firstWritable = allEKCalendars.first(where: \.allowsContentModifications) {
+            return firstWritable
+        }
+
+        throw CalendarServiceError.readOnlyCalendar
+    }
+
     private func apply(
         title: String,
         startDate: Date,
@@ -277,9 +333,11 @@ final class CalendarService: CalendarServicing {
         isAllDay: Bool,
         location: String?,
         notes: String?,
-        calendarIdentifier: String?,
+        targetCalendar: EKCalendar,
         reminder: EventReminder,
         recurrence: EventRecurrence,
+        originalEvent: CalendarEvent?,
+        span: EKSpan,
         calendar: Calendar,
         to ekEvent: EKEvent
     ) {
@@ -289,28 +347,31 @@ final class CalendarService: CalendarServicing {
         ekEvent.isAllDay = isAllDay
         ekEvent.location = location
         ekEvent.notes = notes
+        ekEvent.calendar = targetCalendar
 
-        if let calendarIdentifier,
-           let selectedCalendar = eventStore.calendar(withIdentifier: calendarIdentifier) {
-            ekEvent.calendar = selectedCalendar
-        } else if ekEvent.calendar == nil {
-            ekEvent.calendar = eventStore.defaultCalendarForNewEvents
+        // Preserve existing alarms (such as secondary or location-based alarms) when reminder is unchanged.
+        let shouldUpdateAlarms = originalEvent == nil || reminder != originalEvent?.reminder
+        if shouldUpdateAlarms {
+            if let alarm = reminder.makeEKAlarm() {
+                ekEvent.alarms = [alarm]
+            } else {
+                ekEvent.alarms = nil
+            }
         }
 
-        if let alarm = reminder.makeEKAlarm() {
-            ekEvent.alarms = [alarm]
-        } else {
-            ekEvent.alarms = nil
-        }
-
-        switch recurrence {
-        case .unsupportedExisting:
-            break
-        case .never:
-            ekEvent.recurrenceRules = nil
-        default:
-            if let rule = recurrence.makeEKRecurrenceRule(calendar: calendar) {
-                ekEvent.recurrenceRules = [rule]
+        // Never overwrite recurrence rules when editing a single occurrence of an existing series.
+        let isSingleOccurrenceEdit = (originalEvent?.isRecurring == true) && span == .thisEvent
+        let shouldUpdateRecurrence = !isSingleOccurrenceEdit && (originalEvent == nil || recurrence != originalEvent?.recurrence)
+        if shouldUpdateRecurrence {
+            switch recurrence {
+            case .unsupportedExisting:
+                break
+            case .never:
+                ekEvent.recurrenceRules = nil
+            default:
+                if let rule = recurrence.makeEKRecurrenceRule(calendar: calendar) {
+                    ekEvent.recurrenceRules = [rule]
+                }
             }
         }
     }
