@@ -98,7 +98,9 @@ struct WeekTimelineView: View {
                 }
                 return
             }
-            viewModel.selectWeek(startingAt: newWeekStart)
+            withAnimation(.snappy(duration: 0.2)) {
+                viewModel.selectWeek(startingAt: newWeekStart)
+            }
         }
     }
 
@@ -131,7 +133,9 @@ struct WeekTimelineView: View {
                 return
             }
             if !viewModel.isSelected(newDay) {
-                viewModel.selectDate(newDay)
+                withAnimation(.snappy(duration: 0.2)) {
+                    viewModel.selectDate(newDay)
+                }
             }
         }
     }
