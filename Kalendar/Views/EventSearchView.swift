@@ -14,6 +14,7 @@ struct EventSearchView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     let viewModel: CalendarViewModel
 
@@ -38,7 +39,7 @@ struct EventSearchView: View {
                     ContentUnavailableView(
                         "Search Events",
                         systemImage: "magnifyingglass",
-                        description: Text("Search by title, location, or notes across \(searchWindow.rawValue).")
+                        description: Text("Search by title, location, or notes across \(searchWindow.localizedTitle(locale: locale)).")
                     )
                 } else if isSearching && sections.isEmpty {
                     ProgressView()
@@ -96,11 +97,11 @@ struct EventSearchView: View {
                     Menu {
                         Picker("Search Range", selection: $searchWindow) {
                             ForEach(EventSearchWindow.allCases) { window in
-                                Text(window.rawValue).tag(window)
+                                Text(window.localizedTitle).tag(window)
                             }
                         }
                     } label: {
-                        Label(searchWindow.rawValue, systemImage: "calendar.badge.clock")
+                        Label(searchWindow.localizedTitle, systemImage: "calendar.badge.clock")
                             .font(.subheadline)
                     }
                 }
@@ -122,7 +123,7 @@ struct EventSearchView: View {
             .year()
         let formatted = date.formatted(style)
         if viewModel.isToday(date) {
-            return "Today · \(formatted)"
+            return String(localizedResource: "Today · \(formatted)", locale: locale)
         }
         return formatted
     }

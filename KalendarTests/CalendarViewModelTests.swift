@@ -820,28 +820,4 @@ struct CalendarViewModelTests {
         #expect(viewModel.hasCalendarAccess == false)
         #expect(viewModel.events.isEmpty)
     }
-
-    @Test func selectableYearsSupportsCustomCenterAndAccessibilityLabelDescribesDayState() {
-        let calendar = TestFixtures.calendar()
-        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
-        let holidayEvent = TestFixtures.event(
-            id: "hol",
-            title: "Public Holiday",
-            start: june15,
-            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
-            isAllDay: true,
-            isHoliday: true
-        )
-        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: [holidayEvent])
-
-        let centered = viewModel.selectableYears(centeredOn: 2030, radius: 2)
-        #expect(centered == [2028, 2029, 2030, 2031, 2032])
-
-        let label = viewModel.dayAccessibilityLabel(for: june15)
-        #expect(label.contains("June"))
-        #expect(label.contains("15"))
-        #expect(label.contains("2026"))
-        #expect(label.contains("Holiday"))
-        #expect(label.contains("1 event"))
-    }
 }

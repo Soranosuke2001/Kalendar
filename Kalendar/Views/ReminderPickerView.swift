@@ -7,6 +7,7 @@ import SwiftUI
 
 struct ReminderPickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Binding var reminder: EventReminder
 
     @State private var customValue: Int
@@ -32,7 +33,7 @@ struct ReminderPickerView: View {
                         dismiss()
                     } label: {
                         HStack {
-                            Text(preset.displayTitle)
+                            Text(preset.localizedDisplayTitle(locale: locale))
                                 .foregroundStyle(.primary)
                             Spacer()
                             if reminder == preset {
@@ -54,7 +55,7 @@ struct ReminderPickerView: View {
                             Text("Custom")
                                 .foregroundStyle(.primary)
                             if reminder.isCustom {
-                                Text(reminder.displayTitle)
+                                Text(reminder.localizedDisplayTitle(locale: locale))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -70,12 +71,12 @@ struct ReminderPickerView: View {
 
                 if reminder.isCustom {
                     Stepper(value: $customValue, in: 1...999) {
-                        Text("\(customValue) \(customUnit.localizedUnitName(for: customValue)) before")
+                        Text(customUnit.localizedBeforeText(for: customValue, locale: locale))
                     }
 
                     Picker("Unit", selection: $customUnit) {
                         ForEach(ReminderUnit.allCases) { unit in
-                            Text(unit.rawValue).tag(unit)
+                            Text(unit.localizedTitle).tag(unit)
                         }
                     }
                     .pickerStyle(.segmented)

@@ -9,7 +9,7 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
 - **Month mode:** Continuous vertical touch scrolling between months (free scrolling with no paging snap) with a pinned weekday header (`SUN MON TUE ...`) and adjacent-month event pre-fetching.
 - **Header Month & Year pickers:** Tapping the month label opens a 12-month selection menu; tapping the year label opens a scrollable year picker popover centered on the current year (±50 years). Both keep the existing plain bold header text style.
 - **Week/Day timeline mode:** Horizontal swipe gestures step between previous/next weeks (`±7` days). *(Standalone `DayTimelineView` was removed in PR #17 when Year view was added.)*
-- **Smooth programmatic scrolling:** Jumping via **Today**, **Search**, or Month/Year selection smoothly scrolls the Month grid to the target month when within the loaded window (respecting `accessibilityReduceMotion`).
+- **Smooth programmatic scrolling:** Jumping via **Today**, **Search**, or Month/Year selection smoothly scrolls the Month grid to the target month when within the loaded window.
 
 ## Architecture & Key Types
 
@@ -20,12 +20,12 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - Delegates `daysInMonthGrid(for:)`, `monthWindow(centeredOn:radius:)`, `headerMonthLabel`, and `headerYearLabel` to `CalendarDateHelper`.
   - `setDisplayedMonth(_:)`: Normalizes any date to its month start and reloads events only when the month actually changes.
   - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` mode, updates `selectedDate` (clamping days like Jan 31 to Feb 28 or Feb 29) and aligns `displayedMonth`.
-  - Additional header helpers: `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(centeredOn:radius:)`.
+  - Additional header helpers: `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)
   - Pins `weekdayHeader` above a fixed-height (`316pt`) continuous `ScrollView(.vertical)` using `LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, and `.scrollPosition(id: $scrolledMonth, anchor: .center)` without paging snap so users can rest midway between months.
   - Each month occupies the full viewport height (`316pt`, top-aligned) so landing on any 4-, 5-, or 6-week month shows only that month with no adjacent-month dates peeking in at the top or bottom, while keeping `AgendaListView` anchored below.
   - Renders only each month's own days (leading/trailing out-of-month slots are empty spacer cells) so dates, selection circles, and event dots are never duplicated across adjacent months.
-  - Automatically recenters the sliding month window when scrolling settles (`.idle`, within 4 months of either edge, with a hard-edge fallback at 1 month during continuous dragging).
+  - Automatically recenters the sliding month window when scrolling within 4 months of either edge.
   - Uses `ScrollViewReader` with `anchor: .top` on programmatic jumps (`Today`, `Search`, and Month/Year pickers via `scrollToDisplayedMonthTrigger`) so upward and downward jumps land identically flush to the top.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Removes `chevron.left` and `chevron.right` buttons across all modes.

@@ -348,4 +348,36 @@ struct EventRecurrenceTests {
         #expect(replaced.recurrence == .monthly)
         #expect(replaced.reminder == .oneHourBefore)
     }
+
+    @Test func localizedRecurrenceTitlesAndSummariesSupportEnglishAndJapanese() {
+        let baseCalendar = TestFixtures.calendar(firstWeekday: 1)
+        let english = Locale(identifier: "en")
+        let japanese = Locale(identifier: "ja")
+        let japaneseCalendar = AppLanguage.japanese.configuredCalendar(from: baseCalendar)
+
+        #expect(RecurrenceWeekday.sunday.shortSymbol(calendar: japaneseCalendar) == "日")
+        #expect(RecurrenceWeekday.monday.fullName(calendar: japaneseCalendar) == "月曜日")
+
+        #expect(EventRecurrence.never.localizedDisplayTitle(calendar: baseCalendar, locale: english) == "Never")
+        #expect(EventRecurrence.daily.localizedDisplayTitle(calendar: baseCalendar, locale: japanese) == "毎日")
+        #expect(EventRecurrence.weekly.localizedDisplayTitle(calendar: baseCalendar, locale: japanese) == "毎週")
+        #expect(EventRecurrence.monthly.localizedDisplayTitle(calendar: baseCalendar, locale: japanese) == "毎月")
+        #expect(EventRecurrence.yearly.localizedDisplayTitle(calendar: baseCalendar, locale: japanese) == "毎年")
+        #expect(EventRecurrence.unsupportedExisting.localizedDisplayTitle(calendar: baseCalendar, locale: japanese) == "カスタム（既存）")
+
+        let rule = CustomRecurrenceRule(
+            frequency: .weekly,
+            interval: 2,
+            weekdays: [.monday, .wednesday, .friday],
+            end: .afterCount(5)
+        )
+        #expect(
+            rule.localizedSummary(calendar: baseCalendar, locale: english)
+                == "Every 2 weeks on Mon, Wed, Fri, 5 times"
+        )
+        #expect(
+            rule.localizedSummary(calendar: japaneseCalendar, locale: japanese)
+                == "2週間ごと（月・水・金）（5回）"
+        )
+    }
 }

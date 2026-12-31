@@ -23,6 +23,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
 - [x] **Year View & Vertical Scrolling** (PR #17, PR #21, spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertically scrolling 3×4 mini-month grid with tappable inline year headers, sliding year window, 3-year adjacent holiday pre-fetching, themed Today highlight, tap-to-open Month view, pure opacity crossfade across Year / Month / Day, and removal of redundant standalone Day view
 - [x] **MainActor Isolation & Test Fixes** (PR #23): Fixed `SupportConfiguration` actor isolation warnings and `CalendarViewModelTests` DST helper call
+- [x] **In-App Language Settings** (PR #20, spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 
 ## In Progress
 *(None currently)*
@@ -46,5 +47,4 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Siri integration (App Intents / Shortcuts)
 
 ### Settings, Localization & Account
-- [ ] Change default app language in Settings
 - [ ] Social login and cloud backup option

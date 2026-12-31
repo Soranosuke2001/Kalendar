@@ -76,7 +76,7 @@ final class CalendarViewModel {
     let settings: AppSettings
 
     var calendar: Calendar {
-        settings.weekStart.configuredCalendar(from: baseCalendar)
+        settings.configuredCalendar(from: baseCalendar)
     }
 
     @ObservationIgnored private let isPreviewMode: Bool
@@ -144,7 +144,7 @@ final class CalendarViewModel {
         self.isPreviewMode = isPreview
         self.displayMode = resolvedSettings.defaultLaunchView
 
-        let effectiveCalendar = resolvedSettings.weekStart.configuredCalendar(from: calendar)
+        let effectiveCalendar = resolvedSettings.configuredCalendar(from: calendar)
         let today = effectiveCalendar.startOfDay(for: referenceDate)
         self.selectedDate = today
         self.displayedMonth = effectiveCalendar.dateInterval(of: .month, for: today)?.start ?? today
@@ -278,8 +278,8 @@ final class CalendarViewModel {
         calendar.standaloneMonthSymbols
     }
 
-    func selectableYears(centeredOn centerYear: Int? = nil, radius: Int = 50) -> [Int] {
-        let center = max(1, centerYear ?? displayedYear)
+    func selectableYears(radius: Int = 50) -> [Int] {
+        let center = displayedYear
         let lower = max(1, center - radius)
         let upper = center + radius
         return Array(lower...upper)
@@ -466,23 +466,6 @@ final class CalendarViewModel {
 
     func shortWeekday(for date: Date) -> String {
         date.formatted(calendarFormatStyle.weekday(.abbreviated))
-    }
-
-    func dayAccessibilityLabel(for date: Date) -> String {
-        var parts: [String] = [
-            date.formatted(calendarFormatStyle.weekday(.wide).month(.wide).day().year())
-        ]
-        if isToday(date) {
-            parts.append("Today")
-        }
-        if isHoliday(date) {
-            parts.append("Holiday")
-        }
-        let count = events(for: date).count
-        if count > 0 {
-            parts.append(count == 1 ? "1 event" : "\(count) events")
-        }
-        return parts.joined(separator: ", ")
     }
 
     // MARK: - Navigation Actions

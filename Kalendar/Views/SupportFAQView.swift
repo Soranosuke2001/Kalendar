@@ -21,12 +21,12 @@ struct SupportFAQView: View {
                 Section {
                     ForEach(items) { item in
                         DisclosureGroup(isExpanded: binding(for: item.id)) {
-                            Text(item.answer)
+                            Text(LocalizedStringKey(item.answer))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .padding(.vertical, 6)
                         } label: {
-                            Text(item.question)
+                            Text(LocalizedStringKey(item.question))
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(.primary)
                                 .padding(.vertical, 2)

@@ -5,6 +5,7 @@
 
 import EventKit
 import Foundation
+import SwiftUI
 
 enum ReminderUnit: String, CaseIterable, Identifiable, Hashable {
     case minutes = "Minutes"
@@ -13,6 +14,10 @@ enum ReminderUnit: String, CaseIterable, Identifiable, Hashable {
     case weeks = "Weeks"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 
     var secondsPerUnit: TimeInterval {
         switch self {
@@ -38,6 +43,28 @@ enum ReminderUnit: String, CaseIterable, Identifiable, Hashable {
             return isSingular ? "day" : "days"
         case .weeks:
             return isSingular ? "week" : "weeks"
+        }
+    }
+
+    func localizedBeforeText(for value: Int, locale: Locale) -> String {
+        let clamped = max(1, value)
+        switch self {
+        case .minutes:
+            return clamped == 1
+                ? String(localizedResource: "\(clamped) minute before", locale: locale)
+                : String(localizedResource: "\(clamped) minutes before", locale: locale)
+        case .hours:
+            return clamped == 1
+                ? String(localizedResource: "\(clamped) hour before", locale: locale)
+                : String(localizedResource: "\(clamped) hours before", locale: locale)
+        case .days:
+            return clamped == 1
+                ? String(localizedResource: "\(clamped) day before", locale: locale)
+                : String(localizedResource: "\(clamped) days before", locale: locale)
+        case .weeks:
+            return clamped == 1
+                ? String(localizedResource: "\(clamped) week before", locale: locale)
+                : String(localizedResource: "\(clamped) weeks before", locale: locale)
         }
     }
 }
@@ -101,6 +128,25 @@ enum EventReminder: Hashable {
         case .custom(let value, let unit):
             let clamped = max(1, value)
             return "\(clamped) \(unit.localizedUnitName(for: clamped)) before"
+        }
+    }
+
+    func localizedDisplayTitle(locale: Locale) -> String {
+        switch self {
+        case .none:
+            return String(localizedResource: "None", locale: locale)
+        case .atTime:
+            return String(localizedResource: "At time of event", locale: locale)
+        case .tenMinutesBefore:
+            return String(localizedResource: "10 minutes before", locale: locale)
+        case .thirtyMinutesBefore:
+            return String(localizedResource: "30 minutes before", locale: locale)
+        case .oneHourBefore:
+            return String(localizedResource: "1 hour before", locale: locale)
+        case .oneDayBefore:
+            return String(localizedResource: "1 day before", locale: locale)
+        case .custom(let value, let unit):
+            return unit.localizedBeforeText(for: value, locale: locale)
         }
     }
 

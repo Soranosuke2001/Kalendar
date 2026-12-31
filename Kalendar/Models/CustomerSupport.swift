@@ -4,11 +4,12 @@
 //
 
 import Foundation
+import SwiftUI
 
 nonisolated enum SupportConfiguration {
     /// Replace with your production support email address before release.
-    static let recipientEmail = "support@kalendar.app"
-    static let maxAttachments = 5
+    nonisolated static let recipientEmail = "support@kalendar.app"
+    nonisolated static let maxAttachments = 5
 }
 
 struct FAQItem: Identifiable, Hashable {
@@ -30,7 +31,7 @@ struct FAQItem: Identifiable, Hashable {
         FAQItem(
             id: "calendar-visibility",
             question: "How do I choose which calendars are visible?",
-            answer: "Open Settings, go to Calendar Display, and tap Calendars. You can toggle individual calendars on or off, or use Hide All and Show All to quickly filter what appears across Year, Month, Day, and Search views."
+            answer: "Open Settings, go to Calendar Display, and tap Calendars. You can toggle individual calendars on or off, or use Hide All and Show All to quickly filter what appears across Month, Week, Day, and Search views."
         ),
         FAQItem(
             id: "reminders-and-recurrence",
@@ -54,6 +55,10 @@ enum SupportTopic: String, CaseIterable, Identifiable, Hashable {
     case generalQuestion = "General Question"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 }
 
 struct SupportAttachment: Identifiable, Equatable {
