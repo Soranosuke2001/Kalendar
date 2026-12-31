@@ -260,8 +260,8 @@ final class CalendarViewModel {
 
     // MARK: - Formatting
 
-    var activeHeaderDate: Date {
-        switch displayMode {
+    func activeHeaderDate(for mode: CalendarDisplayMode) -> Date {
+        switch mode {
         case .year, .month:
             return displayedMonth
         case .week:
@@ -269,12 +269,24 @@ final class CalendarViewModel {
         }
     }
 
+    var activeHeaderDate: Date {
+        activeHeaderDate(for: displayMode)
+    }
+
+    func displayedMonthNumber(for mode: CalendarDisplayMode) -> Int {
+        calendar.component(.month, from: activeHeaderDate(for: mode))
+    }
+
     var displayedMonthNumber: Int {
-        calendar.component(.month, from: activeHeaderDate)
+        displayedMonthNumber(for: displayMode)
+    }
+
+    func displayedYear(for mode: CalendarDisplayMode) -> Int {
+        calendar.component(.year, from: activeHeaderDate(for: mode))
     }
 
     var displayedYear: Int {
-        calendar.component(.year, from: activeHeaderDate)
+        displayedYear(for: displayMode)
     }
 
     var monthNames: [String] {
@@ -288,30 +300,42 @@ final class CalendarViewModel {
         return Array(lower...upper)
     }
 
-    var headerMonthLabel: String {
+    func headerMonthLabel(for mode: CalendarDisplayMode) -> String {
         CalendarDateHelper.headerMonthLabel(
-            displayMode: displayMode,
+            displayMode: mode,
             displayedMonth: displayedMonth,
             selectedDate: selectedDate,
             calendar: calendar
         )
     }
 
-    var headerDayLabel: String {
+    var headerMonthLabel: String {
+        headerMonthLabel(for: displayMode)
+    }
+
+    func headerDayLabel(for mode: CalendarDisplayMode) -> String {
         CalendarDateHelper.headerDayLabel(
-            displayMode: displayMode,
+            displayMode: mode,
+            selectedDate: selectedDate,
+            calendar: calendar
+        )
+    }
+
+    var headerDayLabel: String {
+        headerDayLabel(for: displayMode)
+    }
+
+    func headerYearLabel(for mode: CalendarDisplayMode) -> String {
+        CalendarDateHelper.headerYearLabel(
+            displayMode: mode,
+            displayedYear: displayedYear(for: mode),
             selectedDate: selectedDate,
             calendar: calendar
         )
     }
 
     var headerYearLabel: String {
-        CalendarDateHelper.headerYearLabel(
-            displayMode: displayMode,
-            displayedYear: displayedYear,
-            selectedDate: selectedDate,
-            calendar: calendar
-        )
+        headerYearLabel(for: displayMode)
     }
 
     var selectedDateTitle: String {

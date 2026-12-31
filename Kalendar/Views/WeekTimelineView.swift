@@ -56,6 +56,7 @@ struct WeekTimelineView: View {
             dayTimelinePager
         }
         .onChange(of: viewModel.selectedDate) { _, newDate in
+            guard viewModel.displayMode == .week else { return }
             syncWeekPager(to: newDate)
             syncDayPager(to: newDate)
         }
@@ -84,6 +85,7 @@ struct WeekTimelineView: View {
         .scrollPosition(id: $scrolledWeekStart)
         .fixedSize(horizontal: false, vertical: true)
         .onScrollPhaseChange { _, newPhase in
+            guard viewModel.displayMode == .week else { return }
             if newPhase == .interacting {
                 programmaticWeekTarget = nil
             } else if newPhase == .idle {
@@ -94,7 +96,7 @@ struct WeekTimelineView: View {
             }
         }
         .onChange(of: scrolledWeekStart) { _, newWeekStart in
-            guard let newWeekStart else { return }
+            guard viewModel.displayMode == .week, let newWeekStart else { return }
             if let target = programmaticWeekTarget {
                 if newWeekStart == target {
                     programmaticWeekTarget = nil
@@ -121,6 +123,7 @@ struct WeekTimelineView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledDay)
         .onScrollPhaseChange { _, newPhase in
+            guard viewModel.displayMode == .week else { return }
             if newPhase == .interacting {
                 programmaticDayTarget = nil
             } else if newPhase == .idle {
@@ -131,7 +134,7 @@ struct WeekTimelineView: View {
             }
         }
         .onChange(of: scrolledDay) { _, newDay in
-            guard let newDay else { return }
+            guard viewModel.displayMode == .week, let newDay else { return }
             if let target = programmaticDayTarget {
                 if newDay == target {
                     programmaticDayTarget = nil

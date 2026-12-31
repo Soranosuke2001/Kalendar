@@ -9,7 +9,7 @@ struct YearCalendarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let viewModel: CalendarViewModel
-    var onSelectMonth: ((Date) -> Void)?
+    var onSelectMonth: ((Date, CGRect) -> Void)?
 
     private let windowRadius = 10
     private let recenterEdgeThreshold = 3
@@ -19,7 +19,7 @@ struct YearCalendarView: View {
     @State private var programmaticTargetYear: Int?
     @State private var yearPickerAnchorYear: Int?
 
-    init(viewModel: CalendarViewModel, onSelectMonth: ((Date) -> Void)? = nil) {
+    init(viewModel: CalendarViewModel, onSelectMonth: ((Date, CGRect) -> Void)? = nil) {
         self.viewModel = viewModel
         self.onSelectMonth = onSelectMonth
         _anchorYear = State(initialValue: viewModel.displayedYear)
@@ -47,6 +47,7 @@ struct YearCalendarView: View {
                 }
                 .scrollPosition(id: $scrolledYear, anchor: .center)
                 .onScrollPhaseChange { _, newPhase in
+                    guard viewModel.displayMode == .year else { return }
                     if newPhase == .interacting {
                         programmaticTargetYear = nil
                     } else if newPhase == .idle, let currentYear = scrolledYear {
@@ -54,7 +55,7 @@ struct YearCalendarView: View {
                     }
                 }
                 .onChange(of: scrolledYear) { _, newYear in
-                    guard let newYear else { return }
+                    guard viewModel.displayMode == .year, let newYear else { return }
                     if let target = programmaticTargetYear {
                         if newYear == target {
                             programmaticTargetYear = nil
@@ -66,11 +67,13 @@ struct YearCalendarView: View {
                     recenterWindowIfNeeded(for: newYear, edgeThreshold: 1)
                 }
                 .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
+                    guard viewModel.displayMode == .year else { return }
                     let targetYear = viewModel.displayedYear
                     guard programmaticTargetYear != targetYear else { return }
                     scrollToYear(targetYear, using: proxy)
                 }
                 .onChange(of: viewModel.displayedYear) { _, newYear in
+                    guard viewModel.displayMode == .year else { return }
                     guard scrolledYear != newYear, programmaticTargetYear != newYear else { return }
                     scrollToYear(newYear, using: proxy)
                 }
@@ -179,9 +182,9 @@ struct YearCalendarView: View {
                                     isCurrentMonth: viewModel.isCurrentMonth(monthStart),
                                     days: miniDayItems(for: monthStart),
                                     theme: theme
-                                ) {
+                                ) { cellFrame in
                                     if let onSelectMonth {
-                                        onSelectMonth(monthStart)
+                                        onSelectMonth(monthStart, cellFrame)
                                     } else {
                                         viewModel.openMonthFromYear(monthStart)
                                     }
@@ -233,31 +236,35 @@ private struct MiniMonthView: View {
     let isCurrentMonth: Bool
     let days: [MiniDayItem]
     let theme: CalendarTheme
-    let onTap: () -> Void
+    let onTap: (CGRect) -> Void
 
     var body: some View {
-        Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(monthLabel)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(
-                        isCurrentMonth
-                            ? theme.resolvedTodayHighlightColor
-                            : theme.resolvedDateTextColor(isCurrentMonth: true)
-                    )
-                    .lineLimit(1)
+        GeometryReader { geometry in
+            Button {
+                onTap(geometry.frame(in: .named(CalendarModeCoordinateSpace.name)))
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(monthLabel)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(
+                            isCurrentMonth
+                                ? theme.resolvedTodayHighlightColor
+                                : theme.resolvedDateTextColor(isCurrentMonth: true)
+                        )
+                        .lineLimit(1)
 
-                MiniMonthDaysCanvas(days: days, theme: theme)
-                    .equatable()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    MiniMonthDaysCanvas(days: days, theme: theme)
+                        .equatable()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityMonthLabel)
+            .accessibilityHint("Opens month view")
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityMonthLabel)
-        .accessibilityHint("Opens month view")
     }
 }
 

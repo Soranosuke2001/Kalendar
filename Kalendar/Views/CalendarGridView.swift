@@ -45,12 +45,13 @@ struct CalendarGridView: View {
                 .scrollPosition(id: $scrolledMonth, anchor: .center)
                 .frame(height: viewportHeight)
                 .onScrollPhaseChange { _, newPhase in
+                    guard viewModel.displayMode == .month else { return }
                     if newPhase == .interacting {
                         programmaticTargetMonth = nil
                     }
                 }
                 .onChange(of: scrolledMonth) { _, newMonth in
-                    guard let newMonth else { return }
+                    guard viewModel.displayMode == .month, let newMonth else { return }
                     if let target = programmaticTargetMonth {
                         if newMonth == target {
                             programmaticTargetMonth = nil
@@ -62,9 +63,11 @@ struct CalendarGridView: View {
                     recenterWindowIfNeeded(for: newMonth)
                 }
                 .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
+                    guard viewModel.displayMode == .month else { return }
                     scrollToMonth(viewModel.displayedMonth, using: proxy)
                 }
                 .onChange(of: viewModel.displayedMonth) { _, newMonth in
+                    guard viewModel.displayMode == .month else { return }
                     guard scrolledMonth != newMonth else { return }
                     scrollToMonth(newMonth, using: proxy)
                 }

@@ -11,7 +11,7 @@ Provides a **Year** view alongside **Month** and **Day** (week-strip + daily tim
 - **Clean Apple Calendar visual language:** Each mini-month displays day numbers aligned to `settings.weekStart` with themed **Today** highlighting (filled circle using `todayHighlightColor`) and **holiday date coloring** (`holidayDateTextColor`), without event dots.
 - **Tap month to open Month view:** Tapping any mini-month in any visible year switches to **Month** view for that exact month and year, selecting today if it is the current month or the 1st of that month otherwise.
 - **Header & Today integration:** In Year mode, `CalendarView` hides the top `navigationHeader` so each year appears once. Tapping any inline year header opens `YearPickerPopoverView`, and picking a year or tapping **Today** smoothly scrolls to that year (or recenters the sliding window directly for distant jumps).
-- **Simple crossfade transitions:** Switching between Year, Month, and Day (via the segmented control or tapping a mini-month in Year view) uses a simple `.opacity` crossfade (`0.2s` ease-in-out, `0.14s` when Reduce Motion is enabled).
+- **Directional zoom transitions:** Switching between Year, Month, and Day (via the segmented control or tapping a mini-month in Year view) uses directional, reversible focal zoom transitions anchored on the target month cell or selected week row, with an `.opacity` crossfade fallback (`0.14s`) when Reduce Motion is enabled (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
 
 ## Architecture & Key Types
 
@@ -33,11 +33,11 @@ Provides a **Year** view alongside **Month** and **Day** (week-strip + daily tim
   - Renders a continuous vertical `ScrollView` (`LazyVStack(spacing: 0)`, `.scrollTargetLayout()`, `.scrollPosition(id: $scrolledYear, anchor: .center)`) over a sliding ±10-year window (`recenterEdgeThreshold = 3`, deferred until scroll `.idle` with a hard-edge fallback and guarded against year `1`).
   - Each year section renders a tappable inline year header (opening `YearPickerPopoverView`), divider, and 4×3 grid of `MiniMonthView` items (`MiniMonthDaysCanvas`), sized to the available viewport height (`max(geometry.size.height, 420)`).
   - Syncs `scrolledYear` back to `viewModel.setDisplayedYear(_:)` during user drags, ignores intermediate years during animated programmatic jumps, respects `accessibilityReduceMotion`, and recenters `anchorYear` for distant jumps.
-  - Accepts an optional `onSelectMonth` callback so `CalendarView` owns the single mode-switch animation for both segmented-control and Year → Month transitions.
+  - Accepts an optional `onSelectMonth` callback passing the tapped month start and its frame in `CalendarModeCoordinateSpace.name` so `CalendarView` drives focal zoom transitions for both segmented-control and Year → Month taps.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Hides `navigationHeader` and renders `YearCalendarView(viewModel:onSelectMonth:)` directly when `displayMode == .year`, while keeping Month and Week views unchanged.
   - Shares `YearPickerPopoverView` with `YearCalendarView`.
-  - Applies a uniform `.opacity` crossfade (`modeSwitchAnimation`) across all display mode switches (`Year`, `Month`, `Week`) and Year → Month mini-month taps.
+  - Applies directional, reversible focal zoom transitions across `Year`, `Month`, and `Week` switches (and Year → Month mini-month taps), falling back to an `.opacity` crossfade under Reduce Motion (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
 
 ## Edge Cases Handled
 

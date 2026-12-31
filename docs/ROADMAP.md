@@ -25,9 +25,10 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **MainActor Isolation & Test Fixes** (PR #23): Fixed `SupportConfiguration` actor isolation warnings and `CalendarViewModelTests` DST helper call
 - [x] **In-App Language Settings** (PR #20, spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 - [x] **Day View Header & Interactive Horizontal Paging** (PR #25, spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Display the selected date's full month, day, and year in Day view (`December 31, 2026` / `2026年 12月 31日`) while keeping Month and Year tappable, with touch-tracking horizontal paging on the week strip (by week) and day timeline (by day) backed by adjacent-week pre-fetching
+- [x] **UI Polish — Custom Theme Badge, Selected Date Highlight & Blue Submission Buttons** (PR #26, spec: [docs/specs/theming.md](./specs/theming.md)): Show `Custom` in Settings when the calendar theme is customized, style selected non-today dates with the same highlight circle/contrast color as selected Today, and use prominent blue-tinted buttons (`.borderedProminent` + `.tint(.blue)`) for `Add`, `Save`, `Done`, and `Send Support Request` actions
 
 ## In Progress
-- [ ] **UI Polish — Custom Theme Badge, Selected Date Highlight & Blue Submission Buttons** (spec: [docs/specs/theming.md](./specs/theming.md)): Show `Custom` in Settings when the calendar theme is customized, style selected non-today dates with the same highlight circle/contrast color as selected Today, and use prominent blue-tinted buttons (`.borderedProminent` + `.tint(.blue)`) for `Add`, `Save`, `Done`, and `Send Support Request` actions
+- [ ] **Mode Zoom Transitions** (spec: [docs/specs/mode-zoom-transitions.md](./specs/mode-zoom-transitions.md)): Directional, reversible focal zoom transitions across Year ↔ Month (anchored on the selected/tapped month cell), Month ↔ Day (anchored on the selected date's week row), and direct Year ↔ Day, with Reduce Motion opacity fallback
 
 ## Future Backlog (Unordered)
 

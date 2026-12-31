@@ -27,6 +27,17 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     var localizedTitle: LocalizedStringKey {
         LocalizedStringKey(displayName)
     }
+
+    var hierarchyDepth: Int {
+        switch self {
+        case .year:
+            return 0
+        case .month:
+            return 1
+        case .week:
+            return 2
+        }
+    }
 }
 
 enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {
