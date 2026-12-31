@@ -6,22 +6,39 @@
 import SwiftUI
 
 struct WeekTimelineView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
+
+    @State private var weekSlideEdge: Edge = .trailing
+    @State private var daySlideEdge: Edge = .trailing
 
     private var theme: CalendarTheme {
         viewModel.settings.theme
     }
 
+    private func slideTransition(from edge: Edge) -> AnyTransition {
+        reduceMotion ? .opacity : .push(from: edge)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            weekHeaderStrip
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
-                .contentShape(Rectangle())
-                .onHorizontalSwipe(
-                    onNext: { viewModel.goToNext() },
-                    onPrevious: { viewModel.goToPrevious() }
-                )
+            ZStack {
+                weekHeaderStrip
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
+                    .id(viewModel.daysInSelectedWeek.first)
+                    .transition(slideTransition(from: weekSlideEdge))
+            }
+            .clipped()
+            .contentShape(Rectangle())
+            .onHorizontalSwipe(
+                onDirectionDetected: { direction in
+                    weekSlideEdge = direction.pushEdge
+                    daySlideEdge = direction.pushEdge
+                },
+                onNext: { viewModel.goToNext() },
+                onPrevious: { viewModel.goToPrevious() }
+            )
 
             Divider()
 
@@ -35,18 +52,26 @@ struct WeekTimelineView: View {
                 Divider()
             }
 
-            HourlyTimelineView(
-                date: viewModel.selectedDate,
-                layouts: viewModel.selectedDayTimedLayouts,
-                calendar: viewModel.calendar,
-                timeFormat: viewModel.settings.timeFormat,
-                theme: theme,
-                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
-            ) { event in
-                viewModel.activeSheet = .editEvent(event)
+            ZStack {
+                HourlyTimelineView(
+                    date: viewModel.selectedDate,
+                    layouts: viewModel.selectedDayTimedLayouts,
+                    calendar: viewModel.calendar,
+                    timeFormat: viewModel.settings.timeFormat,
+                    theme: theme,
+                    currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
+                ) { event in
+                    viewModel.activeSheet = .editEvent(event)
+                }
+                .id(viewModel.selectedDate)
+                .transition(slideTransition(from: daySlideEdge))
             }
-            .id(viewModel.selectedDate)
+            .clipped()
             .onHorizontalSwipe(
+                onDirectionDetected: { direction in
+                    daySlideEdge = direction.pushEdge
+                    weekSlideEdge = direction.pushEdge
+                },
                 onNext: { viewModel.goToNextDay() },
                 onPrevious: { viewModel.goToPreviousDay() }
             )
@@ -62,6 +87,7 @@ struct WeekTimelineView: View {
                 let colors = viewModel.eventColors(for: day)
 
                 Button {
+                    daySlideEdge = day >= viewModel.selectedDate ? .trailing : .leading
                     withAnimation(.snappy(duration: 0.2)) {
                         viewModel.selectDate(day)
                     }

@@ -303,23 +303,50 @@ private struct TimelineEventBlock: View {
     }
 }
 
+enum HorizontalSwipeDirection: Equatable {
+    case next
+    case previous
+
+    var pushEdge: Edge {
+        switch self {
+        case .next:
+            return .trailing
+        case .previous:
+            return .leading
+        }
+    }
+}
+
 extension View {
     func onHorizontalSwipe(
+        onDirectionDetected: ((HorizontalSwipeDirection) -> Void)? = nil,
         onNext: @escaping () -> Void,
         onPrevious: @escaping () -> Void
     ) -> some View {
         simultaneousGesture(
             DragGesture(minimumDistance: 24)
+                .onChanged { value in
+                    guard let onDirectionDetected else { return }
+                    let horizontal = value.translation.width
+                    let vertical = value.translation.height
+                    guard abs(horizontal) > 12, abs(horizontal) > abs(vertical) else {
+                        return
+                    }
+                    onDirectionDetected(horizontal < 0 ? .next : .previous)
+                }
                 .onEnded { value in
                     let horizontal = value.translation.width
                     let vertical = value.translation.height
                     guard abs(horizontal) > 50, abs(horizontal) > abs(vertical) * 1.5 else {
                         return
                     }
+                    let direction: HorizontalSwipeDirection = horizontal < 0 ? .next : .previous
+                    onDirectionDetected?(direction)
                     withAnimation(.snappy(duration: 0.25)) {
-                        if horizontal < 0 {
+                        switch direction {
+                        case .next:
                             onNext()
-                        } else {
+                        case .previous:
                             onPrevious()
                         }
                     }
