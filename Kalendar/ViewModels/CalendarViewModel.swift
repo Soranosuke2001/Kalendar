@@ -741,7 +741,7 @@ final class CalendarViewModel {
         notes: String?,
         calendarIdentifier: String?,
         reminder: EventReminder,
-        recurrence: EventRecurrence = .never,
+        recurrence: EventRecurrence? = nil,
         span: EKSpan
     ) {
         guard canModifyEvent(originalEvent) else {
@@ -760,7 +760,7 @@ final class CalendarViewModel {
                 notes: notes,
                 calendarIdentifier: calendarIdentifier,
                 reminder: reminder,
-                recurrence: recurrence,
+                recurrence: recurrence ?? originalEvent.recurrence,
                 span: span,
                 calendar: calendar
             )

@@ -237,7 +237,7 @@ final class CalendarService: CalendarServicing {
         notes: String?,
         calendarIdentifier: String?,
         reminder: EventReminder,
-        recurrence: EventRecurrence = .never,
+        recurrence: EventRecurrence,
         span: EKSpan,
         calendar: Calendar = .current
     ) throws {
