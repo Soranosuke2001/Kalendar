@@ -222,10 +222,13 @@ final class CalendarViewModel {
 
         case .week:
             if let weekInterval = calendar.dateInterval(of: .weekOfYear, for: selectedDate) {
-                return (weekInterval.start, weekInterval.end)
+                let start = calendar.date(byAdding: .day, value: -7, to: weekInterval.start) ?? weekInterval.start
+                let end = calendar.date(byAdding: .day, value: 7, to: weekInterval.end) ?? weekInterval.end
+                return (start, end)
             }
-            let start = calendar.startOfDay(for: selectedDate)
-            let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+            let start = calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: selectedDate))
+                ?? calendar.startOfDay(for: selectedDate)
+            let end = calendar.date(byAdding: .day, value: 21, to: start) ?? start
             return (start, end)
         }
     }
@@ -265,7 +268,14 @@ final class CalendarViewModel {
             displayMode: displayMode,
             displayedMonth: displayedMonth,
             selectedDate: selectedDate,
-            weekDays: daysInSelectedWeek,
+            calendar: calendar
+        )
+    }
+
+    var headerDayLabel: String {
+        CalendarDateHelper.headerDayLabel(
+            displayMode: displayMode,
+            selectedDate: selectedDate,
             calendar: calendar
         )
     }
@@ -274,7 +284,7 @@ final class CalendarViewModel {
         CalendarDateHelper.headerYearLabel(
             displayMode: displayMode,
             displayedYear: displayedYear,
-            weekDays: daysInSelectedWeek,
+            selectedDate: selectedDate,
             calendar: calendar
         )
     }
@@ -321,8 +331,24 @@ final class CalendarViewModel {
         calendar.component(.year, from: referenceNow) == year
     }
 
+    func weekStart(for date: Date) -> Date {
+        CalendarDateHelper.weekStart(for: date, calendar: calendar)
+    }
+
+    func weekWindow(centeredOn anchor: Date, radius: Int = 12) -> [Date] {
+        CalendarDateHelper.weekWindow(centeredOn: anchor, radius: radius, calendar: calendar)
+    }
+
+    func dayWindow(centeredOn anchor: Date, radius: Int = 21) -> [Date] {
+        CalendarDateHelper.dayWindow(centeredOn: anchor, radius: radius, calendar: calendar)
+    }
+
+    func daysInWeek(containing date: Date) -> [Date] {
+        CalendarDateHelper.daysInWeek(containing: date, calendar: calendar)
+    }
+
     var daysInSelectedWeek: [Date] {
-        CalendarDateHelper.daysInWeek(containing: selectedDate, calendar: calendar)
+        daysInWeek(containing: selectedDate)
     }
 
     // MARK: - Event Queries
@@ -473,6 +499,20 @@ final class CalendarViewModel {
         case .week:
             shiftSelectedDate(by: 7)
         }
+    }
+
+    func selectWeek(startingAt targetWeekStart: Date) {
+        let normalizedTarget = weekStart(for: targetWeekStart)
+        let currentWeekStart = weekStart(for: selectedDate)
+        guard !calendar.isDate(normalizedTarget, inSameDayAs: currentWeekStart) else {
+            return
+        }
+        let weekdayOffset = max(
+            0,
+            min(6, calendar.dateComponents([.day], from: currentWeekStart, to: selectedDate).day ?? 0)
+        )
+        let targetDate = calendar.date(byAdding: .day, value: weekdayOffset, to: normalizedTarget) ?? normalizedTarget
+        selectDate(targetDate)
     }
 
     func goToToday() {

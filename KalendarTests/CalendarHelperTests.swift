@@ -9,80 +9,116 @@ import Testing
 
 @MainActor
 struct CalendarHelperTests {
-    @Test func headerLabelsCoverYearMonthAndWeekSpanVariants() {
+    @Test func headerLabelsCoverYearMonthAndSelectedDayVariants() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
 
-        // Same-month week (Jun 14 – Jun 20, 2026)
+        // Same-month date (Jun 15, 2026)
         let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
         let juneMonth = TestFixtures.date(2026, 6, 1, calendar: calendar)
-        let sameMonthWeek = CalendarDateHelper.daysInWeek(containing: june15, calendar: calendar)
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .month,
             displayedMonth: juneMonth,
             selectedDate: june15,
-            weekDays: sameMonthWeek,
             calendar: calendar
         ) == "June")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .month,
+            selectedDate: june15,
+            calendar: calendar
+        ) == "")
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .week,
             displayedMonth: juneMonth,
             selectedDate: june15,
-            weekDays: sameMonthWeek,
             calendar: calendar
         ) == "June")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .week,
+            selectedDate: june15,
+            calendar: calendar
+        ) == "15")
         #expect(CalendarDateHelper.headerYearLabel(
             displayMode: .week,
             displayedYear: 2026,
-            weekDays: sameMonthWeek,
+            selectedDate: june15,
             calendar: calendar
         ) == "2026")
 
-        // Cross-month same-year week (Jun 28 – Jul 4, 2026)
+        // Cross-month same-year week (Jun 28 – Jul 4, 2026): reflects selected date (Jul 1, 2026)
         let july1 = TestFixtures.date(2026, 7, 1, calendar: calendar)
-        let crossMonthWeek = CalendarDateHelper.daysInWeek(containing: july1, calendar: calendar)
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .week,
             displayedMonth: TestFixtures.date(2026, 7, 1, calendar: calendar),
             selectedDate: july1,
-            weekDays: crossMonthWeek,
             calendar: calendar
-        ) == "Jun – Jul")
+        ) == "July")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .week,
+            selectedDate: july1,
+            calendar: calendar
+        ) == "1")
         #expect(CalendarDateHelper.headerYearLabel(
             displayMode: .week,
             displayedYear: 2026,
-            weekDays: crossMonthWeek,
+            selectedDate: july1,
             calendar: calendar
         ) == "2026")
 
-        // Cross-year week (Dec 27, 2026 – Jan 2, 2027)
+        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): reflects selected date on either side of rollover
         let dec30 = TestFixtures.date(2026, 12, 30, calendar: calendar)
-        let crossYearWeek = CalendarDateHelper.daysInWeek(containing: dec30, calendar: calendar)
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .week,
             displayedMonth: TestFixtures.date(2026, 12, 1, calendar: calendar),
             selectedDate: dec30,
-            weekDays: crossYearWeek,
             calendar: calendar
-        ) == "Dec – Jan")
+        ) == "December")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .week,
+            selectedDate: dec30,
+            calendar: calendar
+        ) == "30")
         #expect(CalendarDateHelper.headerYearLabel(
             displayMode: .week,
             displayedYear: 2026,
-            weekDays: crossYearWeek,
+            selectedDate: dec30,
             calendar: calendar
-        ) == "2026 – 2027")
+        ) == "2026")
 
-        // Year mode omits the month label and shows the single year
+        let jan1 = TestFixtures.date(2027, 1, 1, calendar: calendar)
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .week,
+            displayedMonth: TestFixtures.date(2027, 1, 1, calendar: calendar),
+            selectedDate: jan1,
+            calendar: calendar
+        ) == "January")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .week,
+            selectedDate: jan1,
+            calendar: calendar
+        ) == "1")
+        #expect(CalendarDateHelper.headerYearLabel(
+            displayMode: .week,
+            displayedYear: 2027,
+            selectedDate: jan1,
+            calendar: calendar
+        ) == "2027")
+
+        // Year mode omits month and day labels and shows the single year
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .year,
             displayedMonth: juneMonth,
             selectedDate: june15,
-            weekDays: sameMonthWeek,
+            calendar: calendar
+        ) == "")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .year,
+            selectedDate: june15,
             calendar: calendar
         ) == "")
         #expect(CalendarDateHelper.headerYearLabel(
             displayMode: .year,
             displayedYear: 2026,
-            weekDays: sameMonthWeek,
+            selectedDate: june15,
             calendar: calendar
         ) == "2026")
     }
@@ -92,15 +128,24 @@ struct CalendarHelperTests {
         let japaneseCalendar = AppLanguage.japanese.configuredCalendar(from: base)
         let june15 = TestFixtures.date(2026, 6, 15, calendar: japaneseCalendar)
         let juneMonth = TestFixtures.date(2026, 6, 1, calendar: japaneseCalendar)
-        let week = CalendarDateHelper.daysInWeek(containing: june15, calendar: japaneseCalendar)
 
         #expect(CalendarDateHelper.headerMonthLabel(
             displayMode: .month,
             displayedMonth: juneMonth,
             selectedDate: june15,
-            weekDays: week,
             calendar: japaneseCalendar
         ) == "6月")
+        #expect(CalendarDateHelper.headerMonthLabel(
+            displayMode: .week,
+            displayedMonth: juneMonth,
+            selectedDate: june15,
+            calendar: japaneseCalendar
+        ) == "6月")
+        #expect(CalendarDateHelper.headerDayLabel(
+            displayMode: .week,
+            selectedDate: june15,
+            calendar: japaneseCalendar
+        ) == "15")
 
         let weekdays = CalendarDateHelper.weekdaySymbols(calendar: japaneseCalendar)
         #expect(weekdays.count == 7)
@@ -127,6 +172,29 @@ struct CalendarHelperTests {
         #expect(CalendarDateHelper.yearWindow(centeredOn: 2, radius: 5) == [1, 2, 3, 4, 5, 6, 7])
         #expect(CalendarDateHelper.yearWindow(centeredOn: 0, radius: 2) == [1, 2, 3])
         #expect(CalendarDateHelper.yearWindow(centeredOn: 2026, radius: -3) == [2026])
+    }
+
+    @Test func weekAndDayWindowsGenerateContiguousDatesAcrossYearRollover() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let dec31 = TestFixtures.date(2026, 12, 31, hour: 15, calendar: calendar)
+
+        // Week containing Thu Dec 31, 2026 starts Sun Dec 27, 2026.
+        let weekStart = CalendarDateHelper.weekStart(for: dec31, calendar: calendar)
+        #expect(weekStart == TestFixtures.date(2026, 12, 27, calendar: calendar))
+
+        let weeks = CalendarDateHelper.weekWindow(centeredOn: dec31, radius: 1, calendar: calendar)
+        #expect(weeks == [
+            TestFixtures.date(2026, 12, 20, calendar: calendar),
+            TestFixtures.date(2026, 12, 27, calendar: calendar),
+            TestFixtures.date(2027, 1, 3, calendar: calendar)
+        ])
+
+        let days = CalendarDateHelper.dayWindow(centeredOn: dec31, radius: 1, calendar: calendar)
+        #expect(days == [
+            TestFixtures.date(2026, 12, 30, calendar: calendar),
+            TestFixtures.date(2026, 12, 31, calendar: calendar),
+            TestFixtures.date(2027, 1, 1, calendar: calendar)
+        ])
     }
 
     @Test func timelineLayoutEngineAssignsColumnsClampsMidnightAndIgnoresAllDay() {
