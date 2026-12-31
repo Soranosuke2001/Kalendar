@@ -332,7 +332,7 @@ struct CalendarViewModelTests {
     }
 
     @Test func weekVisibleDateRangeHandlesDSTSpringForwardAndFallBack() {
-        let pacific = TestFixtures.calendar(firstWeekday: 1, timeZoneIdentifier: "America/Los_Angeles")
+        let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles", firstWeekday: 1)
         let cases: [(Int, Int, Int, TimeInterval)] = [
             (2026, 3, 8, 167 * 3600),   // US DST spring-forward week (167 hours)
             (2026, 11, 1, 169 * 3600)   // US DST fall-back week (169 hours)
