@@ -371,9 +371,11 @@ struct CalendarView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.blue)
             } else if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
                 Link("Open Settings", destination: settingsURL)
                     .buttonStyle(.borderedProminent)
+                    .tint(.blue)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

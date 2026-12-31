@@ -27,7 +27,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Day View Header & Interactive Horizontal Paging** (PR #25, spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Display the selected date's full month, day, and year in Day view (`December 31, 2026` / `2026年 12月 31日`) while keeping Month and Year tappable, with touch-tracking horizontal paging on the week strip (by week) and day timeline (by day) backed by adjacent-week pre-fetching
 
 ## In Progress
-*(None currently)*
+- [ ] **UI Polish — Custom Theme Badge, Selected Date Highlight & Blue Submission Buttons** (spec: [docs/specs/theming.md](./specs/theming.md)): Show `Custom` beside active theme swatches in Settings when customized, style selected non-today dates with the same highlight circle/contrast color as selected Today, and use prominent blue-tinted buttons (`.borderedProminent` + `.tint(.blue)`) for `Add`, `Save`, `Done`, and `Send Support Request` actions
 
 ## Future Backlog (Unordered)
 

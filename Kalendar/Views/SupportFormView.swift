@@ -173,6 +173,7 @@ struct SupportFormView: View {
                         .frame(maxWidth: 220)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.blue)
                 .controlSize(.large)
                 .disabled(true)
 
@@ -262,14 +263,16 @@ struct SupportFormView: View {
                 Button {
                     submitSupportRequest()
                 } label: {
-                    HStack {
-                        Spacer()
-                        Text("Send Support Request")
-                            .fontWeight(.semibold)
-                        Spacer()
-                    }
+                    Text("Send Support Request")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(.blue)
+                .controlSize(.large)
                 .disabled(!viewModel.canSubmit)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             } footer: {
                 Text("Submissions are sent to \(viewModel.recipientEmail).")
             }
