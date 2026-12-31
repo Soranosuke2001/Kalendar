@@ -482,6 +482,20 @@ final class CalendarViewModel {
         }
     }
 
+    func goToPreviousDay() {
+        guard let previousDay = calendar.date(byAdding: .day, value: -1, to: selectedDate) else {
+            return
+        }
+        selectDate(previousDay)
+    }
+
+    func goToNextDay() {
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: selectedDate) else {
+            return
+        }
+        selectDate(nextDay)
+    }
+
     func goToToday() {
         let today = calendar.startOfDay(for: .now)
         selectedDate = today

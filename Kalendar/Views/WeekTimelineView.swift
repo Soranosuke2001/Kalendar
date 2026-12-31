@@ -47,8 +47,8 @@ struct WeekTimelineView: View {
             }
             .id(viewModel.selectedDate)
             .onHorizontalSwipe(
-                onNext: { viewModel.goToNext() },
-                onPrevious: { viewModel.goToPrevious() }
+                onNext: { viewModel.goToNextDay() },
+                onPrevious: { viewModel.goToPreviousDay() }
             )
         }
     }
