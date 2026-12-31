@@ -41,7 +41,7 @@ Replaces the uniform `.opacity` crossfade between **Year**, **Month**, and **Day
 ## Edge Cases Handled
 
 - **Scrolled Year view tap:** Tapping any mini-month (including in a partially scrolled adjacent year) captures its exact screen frame in the mode container coordinate space and anchors the zoom directly on the tapped cell.
-- **Selected date outside scrolled Month view:** If the user scrolls `CalendarGridView` away from `selectedDate`'s month and taps Day, `monthWeekRow(for:in:calendar:)` returns `nil` and falls back cleanly to row `0` (`offsetY == 0`).
+- **Selected date outside scrolled Month view:** If the user scrolls `CalendarGridView` away from `selectedDate`'s month and taps Day, `monthWeekRow(for:in:calendar:)` returns `nil` and falls back cleanly to row `0`'s alignment with the Day week strip.
 - **Day → Month / Day → Year alignment:** Uses `selectedDate`'s month as the reference month when resolving the zoom anchor, matching `CalendarViewModel.displayMode`'s alignment of `displayedMonth` to `selectedDate`.
 - **Rapid consecutive switches:** Every transition carries a unique `UUID`; starting a new transition mid-flight cleanly supersedes the previous one and ignores stale completion callbacks.
 - **Header & popover stability:** Outgoing `.month`/`.week` layers bind headers to their own mode and scope `YearPickerPopoverView` presentation to `viewModel.displayMode == mode`, preventing blanked headers or competing popovers.
