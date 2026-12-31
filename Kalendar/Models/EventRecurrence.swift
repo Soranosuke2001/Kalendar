@@ -173,6 +173,20 @@ enum RecurrenceWeekday: Int, CaseIterable, Identifiable, Hashable, Comparable {
             return "Saturday"
         }
     }
+
+    func shortSymbol(calendar: Calendar) -> String {
+        let symbols = calendar.shortWeekdaySymbols
+        let index = rawValue - 1
+        guard symbols.indices.contains(index) else { return shortSymbol }
+        return symbols[index]
+    }
+
+    func fullName(calendar: Calendar) -> String {
+        let symbols = calendar.weekdaySymbols
+        let index = rawValue - 1
+        guard symbols.indices.contains(index) else { return fullName }
+        return symbols[index]
+    }
 }
 
 enum RecurrenceEnd: Hashable {
@@ -264,7 +278,7 @@ struct CustomRecurrenceRule: Hashable {
             let ordered = RecurrenceWeekday
                 .orderedWeekdays(startingWith: calendar.firstWeekday)
                 .filter { weekdays.contains($0) }
-            let dayList = ordered.map(\.shortSymbol).joined(separator: ", ")
+            let dayList = ordered.map { $0.shortSymbol(calendar: calendar) }.joined(separator: ", ")
             result += " on \(dayList)"
         }
 
@@ -276,6 +290,7 @@ struct CustomRecurrenceRule: Hashable {
                 Date.FormatStyle(
                     date: .abbreviated,
                     time: .omitted,
+                    locale: calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 )

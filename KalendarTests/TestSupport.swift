@@ -116,6 +116,7 @@ final class StubCalendarService: CalendarServicing {
     var defaultCalendar: CalendarItem?
 
     var requestAccessResult: Bool
+    var pendingAuthorizationStatus: EKAuthorizationStatus?
     var fetchedEvents: [CalendarEvent]
     var mutationError: Error?
 
@@ -139,6 +140,13 @@ final class StubCalendarService: CalendarServicing {
     func requestAccess() async -> Bool {
         authorizationStatus = requestAccessResult ? .fullAccess : .denied
         return requestAccessResult
+    }
+
+    func refreshAuthorizationStatus() {
+        if let pendingAuthorizationStatus, pendingAuthorizationStatus != authorizationStatus {
+            authorizationStatus = pendingAuthorizationStatus
+            storeChangeToken = UUID()
+        }
     }
 
     func isCalendarEnabled(_ calendarIdentifier: String) -> Bool {

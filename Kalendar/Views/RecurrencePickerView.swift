@@ -91,6 +91,7 @@ struct CustomRecurrenceView: View {
         var id: String { rawValue }
     }
 
+    @Environment(\.dismiss) private var dismiss
     @Binding var recurrence: EventRecurrence
     let eventStartDate: Date
     let calendar: Calendar
@@ -203,7 +204,7 @@ struct CustomRecurrenceView: View {
                             toggleWeekday(day)
                         } label: {
                             HStack {
-                                Text(day.fullName)
+                                Text(day.fullName(calendar: calendar))
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 if weekdays.contains(day) {
@@ -243,8 +244,16 @@ struct CustomRecurrenceView: View {
         }
         .navigationTitle("Custom Repeat")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            syncRecurrence()
+        .toolbar {
+            if recurrence != .custom(currentRule) {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Apply") {
+                        syncRecurrence()
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
         }
         .onChange(of: frequency) { _, _ in
             syncRecurrence()

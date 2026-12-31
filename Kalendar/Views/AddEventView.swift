@@ -37,6 +37,7 @@ struct AddEventView: View {
     private let editingEvent: CalendarEvent?
     private let isReadOnly: Bool
     private let writableCalendars: [CalendarItem]
+    private let defaultDurationMinutes: Int
     private let calendar: Calendar
     private let timeFormat: TimeFormatOption
     private let onSave: (_ draft: EventDraft, _ span: EKSpan) -> Void
@@ -58,6 +59,7 @@ struct AddEventView: View {
         self.editingEvent = editingEvent
         self.isReadOnly = isReadOnly
         self.writableCalendars = writableCalendars
+        self.defaultDurationMinutes = max(1, defaultDurationMinutes)
         self.calendar = calendar
         self.timeFormat = timeFormat
         self.onSave = onSave
@@ -111,6 +113,15 @@ struct AddEventView: View {
         editingEvent != nil
     }
 
+    private var didChangeRecurrence: Bool {
+        guard let editingEvent else { return false }
+        return recurrence != editingEvent.recurrence
+    }
+
+    private var hasNoWritableCalendarForNewEvent: Bool {
+        !isEditing && writableCalendars.isEmpty
+    }
+
     private var navigationTitleText: String {
         if isReadOnly {
             return "Event Details"
@@ -130,13 +141,32 @@ struct AddEventView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     }
+                } else if hasNoWritableCalendarForNewEvent {
+                    Section {
+                        Label(
+                            "No writable calendars are available.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section {
-                    TextField("Title", text: $title)
-                    TextField("Location", text: $location)
+                    if isReadOnly {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .textSelection(.enabled)
+                        if !location.isEmpty {
+                            Label(location, systemImage: "mappin.and.ellipse")
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    } else {
+                        TextField("Title", text: $title)
+                        TextField("Location", text: $location)
+                    }
                 }
-                .disabled(isReadOnly)
 
                 Section {
                     Toggle("All-day", isOn: $isAllDay)
@@ -158,13 +188,7 @@ struct AddEventView: View {
                 .disabled(isReadOnly)
 
                 Section {
-                    NavigationLink {
-                        RecurrencePickerView(
-                            recurrence: $recurrence,
-                            eventStartDate: startDate,
-                            calendar: calendar
-                        )
-                    } label: {
+                    if isReadOnly {
                         HStack {
                             Text("Repeat")
                             Spacer()
@@ -172,11 +196,7 @@ struct AddEventView: View {
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.trailing)
                         }
-                    }
 
-                    NavigationLink {
-                        ReminderPickerView(reminder: $reminder)
-                    } label: {
                         HStack {
                             Text("Reminder")
                             Spacer()
@@ -184,29 +204,64 @@ struct AddEventView: View {
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.trailing)
                         }
-                    }
+                    } else {
+                        NavigationLink {
+                            RecurrencePickerView(
+                                recurrence: $recurrence,
+                                eventStartDate: startDate,
+                                calendar: calendar
+                            )
+                        } label: {
+                            HStack {
+                                Text("Repeat")
+                                Spacer()
+                                Text(recurrence.displayTitle(calendar: calendar))
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                        }
 
-                    if !isReadOnly && !writableCalendars.isEmpty {
-                        Picker("Calendar", selection: $selectedCalendarIdentifier) {
-                            ForEach(writableCalendars) { item in
-                                HStack(spacing: 8) {
-                                    Circle()
-                                        .fill(item.color)
-                                        .frame(width: 10, height: 10)
-                                    Text(item.title)
+                        NavigationLink {
+                            ReminderPickerView(reminder: $reminder)
+                        } label: {
+                            HStack {
+                                Text("Reminder")
+                                Spacer()
+                                Text(reminder.displayTitle)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                            }
+                        }
+
+                        if !writableCalendars.isEmpty {
+                            Picker("Calendar", selection: $selectedCalendarIdentifier) {
+                                ForEach(writableCalendars) { item in
+                                    HStack(spacing: 8) {
+                                        Circle()
+                                            .fill(item.color)
+                                            .frame(width: 10, height: 10)
+                                        Text(item.title)
+                                    }
+                                    .tag(item.id)
                                 }
-                                .tag(item.id)
                             }
                         }
                     }
                 }
-                .disabled(isReadOnly)
 
-                Section("Notes") {
-                    TextField("Add notes...", text: $notes, axis: .vertical)
-                        .lineLimit(3...6)
+                if !isReadOnly || !notes.isEmpty {
+                    Section("Notes") {
+                        if isReadOnly {
+                            Text(notes)
+                                .font(.body)
+                                .foregroundStyle(.primary)
+                                .textSelection(.enabled)
+                        } else {
+                            TextField("Add notes...", text: $notes, axis: .vertical)
+                                .lineLimit(3...6)
+                        }
+                    }
                 }
-                .disabled(isReadOnly)
 
                 if isEditing && !isReadOnly && onDelete != nil {
                     Section {
@@ -232,7 +287,10 @@ struct AddEventView: View {
                             handleSaveTapped()
                         }
                         .fontWeight(.semibold)
-                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(
+                            title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                || hasNoWritableCalendarForNewEvent
+                        )
                     }
                 }
             }
@@ -241,8 +299,10 @@ struct AddEventView: View {
                 isPresented: $isShowingRecurrenceDialog,
                 titleVisibility: .visible
             ) {
-                Button("This Event Only") {
-                    commitSave(span: .thisEvent)
+                if !didChangeRecurrence {
+                    Button("This Event Only") {
+                        commitSave(span: .thisEvent)
+                    }
                 }
 
                 Button("Future Events") {
@@ -251,7 +311,11 @@ struct AddEventView: View {
 
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Do you want to save changes for this event only, or for this and future events?")
+                if didChangeRecurrence {
+                    Text("Changing the repeat schedule applies to this and all future events.")
+                } else {
+                    Text("Do you want to save changes for this event only, or for this and future events?")
+                }
             }
             .confirmationDialog(
                 editingEvent?.isRecurring == true ? "Delete Recurring Event" : "Delete Event",
@@ -281,9 +345,17 @@ struct AddEventView: View {
                     Text("Are you sure you want to delete this event?")
                 }
             }
-            .onChange(of: startDate) { _, newStart in
+            .onChange(of: startDate) { oldStart, newStart in
                 if endDate < newStart {
-                    endDate = calendar.date(byAdding: .hour, value: 1, to: newStart) ?? newStart
+                    let previousDuration = endDate.timeIntervalSince(oldStart)
+                    let preservedMinutes = previousDuration > 0
+                        ? Int(round(previousDuration / 60))
+                        : defaultDurationMinutes
+                    endDate = calendar.date(
+                        byAdding: .minute,
+                        value: max(preservedMinutes, 1),
+                        to: newStart
+                    ) ?? newStart
                 }
                 if case .custom(var rule) = recurrence,
                    case .onDate(let recurrenceEndDate) = rule.end,
@@ -337,8 +409,8 @@ struct AddEventView: View {
 #Preview("New Event") {
     AddEventView(
         initialDate: .now,
-        writableCalendars: [],
-        defaultCalendarIdentifier: nil
+        writableCalendars: SampleCalendarData.calendars.filter(\.allowsContentModifications),
+        defaultCalendarIdentifier: SampleCalendarData.workCalendar.id
     ) { _, _ in }
 }
 

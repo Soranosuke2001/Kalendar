@@ -198,25 +198,22 @@ struct HourlyTimelineView: View {
     // MARK: - Helpers
 
     private func yOffset(for targetDate: Date) -> CGFloat {
-        let startOfDay = calendar.startOfDay(for: date)
-        guard targetDate > startOfDay else { return 0 }
-        if let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay),
-           targetDate >= endOfDay {
-            return 24 * hourHeight
-        }
-
-        let components = calendar.dateComponents([.hour, .minute, .second], from: targetDate)
-        let fractionalHours = Double(components.hour ?? 0)
-            + Double(components.minute ?? 0) / 60.0
-            + Double(components.second ?? 0) / 3600.0
-        let clampedHours = min(max(fractionalHours, 0), 24)
-        return CGFloat(clampedHours) * hourHeight
+        TimelineLayoutEngine.yOffset(
+            for: targetDate,
+            on: date,
+            calendar: calendar,
+            hourHeight: hourHeight
+        )
     }
 
     private func blockHeight(start: Date, end: Date) -> CGFloat {
-        let durationSeconds = max(end.timeIntervalSince(start), 0)
-        let rawHeight = CGFloat(durationSeconds / 3600.0) * hourHeight
-        return max(rawHeight - 2, 24)
+        TimelineLayoutEngine.blockHeight(
+            start: start,
+            end: end,
+            on: date,
+            calendar: calendar,
+            hourHeight: hourHeight
+        )
     }
 
     private func hourLabel(for hour: Int) -> String {

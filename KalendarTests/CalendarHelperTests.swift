@@ -3,6 +3,7 @@
 //  KalendarTests
 //
 
+import CoreGraphics
 import Foundation
 import Testing
 @testable import Kalendar
@@ -164,5 +165,88 @@ struct CalendarHelperTests {
         #expect(byID["b"]?.columnIndex == 1)
         #expect(byID["c"]?.columnCount == 2)
         #expect(byID["c"]?.columnIndex == 1)
+    }
+
+    @Test func timelineLayoutEngineFiltersOutOfDayEvents() {
+        let calendar = TestFixtures.calendar()
+        let day = TestFixtures.date(2026, 6, 15, calendar: calendar)
+
+        let endedAtStart = TestFixtures.event(
+            id: "ended-at-start",
+            title: "Ended Midnight",
+            start: TestFixtures.date(2026, 6, 14, hour: 22, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 0, calendar: calendar)
+        )
+        let startedAtEnd = TestFixtures.event(
+            id: "started-at-end",
+            title: "Starts Tomorrow",
+            start: TestFixtures.date(2026, 6, 16, hour: 0, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 1, calendar: calendar)
+        )
+        let zeroTomorrow = TestFixtures.event(
+            id: "zero-tomorrow",
+            title: "Zero Tomorrow",
+            start: TestFixtures.date(2026, 6, 16, hour: 0, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 0, calendar: calendar)
+        )
+        let inDay = TestFixtures.event(
+            id: "in-day",
+            title: "In Day",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+
+        let layouts = TimelineLayoutEngine.layout(
+            events: [endedAtStart, startedAtEnd, zeroTomorrow, inDay],
+            for: day,
+            calendar: calendar
+        )
+        #expect(layouts.map(\.id) == ["in-day"])
+    }
+
+    @Test func timelineLayoutEngineHandlesDSTSpringForwardAndFallBackHeights() {
+        let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles", firstWeekday: 1)
+        let hourHeight: CGFloat = 60
+
+        // Spring-forward day (2026-03-08): 1:00 AM -> 4:00 AM visually spans 3 grid hours (180pt - 2pt).
+        let springDay = TestFixtures.date(2026, 3, 8, calendar: pacific)
+        let springStart = TestFixtures.date(2026, 3, 8, hour: 1, calendar: pacific)
+        let springEnd = TestFixtures.date(2026, 3, 8, hour: 4, calendar: pacific)
+        #expect(TimelineLayoutEngine.yOffset(for: springStart, on: springDay, calendar: pacific, hourHeight: hourHeight) == 60)
+        #expect(TimelineLayoutEngine.yOffset(for: springEnd, on: springDay, calendar: pacific, hourHeight: hourHeight) == 240)
+        #expect(TimelineLayoutEngine.blockHeight(start: springStart, end: springEnd, on: springDay, calendar: pacific, hourHeight: hourHeight) == 178)
+
+        // Fall-back day (2026-11-01): 1:00 AM -> 3:00 AM visually spans 2 grid hours (120pt - 2pt), not 3 elapsed hours.
+        let fallDay = TestFixtures.date(2026, 11, 1, calendar: pacific)
+        let fallStart = TestFixtures.date(2026, 11, 1, hour: 1, calendar: pacific)
+        let fallEnd = TestFixtures.date(2026, 11, 1, hour: 3, calendar: pacific)
+        #expect(TimelineLayoutEngine.yOffset(for: fallStart, on: fallDay, calendar: pacific, hourHeight: hourHeight) == 60)
+        #expect(TimelineLayoutEngine.yOffset(for: fallEnd, on: fallDay, calendar: pacific, hourHeight: hourHeight) == 180)
+        #expect(TimelineLayoutEngine.blockHeight(start: fallStart, end: fallEnd, on: fallDay, calendar: pacific, hourHeight: hourHeight) == 118)
+    }
+
+    @Test func dateRangeChunksSplitsMultiYearRangesWithinCap() {
+        let calendar = TestFixtures.calendar()
+        let start = TestFixtures.date(2024, 6, 15, hour: 12, calendar: calendar)
+        let end = TestFixtures.date(2028, 6, 15, hour: 12, calendar: calendar)
+
+        // Empty or reversed ranges produce no chunks.
+        #expect(CalendarDateHelper.dateRangeChunks(from: end, to: start, maxYears: 3, calendar: calendar).isEmpty)
+        #expect(CalendarDateHelper.dateRangeChunks(from: start, to: start, maxYears: 3, calendar: calendar).isEmpty)
+
+        // 4-year range (±2 Years search window) splits into [2024..2027, 2027..2028].
+        let chunks = CalendarDateHelper.dateRangeChunks(from: start, to: end, maxYears: 3, calendar: calendar)
+        #expect(chunks.count == 2)
+        #expect(chunks[0].start == start)
+        #expect(chunks[0].end == TestFixtures.date(2027, 6, 15, hour: 12, calendar: calendar))
+        #expect(chunks[1].start == chunks[0].end)
+        #expect(chunks[1].end == end)
+
+        // Short range stays a single chunk.
+        let shortEnd = TestFixtures.date(2025, 6, 15, hour: 12, calendar: calendar)
+        let singleChunk = CalendarDateHelper.dateRangeChunks(from: start, to: shortEnd, maxYears: 3, calendar: calendar)
+        #expect(singleChunk.count == 1)
+        #expect(singleChunk[0].start == start)
+        #expect(singleChunk[0].end == shortEnd)
     }
 }

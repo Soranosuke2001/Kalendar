@@ -18,11 +18,11 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 2. **Calendars (Calendar Visibility, PR #18):** `NavigationLink` inside **Calendar Display** pushing `CalendarFilterView`
    - Displays a trailing summary via `CalendarServicing.calendarVisibilitySummary`: `"All"`, `"<enabled> of <total>"`, `"None"`, or `"Access Needed"` (row disabled when EventKit read access is denied/unavailable).
    - Inside `CalendarFilterView`, users can toggle individual calendars grouped by source or use **Hide All** / **Show All** in the trailing navigation bar.
-   - Changes persist in `UserDefaults` via `CalendarService.disabledCalendarIdentifiers` and immediately refresh visible events across Month, Week, Day, and Search.
-3. **Default Launch View:** `Month` / `Week` / `Day`
+   - Changes persist in `UserDefaults` via `CalendarService.disabledCalendarIdentifiers` and immediately refresh visible events across Year, Month, Day, and Search.
+3. **Default Launch View:** `Year` / `Month` / `Day` (`.year`, `.month`, `.week`)
    - Applies on **next app launch only**; changing it does not switch the currently open view.
 4. **Start of Week:** `System` / `Sunday` / `Monday`
-   - Updates `Calendar.firstWeekday` live across `CalendarGridView`, `WeekTimelineView`, and `CalendarViewModel.visibleDateRange`, reloading visible events immediately.
+   - Updates `Calendar.firstWeekday` live across `YearCalendarView`, `CalendarGridView`, `WeekTimelineView`, and `CalendarViewModel.visibleDateRange`, reloading visible events immediately.
 5. **Time Format:** `System` / `12-Hour` / `24-Hour`
    - Applied to timeline hour labels, timeline event cards, agenda rows, search results, and `AddEventView` `DatePicker`s (via locale override when not `.system`).
 6. **Show Today Button (added PR #16):** `Bool` (default: `false`)
@@ -36,7 +36,7 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 - **Calendar Theme** `NavigationLink` inside the **Appearance** section opens `ThemeSettingsView` and displays active custom color swatches (or `Default`).
 - Covers date text color, holiday date color (defaulting to red, with optional holiday calendar color sync), and current-day highlight color. See [docs/specs/theming.md](./theming.md) for the full specification.
 
-### Customer Support (In Progress, spec: [docs/specs/customer-support.md](./customer-support.md))
+### Customer Support (Shipped, PR #19, spec: [docs/specs/customer-support.md](./customer-support.md))
 - Dedicated **Customer Support** section in `SettingsView` with two modal entries:
   - **FAQ**: Opens `SupportFAQView` with 5 expandable `DisclosureGroup` questions and answers.
   - **Contact Support**: Opens `SupportFormView`, showing a login-required gate with a disabled **Log In** button while logged out, or the full support ticket form (topic dropdown, details text box, up to 5 `PhotosPicker` image attachments, and `MessageUI` email composer with fallback alert) when logged in.

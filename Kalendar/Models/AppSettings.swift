@@ -86,6 +86,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             Date.FormatStyle(
                 date: .omitted,
                 time: .shortened,
+                locale: calendar.locale ?? .autoupdatingCurrent,
                 calendar: calendar,
                 timeZone: calendar.timeZone
             )
@@ -100,7 +101,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
             return sampleDate.formatted(
                 Date.FormatStyle(
-                    locale: overrideLocale ?? calendar.locale ?? .current,
+                    locale: overrideLocale ?? calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 ).hour()
@@ -109,6 +110,7 @@ enum TimeFormatOption: String, CaseIterable, Identifiable, Hashable {
             let sampleDate = calendar.date(from: DateComponents(hour: hour, minute: 0)) ?? .now
             return sampleDate.formatted(
                 Date.FormatStyle(
+                    locale: calendar.locale ?? .autoupdatingCurrent,
                     calendar: calendar,
                     timeZone: calendar.timeZone
                 ).hour()

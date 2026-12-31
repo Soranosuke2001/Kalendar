@@ -110,6 +110,7 @@ protocol CalendarServicing: AnyObject {
 
     @discardableResult
     func requestAccess() async -> Bool
+    func refreshAuthorizationStatus()
     func isCalendarEnabled(_ calendarIdentifier: String) -> Bool
     func setCalendar(_ calendarIdentifier: String, enabled: Bool)
     func setAllCalendars(enabled: Bool)
@@ -149,6 +150,8 @@ protocol CalendarServicing: AnyObject {
 }
 
 extension CalendarServicing {
+    func refreshAuthorizationStatus() {}
+
     var calendarGroups: [CalendarSourceGroup] {
         let grouped = Dictionary(grouping: allCalendars, by: \.sourceIdentifier)
         return grouped
@@ -267,7 +270,7 @@ extension CalendarServicing {
             notes: notes,
             calendarIdentifier: calendarIdentifier,
             reminder: reminder,
-            recurrence: .never,
+            recurrence: originalEvent.recurrence,
             span: span,
             calendar: .current
         )

@@ -99,6 +99,9 @@ struct WeekTimelineView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(viewModel.dayAccessibilityLabel(for: day))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
     }

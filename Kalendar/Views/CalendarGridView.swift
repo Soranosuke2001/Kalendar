@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct CalendarGridView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let viewModel: CalendarViewModel
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -47,6 +49,8 @@ struct CalendarGridView: View {
                 .onScrollPhaseChange { _, newPhase in
                     if newPhase == .interacting {
                         programmaticTargetMonth = nil
+                    } else if newPhase == .idle, let currentMonth = scrolledMonth {
+                        recenterWindowIfNeeded(for: currentMonth, edgeThreshold: recenterEdgeThreshold)
                     }
                 }
                 .onChange(of: scrolledMonth) { _, newMonth in
@@ -54,18 +58,20 @@ struct CalendarGridView: View {
                     if let target = programmaticTargetMonth {
                         if newMonth == target {
                             programmaticTargetMonth = nil
-                            recenterWindowIfNeeded(for: newMonth)
+                            recenterWindowIfNeeded(for: newMonth, edgeThreshold: recenterEdgeThreshold)
                         }
                         return
                     }
                     viewModel.setDisplayedMonth(newMonth)
-                    recenterWindowIfNeeded(for: newMonth)
+                    recenterWindowIfNeeded(for: newMonth, edgeThreshold: 1)
                 }
                 .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
-                    scrollToMonth(viewModel.displayedMonth, using: proxy)
+                    let targetMonth = viewModel.displayedMonth
+                    guard programmaticTargetMonth != targetMonth else { return }
+                    scrollToMonth(targetMonth, using: proxy)
                 }
                 .onChange(of: viewModel.displayedMonth) { _, newMonth in
-                    guard scrolledMonth != newMonth else { return }
+                    guard scrolledMonth != newMonth, programmaticTargetMonth != newMonth else { return }
                     scrollToMonth(newMonth, using: proxy)
                 }
             }
@@ -74,9 +80,16 @@ struct CalendarGridView: View {
 
     private func scrollToMonth(_ targetMonth: Date, using proxy: ScrollViewProxy) {
         if months.contains(targetMonth) {
-            programmaticTargetMonth = scrolledMonth == targetMonth ? nil : targetMonth
-            withAnimation(.snappy(duration: 0.35)) {
+            if reduceMotion {
+                programmaticTargetMonth = nil
+                scrolledMonth = targetMonth
                 proxy.scrollTo(targetMonth, anchor: .top)
+                recenterWindowIfNeeded(for: targetMonth, edgeThreshold: recenterEdgeThreshold)
+            } else {
+                programmaticTargetMonth = scrolledMonth == targetMonth ? nil : targetMonth
+                withAnimation(.snappy(duration: 0.35)) {
+                    proxy.scrollTo(targetMonth, anchor: .top)
+                }
             }
         } else {
             programmaticTargetMonth = nil
@@ -94,6 +107,7 @@ struct CalendarGridView: View {
                 if day.isCurrentMonth {
                     DayCellView(
                         dayNumber: viewModel.dayNumber(for: day.date),
+                        accessibilityLabel: viewModel.dayAccessibilityLabel(for: day.date),
                         isToday: viewModel.isToday(day.date),
                         isSelected: viewModel.isSelected(day.date),
                         isHoliday: viewModel.isHoliday(day.date),
@@ -113,9 +127,9 @@ struct CalendarGridView: View {
         }
     }
 
-    private func recenterWindowIfNeeded(for month: Date) {
+    private func recenterWindowIfNeeded(for month: Date, edgeThreshold: Int) {
         guard let index = months.firstIndex(of: month) else { return }
-        if index < recenterEdgeThreshold || index >= months.count - recenterEdgeThreshold {
+        if index < edgeThreshold || index >= months.count - edgeThreshold {
             anchorMonth = month
         }
     }
@@ -134,6 +148,7 @@ struct CalendarGridView: View {
 
 private struct DayCellView: View {
     let dayNumber: String
+    let accessibilityLabel: String
     let isToday: Bool
     let isSelected: Bool
     let isHoliday: Bool
@@ -173,6 +188,9 @@ private struct DayCellView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -4,9 +4,11 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct CalendarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
 
@@ -118,8 +120,18 @@ struct CalendarView: View {
             .onChange(of: viewModel.isSampleDataModeActive) { _, _ in
                 viewModel.loadEventsForVisibleRange()
             }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    viewModel.handleSceneDidBecomeActive()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                viewModel.handleSignificantTimeChange()
+            }
             .task {
-                await viewModel.requestAccessAndLoad()
+                if !viewModel.hasCalendarAccess {
+                    await viewModel.requestAccessAndLoad()
+                }
             }
         }
         .preferredColorScheme(viewModel.settings.appearance.colorScheme)

@@ -781,4 +781,67 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 6, 1, calendar: calendar))
         #expect(viewModel.events(for: TestFixtures.date(2026, 6, 20, calendar: calendar)).map(\.id) == ["jun-event"])
     }
+
+    @Test func handleSceneDidBecomeActiveRefreshesAuthorizationAndEvents() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let sample = TestFixtures.event(
+            id: "fg-1",
+            title: "Foreground Event",
+            start: TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+        )
+        let stub = StubCalendarService(
+            authorizationStatus: .denied,
+            requestAccessResult: false,
+            fetchedEvents: [sample]
+        )
+        let viewModel = CalendarViewModel(
+            referenceDate: june15,
+            calendar: calendar,
+            calendarService: stub,
+            settings: AppSettings(inMemory: true)
+        )
+
+        #expect(viewModel.hasCalendarAccess == false)
+        #expect(viewModel.events.isEmpty)
+
+        // Simulates user granting Full Access in iOS Settings and returning to Kalendar.
+        let tokenBefore = viewModel.todayRefreshToken
+        stub.pendingAuthorizationStatus = .fullAccess
+        viewModel.handleSceneDidBecomeActive()
+        #expect(viewModel.hasCalendarAccess == true)
+        #expect(viewModel.events.map(\.id) == ["fg-1"])
+        #expect(viewModel.todayRefreshToken == tokenBefore + 1)
+
+        // Simulates user revoking access in iOS Settings and returning to Kalendar.
+        stub.pendingAuthorizationStatus = .denied
+        viewModel.handleSceneDidBecomeActive()
+        #expect(viewModel.hasCalendarAccess == false)
+        #expect(viewModel.events.isEmpty)
+    }
+
+    @Test func selectableYearsSupportsCustomCenterAndAccessibilityLabelDescribesDayState() {
+        let calendar = TestFixtures.calendar()
+        let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let holidayEvent = TestFixtures.event(
+            id: "hol",
+            title: "Public Holiday",
+            start: june15,
+            end: TestFixtures.date(2026, 6, 15, hour: 23, minute: 59, calendar: calendar),
+            isAllDay: true,
+            isHoliday: true
+        )
+        let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar, events: [holidayEvent])
+
+        let centered = viewModel.selectableYears(centeredOn: 2030, radius: 2)
+        #expect(centered == [2028, 2029, 2030, 2031, 2032])
+
+        let label = viewModel.dayAccessibilityLabel(for: june15)
+        #expect(label.contains("June"))
+        #expect(label.contains("15"))
+        #expect(label.contains("2026"))
+        #expect(label.contains("Holiday"))
+        #expect(label.contains("1 event"))
+    }
 }

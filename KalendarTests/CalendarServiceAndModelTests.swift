@@ -286,4 +286,132 @@ struct CalendarServiceAndModelTests {
         #expect(sampleEvents.contains { $0.isHoliday && $0.calendarIdentifier == SampleCalendarData.holidaysCalendar.id })
         #expect(sampleEvents.filter { $0.calendarIdentifier == SampleCalendarData.workCalendar.id }.allSatisfy { !$0.isHoliday })
     }
+
+    @Test func mockServiceRejectsReadOnlyTargetCalendarAndNoWritableCalendars() throws {
+        let calendar = TestFixtures.calendar()
+        let day = TestFixtures.date(2026, 6, 15, hour: 10, calendar: calendar)
+        let end = TestFixtures.date(2026, 6, 15, hour: 11, calendar: calendar)
+
+        // Saving when zero writable calendars exist throws readOnlyCalendar.
+        let readOnlyOnlyMock = MockCalendarService(
+            calendars: [SampleCalendarData.holidaysCalendar],
+            events: [],
+            referenceDate: day,
+            calendar: calendar
+        )
+        #expect(throws: CalendarServiceError.readOnlyCalendar) {
+            try readOnlyOnlyMock.saveEvent(
+                title: "Blocked",
+                startDate: day,
+                endDate: end,
+                isAllDay: false,
+                location: nil,
+                notes: nil,
+                calendarIdentifier: SampleCalendarData.holidaysCalendar.id,
+                reminder: .none
+            )
+        }
+
+        // Moving an existing writable event onto a read-only calendar throws readOnlyCalendar.
+        let writableEvent = TestFixtures.event(
+            id: "w-1",
+            eventIdentifier: "w-1",
+            title: "Standup",
+            start: day,
+            end: end,
+            calendarIdentifier: SampleCalendarData.workCalendar.id
+        )
+        let mock = MockCalendarService(events: [writableEvent], referenceDate: day, calendar: calendar)
+        #expect(throws: CalendarServiceError.readOnlyCalendar) {
+            try mock.updateEvent(
+                originalEvent: writableEvent,
+                title: "Moved",
+                startDate: day,
+                endDate: end,
+                isAllDay: false,
+                location: nil,
+                notes: nil,
+                calendarIdentifier: SampleCalendarData.holidaysCalendar.id,
+                reminder: .none,
+                span: .thisEvent
+            )
+        }
+    }
+
+    @Test func convenienceUpdateEventPreservesOriginalRecurrenceAndFutureShiftPreservesWallClockAcrossDST() throws {
+        let pacific = TestFixtures.calendar(timeZoneIdentifier: "America/Los_Angeles", firstWeekday: 1)
+        let beforeDSTStart = TestFixtures.date(2026, 3, 1, hour: 9, calendar: pacific)
+        let beforeDSTEnd = TestFixtures.date(2026, 3, 1, hour: 10, calendar: pacific)
+        let afterDSTStart = TestFixtures.date(2026, 3, 15, hour: 9, calendar: pacific)
+        let afterDSTEnd = TestFixtures.date(2026, 3, 15, hour: 10, calendar: pacific)
+
+        let occ1 = TestFixtures.event(
+            id: "dst-1",
+            eventIdentifier: "dst-series",
+            title: "Weekly Sync",
+            start: beforeDSTStart,
+            end: beforeDSTEnd,
+            recurrence: .weekly
+        )
+        let occ2 = TestFixtures.event(
+            id: "dst-2",
+            eventIdentifier: "dst-series",
+            title: "Weekly Sync",
+            start: afterDSTStart,
+            end: afterDSTEnd,
+            recurrence: .weekly
+        )
+
+        let mock = MockCalendarService(events: [occ1, occ2], referenceDate: beforeDSTStart, calendar: pacific)
+
+        // Convenience updateEvent overload without explicit recurrence must keep .weekly intact.
+        try mock.updateEvent(
+            originalEvent: occ1,
+            title: "Renamed Sync",
+            startDate: beforeDSTStart,
+            endDate: beforeDSTEnd,
+            isAllDay: false,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: occ1.calendarIdentifier,
+            reminder: .none,
+            span: .thisEvent
+        )
+
+        let rangeStart = TestFixtures.date(2026, 2, 20, calendar: pacific)
+        let rangeEnd = TestFixtures.date(2026, 3, 30, calendar: pacific)
+        let afterRename = try #require(
+            mock.fetchEvents(from: rangeStart, to: rangeEnd).first { $0.id == "dst-1" }
+        )
+        #expect(afterRename.title == "Renamed Sync")
+        #expect(afterRename.recurrence == .weekly)
+
+        // Moving future events from 9:00 AM -> 10:30 AM keeps post-DST occurrence at 10:30 AM local time.
+        let shiftedStart = TestFixtures.date(2026, 3, 1, hour: 10, minute: 30, calendar: pacific)
+        let shiftedEnd = TestFixtures.date(2026, 3, 1, hour: 11, minute: 30, calendar: pacific)
+        try mock.updateEvent(
+            originalEvent: afterRename,
+            title: "Shifted Sync",
+            startDate: shiftedStart,
+            endDate: shiftedEnd,
+            isAllDay: false,
+            location: nil,
+            notes: nil,
+            calendarIdentifier: afterRename.calendarIdentifier,
+            reminder: .none,
+            recurrence: .weekly,
+            span: .futureEvents,
+            calendar: pacific
+        )
+
+        let updatedEvents = mock.fetchEvents(from: rangeStart, to: rangeEnd)
+            .sorted { $0.startDate < $1.startDate }
+        #expect(updatedEvents.count == 2)
+        let postDSTComponents = pacific.dateComponents([.year, .month, .day, .hour, .minute], from: updatedEvents[1].startDate)
+        #expect(postDSTComponents.year == 2026)
+        #expect(postDSTComponents.month == 3)
+        #expect(postDSTComponents.day == 15)
+        #expect(postDSTComponents.hour == 10)
+        #expect(postDSTComponents.minute == 30)
+    }
 }

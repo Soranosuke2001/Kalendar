@@ -30,7 +30,7 @@ struct FAQItem: Identifiable, Hashable {
         FAQItem(
             id: "calendar-visibility",
             question: "How do I choose which calendars are visible?",
-            answer: "Open Settings, go to Calendar Display, and tap Calendars. You can toggle individual calendars on or off, or use Hide All and Show All to quickly filter what appears across Month, Week, Day, and Search views."
+            answer: "Open Settings, go to Calendar Display, and tap Calendars. You can toggle individual calendars on or off, or use Hide All and Show All to quickly filter what appears across Year, Month, Day, and Search views."
         ),
         FAQItem(
             id: "reminders-and-recurrence",

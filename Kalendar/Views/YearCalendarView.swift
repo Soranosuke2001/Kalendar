@@ -144,8 +144,8 @@ struct YearCalendarView: View {
                     arrowEdge: .top
                 ) {
                     YearPickerPopoverView(
-                        years: viewModel.selectableYears(),
-                        selectedYear: viewModel.displayedYear
+                        years: viewModel.selectableYears(centeredOn: year),
+                        selectedYear: year
                     ) { selectedYear in
                         yearPickerAnchorYear = nil
                         viewModel.selectYear(selectedYear)
@@ -209,7 +209,7 @@ struct YearCalendarView: View {
     }
 }
 
-private struct MiniDayItem {
+private struct MiniDayItem: Equatable {
     let column: Int
     let row: Int
     let text: String
@@ -238,6 +238,7 @@ private struct MiniMonthView: View {
                     .lineLimit(1)
 
                 MiniMonthDaysCanvas(days: days, theme: theme)
+                    .equatable()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -250,7 +251,7 @@ private struct MiniMonthView: View {
     }
 }
 
-private struct MiniMonthDaysCanvas: View {
+private struct MiniMonthDaysCanvas: View, Equatable {
     let days: [MiniDayItem]
     let theme: CalendarTheme
 
