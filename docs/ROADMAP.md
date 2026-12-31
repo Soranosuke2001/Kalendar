@@ -22,10 +22,11 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Move Calendar Visibility into Settings** (PR #18, spec: [docs/specs/settings.md](./specs/settings.md)): Removed the bottom toolbar footer from `CalendarView` and moved `CalendarFilterView` into `SettingsView` as a pushed `NavigationLink` with a live visibility summary (`All`, `X of Y`, `None`, or `Access Needed`)
 - [x] **Customer Support in Settings** (PR #19, spec: [docs/specs/customer-support.md](./specs/customer-support.md)): New Customer Support section in `SettingsView` with an expandable 5-question FAQ modal (`SupportFAQView`) and a login-gated Contact Support form (`SupportFormView`) with topic dropdown, details box, `PhotosPicker` image attachments, `MessageUI` mail composer + fallback alert, and a `DEBUG` "Simulate Logged In" toggle
 - [x] **Year View** (PR #17, spec: [docs/specs/year-view.md](./specs/year-view.md)): 3×4 mini-month grid with themed Today highlight, holiday date coloring, header Year picker, tap-to-open Month view, simple crossfade transitions across Year / Month / Week, and removal of redundant Day view
+- [x] **Year View Vertical Scrolling** (PR #21, spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
+- [x] **In-App Language Settings** (PR #20, spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 
 ## In Progress
-- [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
-- [ ] **In-App Language Settings** (spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
+- [ ] **Week View Horizontal Slide Animations** (spec: [docs/specs/week-horizontal-slide.md](./specs/week-horizontal-slide.md)): Directional horizontal slide transitions for the Week header strip and day timeline (`AllDayBannerView` + `HourlyTimelineView`) on week swipes and same-week day taps, with Reduce Motion support
 
 ## Future Backlog (Unordered)
 

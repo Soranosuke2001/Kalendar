@@ -12,6 +12,11 @@ struct CalendarDay: Identifiable, Hashable {
     var id: Date { date }
 }
 
+enum HorizontalSlideDirection: Equatable, Sendable {
+    case forward
+    case backward
+}
+
 enum CalendarDateHelper {
     static func formatStyle(for calendar: Calendar) -> Date.FormatStyle {
         Date.FormatStyle(
@@ -93,6 +98,26 @@ enum CalendarDateHelper {
 
     static func wideMonthLabel(for monthStart: Date, calendar: Calendar) -> String {
         monthStart.formatted(formatStyle(for: calendar).month(.wide))
+    }
+
+    static func weekStart(for date: Date, calendar: Calendar) -> Date {
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+    }
+
+    static func slideDirection(
+        from previousDate: Date,
+        to newDate: Date,
+        calendar: Calendar
+    ) -> HorizontalSlideDirection? {
+        let previousDay = calendar.startOfDay(for: previousDate)
+        let newDay = calendar.startOfDay(for: newDate)
+        if newDay > previousDay {
+            return .forward
+        }
+        if newDay < previousDay {
+            return .backward
+        }
+        return nil
     }
 
     static func daysInWeek(containing date: Date, calendar: Calendar) -> [Date] {

@@ -186,4 +186,44 @@ struct CalendarHelperTests {
         #expect(byID["c"]?.columnCount == 2)
         #expect(byID["c"]?.columnIndex == 1)
     }
+
+    @Test func slideDirectionComparesNormalizedCalendarDays() {
+        let calendar = TestFixtures.calendar(firstWeekday: 1)
+        let morning = TestFixtures.date(2026, 6, 15, hour: 8, minute: 0, calendar: calendar)
+        let evening = TestFixtures.date(2026, 6, 15, hour: 22, minute: 30, calendar: calendar)
+        let nextDay = TestFixtures.date(2026, 6, 16, hour: 0, minute: 15, calendar: calendar)
+        let previousDay = TestFixtures.date(2026, 6, 14, hour: 23, minute: 45, calendar: calendar)
+        let nextWeek = TestFixtures.date(2026, 6, 22, calendar: calendar)
+        let previousYear = TestFixtures.date(2025, 12, 31, calendar: calendar)
+
+        #expect(CalendarDateHelper.slideDirection(from: morning, to: evening, calendar: calendar) == nil)
+        #expect(CalendarDateHelper.slideDirection(from: evening, to: morning, calendar: calendar) == nil)
+        #expect(CalendarDateHelper.slideDirection(from: evening, to: nextDay, calendar: calendar) == .forward)
+        #expect(CalendarDateHelper.slideDirection(from: morning, to: previousDay, calendar: calendar) == .backward)
+        #expect(CalendarDateHelper.slideDirection(from: morning, to: nextWeek, calendar: calendar) == .forward)
+        #expect(CalendarDateHelper.slideDirection(from: morning, to: previousYear, calendar: calendar) == .backward)
+    }
+
+    @Test func weekStartGroupsSameWeekDaysAndRespectsFirstWeekday() {
+        let sundayCalendar = TestFixtures.calendar(firstWeekday: 1)
+        let mondayCalendar = TestFixtures.calendar(firstWeekday: 2)
+
+        // June 14, 2026 is a Sunday; June 15 is Monday; June 20 is Saturday.
+        let sunday = TestFixtures.date(2026, 6, 14, hour: 12, calendar: sundayCalendar)
+        let monday = TestFixtures.date(2026, 6, 15, hour: 9, calendar: sundayCalendar)
+        let saturday = TestFixtures.date(2026, 6, 20, hour: 18, calendar: sundayCalendar)
+        let nextSunday = TestFixtures.date(2026, 6, 21, hour: 10, calendar: sundayCalendar)
+
+        let expectedSundayWeekStart = TestFixtures.date(2026, 6, 14, calendar: sundayCalendar)
+        #expect(CalendarDateHelper.weekStart(for: sunday, calendar: sundayCalendar) == expectedSundayWeekStart)
+        #expect(CalendarDateHelper.weekStart(for: monday, calendar: sundayCalendar) == expectedSundayWeekStart)
+        #expect(CalendarDateHelper.weekStart(for: saturday, calendar: sundayCalendar) == expectedSundayWeekStart)
+        #expect(CalendarDateHelper.weekStart(for: nextSunday, calendar: sundayCalendar) == TestFixtures.date(2026, 6, 21, calendar: sundayCalendar))
+
+        // Under Monday-start calendar, Sunday Jun 14 belongs to the week starting Mon Jun 8,
+        // while Mon Jun 15 and Sun Jun 21 belong to the week starting Mon Jun 15.
+        #expect(CalendarDateHelper.weekStart(for: sunday, calendar: mondayCalendar) == TestFixtures.date(2026, 6, 8, calendar: mondayCalendar))
+        #expect(CalendarDateHelper.weekStart(for: monday, calendar: mondayCalendar) == TestFixtures.date(2026, 6, 15, calendar: mondayCalendar))
+        #expect(CalendarDateHelper.weekStart(for: nextSunday, calendar: mondayCalendar) == TestFixtures.date(2026, 6, 15, calendar: mondayCalendar))
+    }
 }

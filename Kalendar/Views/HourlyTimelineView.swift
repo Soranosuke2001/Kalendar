@@ -305,6 +305,7 @@ private struct TimelineEventBlock: View {
 
 extension View {
     func onHorizontalSwipe(
+        animation: Animation? = .snappy(duration: 0.25),
         onNext: @escaping () -> Void,
         onPrevious: @escaping () -> Void
     ) -> some View {
@@ -316,12 +317,19 @@ extension View {
                     guard abs(horizontal) > 50, abs(horizontal) > abs(vertical) * 1.5 else {
                         return
                     }
-                    withAnimation(.snappy(duration: 0.25)) {
+                    let perform = {
                         if horizontal < 0 {
                             onNext()
                         } else {
                             onPrevious()
                         }
+                    }
+                    if let animation {
+                        withAnimation(animation) {
+                            perform()
+                        }
+                    } else {
+                        perform()
                     }
                 }
         )
