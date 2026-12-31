@@ -12,13 +12,18 @@ struct CalendarView: View {
         let spec: CalendarModeTransitionSpec
     }
 
+    private struct MeasuredMonthWeekCenter: Equatable {
+        let date: Date
+        let centerY: CGFloat
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
     @State private var activeTransition: ActiveModeTransition?
     @State private var isTransitionComplete = true
-    @State private var measuredMonthWeekCenterY: CGFloat?
+    @State private var measuredMonthWeekCenter: MeasuredMonthWeekCenter?
     @State private var measuredDayWeekStripFrame: CGRect?
 
     @MainActor
@@ -253,11 +258,17 @@ struct CalendarView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 10)
 
-                        CalendarGridView(viewModel: viewModel) { rowCenterY in
-                            guard activeTransition == nil,
-                                  rowCenterY >= 40,
-                                  rowCenterY <= 440 else { return }
-                            measuredMonthWeekCenterY = rowCenterY
+                        CalendarGridView(viewModel: viewModel) { measuredDate, rowCenterY in
+                            guard activeTransition == nil else { return }
+                            if rowCenterY >= 40, rowCenterY <= 440 {
+                                measuredMonthWeekCenter = MeasuredMonthWeekCenter(
+                                    date: measuredDate,
+                                    centerY: rowCenterY
+                                )
+                            } else if let current = measuredMonthWeekCenter,
+                                      viewModel.calendar.isDate(current.date, inSameDayAs: measuredDate) {
+                                measuredMonthWeekCenter = nil
+                            }
                         }
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
@@ -339,6 +350,14 @@ struct CalendarView: View {
         guard currentMode != newMode else { return }
 
         let anchorMonth = tappedMonthStart ?? viewModel.displayedMonth
+        let matchingMeasuredRowCenterY: CGFloat?
+        if let measured = measuredMonthWeekCenter,
+           viewModel.calendar.isDate(measured.date, inSameDayAs: viewModel.selectedDate) {
+            matchingMeasuredRowCenterY = measured.centerY
+        } else {
+            matchingMeasuredRowCenterY = nil
+        }
+
         guard let spec = CalendarModeTransitionSpec.resolve(
             from: currentMode,
             to: newMode,
@@ -346,7 +365,7 @@ struct CalendarView: View {
             selectedDate: viewModel.selectedDate,
             calendar: viewModel.calendar,
             sourceMonthRect: sourceMonthRect,
-            measuredMonthWeekCenterY: measuredMonthWeekCenterY,
+            measuredMonthWeekCenterY: matchingMeasuredRowCenterY,
             measuredDayWeekStripFrame: measuredDayWeekStripFrame
         ) else {
             return
@@ -356,7 +375,7 @@ struct CalendarView: View {
         let transitionID = UUID()
 
         // Commit the start frame without animation so the outgoing layer keeps its structural
-        // identity at rest while the incoming layer mounts at its zoomed start transform.
+        // identity at rest while the incoming layer mounts at its initial transition transform.
         var initialTransaction = Transaction()
         initialTransaction.disablesAnimations = true
         withTransaction(initialTransaction) {
@@ -369,7 +388,7 @@ struct CalendarView: View {
             }
         }
 
-        // Start the animated zoom on the next run-loop turn after SwiftUI commits the start frame.
+        // Start the animated transition on the next run-loop turn after SwiftUI commits the start frame.
         DispatchQueue.main.async {
             guard activeTransition?.id == transitionID else { return }
             withAnimation(modeSwitchAnimation, completionCriteria: .removed) {

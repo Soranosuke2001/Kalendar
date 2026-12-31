@@ -11,7 +11,7 @@ Provides a **Year** view alongside **Month** and **Day** (week-strip + daily tim
 - **Clean Apple Calendar visual language:** Each mini-month displays day numbers aligned to `settings.weekStart` with themed **Today** highlighting (filled circle using `todayHighlightColor`) and **holiday date coloring** (`holidayDateTextColor`), without event dots.
 - **Tap month to open Month view:** Tapping any mini-month in any visible year switches to **Month** view for that exact month and year, selecting today if it is the current month or the 1st of that month otherwise.
 - **Header & Today integration:** In Year mode, `CalendarView` hides the top `navigationHeader` so each year appears once. Tapping any inline year header opens `YearPickerPopoverView`, and picking a year or tapping **Today** smoothly scrolls to that year (or recenters the sliding window directly for distant jumps).
-- **Directional zoom transitions:** Switching between Year, Month, and Day (via the segmented control or tapping a mini-month in Year view) uses directional, reversible focal zoom transitions anchored on the target month cell or selected week row, with an `.opacity` crossfade fallback (`0.14s`) when Reduce Motion is enabled (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
+- **Directional mode transitions:** Switching between Year, Month, and Day (via the segmented control or tapping a mini-month in Year view) uses reversible focal zoom transitions for Year ↔ Month and Year ↔ Day and a 1:1 vertical week slide for Month ↔ Day, with an `.opacity` crossfade fallback (`0.14s`) when Reduce Motion is enabled (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
 
 ## Architecture & Key Types
 
@@ -37,7 +37,7 @@ Provides a **Year** view alongside **Month** and **Day** (week-strip + daily tim
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Hides `navigationHeader` and renders `YearCalendarView(viewModel:onSelectMonth:)` directly when `displayMode == .year`, while keeping Month and Week views unchanged.
   - Shares `YearPickerPopoverView` with `YearCalendarView`.
-  - Applies directional, reversible focal zoom transitions across `Year`, `Month`, and `Week` switches (and Year → Month mini-month taps), falling back to an `.opacity` crossfade under Reduce Motion (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
+  - Applies reversible focal zoom transitions for `Year` ↔ `Month`/`Week` switches (and Year → Month mini-month taps) and a 1:1 vertical week slide for `Month` ↔ `Week`, falling back to an `.opacity` crossfade under Reduce Motion (see [docs/specs/mode-zoom-transitions.md](./mode-zoom-transitions.md)).
 
 ## Edge Cases Handled
 

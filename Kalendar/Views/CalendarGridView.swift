@@ -7,7 +7,7 @@ import SwiftUI
 
 struct CalendarGridView: View {
     let viewModel: CalendarViewModel
-    var onSelectedRowCenterYChange: ((CGFloat) -> Void)?
+    var onSelectedRowCenterYChange: ((Date, CGFloat) -> Void)?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
     private let viewportHeight: CGFloat = 316
@@ -20,7 +20,7 @@ struct CalendarGridView: View {
 
     init(
         viewModel: CalendarViewModel,
-        onSelectedRowCenterYChange: ((CGFloat) -> Void)? = nil
+        onSelectedRowCenterYChange: ((Date, CGFloat) -> Void)? = nil
     ) {
         self.viewModel = viewModel
         self.onSelectedRowCenterYChange = onSelectedRowCenterYChange
@@ -121,7 +121,7 @@ struct CalendarGridView: View {
                                     proxy.frame(in: .named(CalendarModeCoordinateSpace.name)).minY + 19
                                 } action: { circleCenterY in
                                     guard viewModel.displayMode == .month else { return }
-                                    onSelectedRowCenterYChange?(circleCenterY)
+                                    onSelectedRowCenterYChange?(day.date, circleCenterY)
                                 }
                         }
                     }
