@@ -501,20 +501,6 @@ final class CalendarViewModel {
         }
     }
 
-    func goToPreviousDay() {
-        guard let previousDay = calendar.date(byAdding: .day, value: -1, to: selectedDate) else {
-            return
-        }
-        selectDate(previousDay)
-    }
-
-    func goToNextDay() {
-        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: selectedDate) else {
-            return
-        }
-        selectDate(nextDay)
-    }
-
     func selectWeek(startingAt targetWeekStart: Date) {
         let normalizedTarget = weekStart(for: targetWeekStart)
         let currentWeekStart = weekStart(for: selectedDate)

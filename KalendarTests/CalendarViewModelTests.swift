@@ -342,7 +342,7 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == TestFixtures.date(2026, 12, 1, calendar: calendar))
     }
 
-    @Test func daySteppingAdvancesAndRetreatsSingleDaysAcrossWeekAndYearBoundaries() {
+    @Test func selectingDaysAcrossWeekAndYearBoundariesUpdatesHeaderWeekAndEvents() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let dec31 = TestFixtures.date(2026, 12, 31, calendar: calendar)
         let jan3Event = TestFixtures.event(
@@ -358,28 +358,31 @@ struct CalendarViewModelTests {
         )
         viewModel.displayMode = .week
 
-        // Step forward across year rollover within the same week (Thu Dec 31, 2026 -> Fri Jan 1, 2027).
-        viewModel.goToNextDay()
-        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 1, calendar: calendar))
-        #expect(viewModel.displayedMonth == TestFixtures.date(2027, 1, 1, calendar: calendar))
+        // Select next day across year rollover within the same week (Thu Dec 31, 2026 -> Fri Jan 1, 2027).
+        let jan1 = TestFixtures.date(2027, 1, 1, calendar: calendar)
+        viewModel.selectDate(jan1)
+        #expect(viewModel.selectedDate == jan1)
+        #expect(viewModel.displayedMonth == jan1)
         #expect(viewModel.headerMonthLabel == "January")
         #expect(viewModel.headerDayLabel == "1")
         #expect(viewModel.headerYearLabel == "2027")
 
-        // Step forward across Saturday -> Sunday week boundary; loads events for the new week.
-        viewModel.goToNextDay() // Sat Jan 2, 2027
-        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 2, calendar: calendar))
+        // Select across Saturday -> Sunday week boundary; loads events for the new week.
+        let jan2 = TestFixtures.date(2027, 1, 2, calendar: calendar)
+        viewModel.selectDate(jan2)
+        #expect(viewModel.selectedDate == jan2)
         #expect(viewModel.selectedDayEvents.isEmpty)
 
-        viewModel.goToNextDay() // Sun Jan 3, 2027 (next week)
-        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 3, calendar: calendar))
-        #expect(viewModel.daysInSelectedWeek.first == TestFixtures.date(2027, 1, 3, calendar: calendar))
+        let jan3 = TestFixtures.date(2027, 1, 3, calendar: calendar)
+        viewModel.selectDate(jan3)
+        #expect(viewModel.selectedDate == jan3)
+        #expect(viewModel.daysInSelectedWeek.first == jan3)
         #expect(viewModel.selectedDayEvents.map(\.id) == ["jan3"])
 
-        // Step backward across week boundary (Sun Jan 3 -> Sat Jan 2).
-        viewModel.goToPreviousDay()
-        #expect(viewModel.selectedDate == TestFixtures.date(2027, 1, 2, calendar: calendar))
-        #expect(viewModel.daysInSelectedWeek.last == TestFixtures.date(2027, 1, 2, calendar: calendar))
+        // Select backward across week boundary (Sun Jan 3 -> Sat Jan 2).
+        viewModel.selectDate(jan2)
+        #expect(viewModel.selectedDate == jan2)
+        #expect(viewModel.daysInSelectedWeek.last == jan2)
     }
 
     @Test func selectWeekPreservesWeekdayOffsetAndPrefetchesAdjacentWeeks() {

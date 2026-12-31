@@ -19,7 +19,7 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - `visibleDateRange`: In `.month` mode, expands to cover `[displayedMonth - 1, displayedMonth, displayedMonth + 1]`; in `.week` (Day) mode, expands to cover `[previousWeek, currentWeek, nextWeek]` so event dots and timelines are already populated while dragging horizontally.
   - Delegates `daysInMonthGrid(for:)`, `monthWindow(centeredOn:radius:)`, `weekStart(for:)`, `weekWindow(centeredOn:radius:)`, `dayWindow(centeredOn:radius:)`, `daysInWeek(containing:)`, `headerMonthLabel`, `headerDayLabel`, and `headerYearLabel` to `CalendarDateHelper`.
   - `setDisplayedMonth(_:)`: Normalizes any date to its month start and reloads events only when the month actually changes.
-  - `goToPreviousDay()` / `goToNextDay()` / `selectWeek(startingAt:)`: Step `selectedDate` by `±1` day or jump to another week while preserving the current weekday offset via `selectDate(_:)`.
+  - `selectWeek(startingAt:)`: Jumps to another week while preserving the current weekday offset via `selectDate(_:)`.
   - `selectMonth(_:)` / `selectYear(_:)`: Direct jump actions. In `.month` mode, updates `displayedMonth` without mutating `selectedDate`. In `.week` (Day view) mode, updates `selectedDate` (clamping days like Jan 31 to Feb 28 or Feb 29) and aligns `displayedMonth`.
   - Additional header helpers: `displayedMonthNumber`, `displayedYear`, `monthNames`, `selectableYears(radius:)`.
 - **`CalendarGridView`** (`Kalendar/Views/CalendarGridView.swift`)

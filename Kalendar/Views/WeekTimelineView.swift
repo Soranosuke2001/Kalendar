@@ -86,8 +86,11 @@ struct WeekTimelineView: View {
         .onScrollPhaseChange { _, newPhase in
             if newPhase == .interacting {
                 programmaticWeekTarget = nil
-            } else if newPhase == .idle, let currentWeek = scrolledWeekStart {
-                recenterWeekWindowIfNeeded(for: currentWeek)
+            } else if newPhase == .idle {
+                programmaticWeekTarget = nil
+                if let currentWeek = scrolledWeekStart {
+                    recenterWeekWindowIfNeeded(for: currentWeek)
+                }
             }
         }
         .onChange(of: scrolledWeekStart) { _, newWeekStart in
@@ -120,8 +123,11 @@ struct WeekTimelineView: View {
         .onScrollPhaseChange { _, newPhase in
             if newPhase == .interacting {
                 programmaticDayTarget = nil
-            } else if newPhase == .idle, let currentDay = scrolledDay {
-                recenterDayWindowIfNeeded(for: currentDay)
+            } else if newPhase == .idle {
+                programmaticDayTarget = nil
+                if let currentDay = scrolledDay {
+                    recenterDayWindowIfNeeded(for: currentDay)
+                }
             }
         }
         .onChange(of: scrolledDay) { _, newDay in
