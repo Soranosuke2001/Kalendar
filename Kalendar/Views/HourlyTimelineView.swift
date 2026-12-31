@@ -86,30 +86,46 @@ struct HourlyTimelineView: View {
     private let topInset: CGFloat = 12
     private let bottomInset: CGFloat = 24
 
-    @State private var hasScrolledInitially = false
+    @State private var scrollPosition: ScrollPosition
+
+    init(
+        date: Date,
+        layouts: [TimelineEventLayout],
+        calendar: Calendar,
+        timeFormat: TimeFormatOption = .system,
+        theme: CalendarTheme = .default,
+        currentTimeIndicatorColor: Color = .red,
+        onSelectEvent: ((CalendarEvent) -> Void)? = nil
+    ) {
+        self.date = date
+        self.layouts = layouts
+        self.calendar = calendar
+        self.timeFormat = timeFormat
+        self.theme = theme
+        self.currentTimeIndicatorColor = currentTimeIndicatorColor
+        self.onSelectEvent = onSelectEvent
+
+        let targetHour = TimelineLayoutEngine.initialScrollHour(
+            for: date,
+            layouts: layouts,
+            calendar: calendar
+        )
+        _scrollPosition = State(initialValue: ScrollPosition(id: targetHour, anchor: .top))
+    }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical) {
-                ZStack(alignment: .topLeading) {
-                    hourGridBackground
+        ScrollView(.vertical) {
+            hourGridBackground
+                .overlay(alignment: .topLeading) {
                     eventsOverlay
-
+                }
+                .overlay(alignment: .topLeading) {
                     if calendar.isDateInToday(date) {
                         currentTimeIndicator
                     }
                 }
-                .frame(height: 24 * hourHeight + topInset + bottomInset)
-            }
-            .onAppear {
-                guard !hasScrolledInitially else { return }
-                hasScrolledInitially = true
-                let targetHour = initialScrollHour()
-                DispatchQueue.main.async {
-                    proxy.scrollTo("hour-\(targetHour)", anchor: .top)
-                }
-            }
         }
+        .scrollPosition($scrollPosition, anchor: .top)
     }
 
     // MARK: - Grid Background
@@ -132,12 +148,14 @@ struct HourlyTimelineView: View {
                         Spacer()
                     }
                 }
+                .padding(.trailing, trailingPadding)
                 .frame(height: hourHeight)
-                .id("hour-\(hour)")
+                .id(hour)
             }
         }
+        .scrollTargetLayout()
         .padding(.top, topInset)
-        .padding(.trailing, trailingPadding)
+        .padding(.bottom, bottomInset)
     }
 
     // MARK: - Timed Events Layer
@@ -219,16 +237,6 @@ struct HourlyTimelineView: View {
 
     private func hourLabel(for hour: Int) -> String {
         timeFormat.formatHourLabel(hour: hour, calendar: calendar)
-    }
-
-    private func initialScrollHour() -> Int {
-        if calendar.isDateInToday(date) {
-            return max(calendar.component(.hour, from: .now) - 1, 0)
-        }
-        if let earliest = layouts.map(\.clampedStartDate).min() {
-            return max(calendar.component(.hour, from: earliest) - 1, 0)
-        }
-        return 8
     }
 }
 

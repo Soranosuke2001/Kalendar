@@ -16,7 +16,63 @@ struct TimelineEventLayout: Identifiable, Hashable {
     var id: String { event.id }
 }
 
+enum TimelineTransitionDirection: Equatable, Sendable {
+    case forward
+    case backward
+
+    static func between(
+        from oldDate: Date,
+        to newDate: Date,
+        calendar: Calendar
+    ) -> TimelineTransitionDirection? {
+        let oldDay = calendar.startOfDay(for: oldDate)
+        let newDay = calendar.startOfDay(for: newDate)
+        if newDay > oldDay {
+            return .forward
+        } else if newDay < oldDay {
+            return .backward
+        }
+        return nil
+    }
+
+    func horizontalOffset(
+        progress: CGFloat,
+        isIncoming: Bool,
+        slideDistance: CGFloat,
+        reduceMotion: Bool
+    ) -> CGFloat {
+        guard !reduceMotion else { return 0 }
+        let clamped = min(max(progress, 0), 1)
+        let sign: CGFloat = self == .forward ? 1 : -1
+        if isIncoming {
+            return sign * slideDistance * (1 - clamped)
+        } else {
+            return -sign * slideDistance * clamped
+        }
+    }
+
+    static func opacity(progress: CGFloat, isIncoming: Bool) -> Double {
+        let clamped = Double(min(max(progress, 0), 1))
+        return isIncoming ? clamped : (1 - clamped)
+    }
+}
+
 enum TimelineLayoutEngine {
+    static func initialScrollHour(
+        for date: Date,
+        layouts: [TimelineEventLayout],
+        calendar: Calendar,
+        referenceNow: Date = .now
+    ) -> Int {
+        if calendar.isDate(date, inSameDayAs: referenceNow) {
+            return max(calendar.component(.hour, from: referenceNow) - 1, 0)
+        }
+        if let earliest = layouts.map(\.clampedStartDate).min() {
+            return max(calendar.component(.hour, from: earliest) - 1, 0)
+        }
+        return 8
+    }
+
     static func yOffset(
         for targetDate: Date,
         on day: Date,

@@ -338,4 +338,90 @@ struct CalendarHelperTests {
         #expect(singleChunk[0].start == start)
         #expect(singleChunk[0].end == shortEnd)
     }
+
+    @Test func timelineTransitionDirectionAndOffsetsMatchChronologyAndReduceMotion() {
+        let calendar = TestFixtures.calendar()
+        let dec31Morning = TestFixtures.date(2026, 12, 31, hour: 9, calendar: calendar)
+        let dec31Evening = TestFixtures.date(2026, 12, 31, hour: 21, calendar: calendar)
+        let nextWeek = TestFixtures.date(2027, 1, 7, hour: 9, calendar: calendar)
+        let prevWeek = TestFixtures.date(2026, 12, 24, hour: 9, calendar: calendar)
+
+        #expect(TimelineTransitionDirection.between(from: dec31Morning, to: dec31Evening, calendar: calendar) == nil)
+        #expect(TimelineTransitionDirection.between(from: dec31Morning, to: nextWeek, calendar: calendar) == .forward)
+        #expect(TimelineTransitionDirection.between(from: dec31Morning, to: prevWeek, calendar: calendar) == .backward)
+
+        // Forward: incoming enters from trailing (+32 -> 0); outgoing exits toward leading (0 -> -32).
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: false) == 32)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0.5, isIncoming: true, slideDistance: 32, reduceMotion: false) == 16)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1, isIncoming: true, slideDistance: 32, reduceMotion: false) == 0)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: false, slideDistance: 32, reduceMotion: false) == 0)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0.5, isIncoming: false, slideDistance: 32, reduceMotion: false) == -16)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: false) == -32)
+
+        // Backward: incoming enters from leading (-32 -> 0); outgoing exits toward trailing (0 -> +32).
+        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: false) == -32)
+        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: true, slideDistance: 32, reduceMotion: false) == 0)
+        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 0, isIncoming: false, slideDistance: 32, reduceMotion: false) == 0)
+        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: false) == 32)
+
+        // Reduce motion disables horizontal translation completely while preserving opacity crossfade.
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 0, isIncoming: true, slideDistance: 32, reduceMotion: true) == 0)
+        #expect(TimelineTransitionDirection.backward.horizontalOffset(progress: 1, isIncoming: false, slideDistance: 32, reduceMotion: true) == 0)
+
+        // Clamping and opacity crossfade.
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: -0.5, isIncoming: true, slideDistance: 32, reduceMotion: false) == 32)
+        #expect(TimelineTransitionDirection.forward.horizontalOffset(progress: 1.5, isIncoming: false, slideDistance: 32, reduceMotion: false) == -32)
+        #expect(TimelineTransitionDirection.opacity(progress: 0, isIncoming: true) == 0)
+        #expect(TimelineTransitionDirection.opacity(progress: 1, isIncoming: true) == 1)
+        #expect(TimelineTransitionDirection.opacity(progress: 0, isIncoming: false) == 1)
+        #expect(TimelineTransitionDirection.opacity(progress: 1, isIncoming: false) == 0)
+        #expect(TimelineTransitionDirection.opacity(progress: 1.5, isIncoming: true) == 1)
+        #expect(TimelineTransitionDirection.opacity(progress: -0.5, isIncoming: false) == 1)
+    }
+
+    @Test func timelineLayoutEngineInitialScrollHourCoversTodayEarliestEventAndFallback() {
+        let calendar = TestFixtures.calendar()
+        let today = TestFixtures.date(2026, 6, 15, calendar: calendar)
+        let tomorrow = TestFixtures.date(2026, 6, 16, calendar: calendar)
+
+        // Today scrolls to one hour before referenceNow, clamped at 0.
+        let afternoonNow = TestFixtures.date(2026, 6, 15, hour: 14, minute: 30, calendar: calendar)
+        #expect(TimelineLayoutEngine.initialScrollHour(for: today, layouts: [], calendar: calendar, referenceNow: afternoonNow) == 13)
+
+        let midnightNow = TestFixtures.date(2026, 6, 15, hour: 0, minute: 20, calendar: calendar)
+        #expect(TimelineLayoutEngine.initialScrollHour(for: today, layouts: [], calendar: calendar, referenceNow: midnightNow) == 0)
+
+        // Non-today with timed events scrolls to one hour before the earliest event.
+        let morningEvent = TestFixtures.event(
+            id: "morning",
+            title: "Standup",
+            start: TestFixtures.date(2026, 6, 16, hour: 11, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 12, calendar: calendar)
+        )
+        let afternoonEvent = TestFixtures.event(
+            id: "afternoon",
+            title: "Demo",
+            start: TestFixtures.date(2026, 6, 16, hour: 15, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 16, calendar: calendar)
+        )
+        let layouts = TimelineLayoutEngine.layout(
+            events: [afternoonEvent, morningEvent],
+            for: tomorrow,
+            calendar: calendar
+        )
+        #expect(TimelineLayoutEngine.initialScrollHour(for: tomorrow, layouts: layouts, calendar: calendar, referenceNow: afternoonNow) == 10)
+
+        // Overnight event clamped to midnight clamps initial scroll hour to 0.
+        let overnight = TestFixtures.event(
+            id: "overnight",
+            title: "Red-Eye",
+            start: TestFixtures.date(2026, 6, 15, hour: 23, calendar: calendar),
+            end: TestFixtures.date(2026, 6, 16, hour: 2, calendar: calendar)
+        )
+        let overnightLayouts = TimelineLayoutEngine.layout(events: [overnight], for: tomorrow, calendar: calendar)
+        #expect(TimelineLayoutEngine.initialScrollHour(for: tomorrow, layouts: overnightLayouts, calendar: calendar, referenceNow: afternoonNow) == 0)
+
+        // Empty non-today defaults to 8 AM.
+        #expect(TimelineLayoutEngine.initialScrollHour(for: tomorrow, layouts: [], calendar: calendar, referenceNow: afternoonNow) == 8)
+    }
 }

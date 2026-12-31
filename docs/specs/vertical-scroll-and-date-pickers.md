@@ -32,19 +32,24 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - Removes `chevron.left` and `chevron.right` buttons across all modes.
   - Renders `headerMonthLabel` as a `Menu` (12 months with checkmark on active month) and `headerYearLabel` as a `Button` opening `YearPickerPopoverView` (`.presentationCompactAdaptation(.popover)`), preserving the original `.title3.weight(.bold)` plain styling.
   - In Day (`.week`) mode, displays the selected date's full month, static day number, and year (`December 31, 2026` in English; `2026年 12月 31日` in Japanese) while keeping Month and Year tappable.
-- **`WeekTimelineView`**
-  - Uses two synchronized native horizontal paging `ScrollView`s (`.scrollTargetBehavior(.paging)` + `.scrollPosition(id:)` + `.containerRelativeFrame(.horizontal)`) backed by sliding windows (`weekWindow` ±12 weeks, `dayWindow` ±21 days) that recenter on `.idle` scroll phase.
-  - Dragging `weekStripPager` tracks touch 1:1 across weeks and calls `selectWeek(startingAt:)` (preserving weekday offset); dragging `dayTimelinePager` tracks touch 1:1 across days (including each day's `AllDayBannerView` and `HourlyTimelineView`) and calls `selectDate(_:)`.
-  - Programmatic jumps (day taps, Today, Month/Year pickers, Search) smoothly animate within the loaded window (respecting `accessibilityReduceMotion`) or recenter directly for distant jumps.
+- **`WeekTimelineView`** (`Kalendar/Views/WeekTimelineView.swift`)
+  - Keeps two synchronized horizontal navigation surfaces: `weekStripPager` (interactive 1:1 paging across weeks backed by `weekWindow` ±12 weeks, calling `selectWeek(startingAt:)` to preserve weekday offset) and an encapsulated `DayTimelinePagerView` (interactive 1:1 paging across individual days backed by `dayWindow` ±21 days, calling `selectDate(_:)`).
+  - Non-swipe date jumps (swiping the week strip, tapping another day in the strip, tapping **Today**, or jumping via Month/Year pickers or Search) transition the timeline directly via a two-slot `timelineTransitionDeck` using a smooth **crossfade + subtle `32pt` directional slide** (`.smooth(duration: 0.28)`) instead of whipping across intermediate days. Direction follows chronology (`TimelineTransitionDirection.between(from:to:calendar:)`), and `accessibilityReduceMotion` falls back to an in-place opacity crossfade (`.easeInOut(duration: 0.16)`, `0pt` offset).
+  - Direct horizontal swipes on `DayTimelinePagerView` bypass the jump crossfade so 1:1 touch tracking remains uninterrupted while still syncing `weekStripPager` across week boundaries.
+- **`TimelineLayoutEngine` & `HourlyTimelineView`** (`Kalendar/Models/TimelineLayoutEngine.swift`, `Kalendar/Views/HourlyTimelineView.swift`)
+  - `TimelineTransitionDirection` encapsulates chronological direction detection, clamped opacity crossfade, and Reduce Motion–aware slide offsets.
+  - `TimelineLayoutEngine.initialScrollHour(for:layouts:calendar:referenceNow:)` computes the initial vertical hour (current hour − 1 for Today, earliest timed event − 1 otherwise, or 8 AM fallback).
+  - `HourlyTimelineView` initializes `@State private var scrollPosition: ScrollPosition` synchronously with `ScrollPosition(id: targetHour, anchor: .top)` bound via `.scrollPosition($scrollPosition, anchor: .top)` so newly entering days render directly at their target hour with no post-appear 12 AM jump.
 
 ## Edge Cases Handled
 
 - **Day clamping on month/year jumps in Day mode:** Jan 31 to February clamps to Feb 28 (or Feb 29 in leap years); Feb 29, 2028 to 2027 clamps to Feb 28, 2027.
 - **Invalid month/year inputs:** Out-of-range values (`month < 1`, `month > 12`, `year < 1`) are safely ignored.
 - **Cross-month & cross-year weeks in Day mode:** `headerMonthLabel`, `headerDayLabel`, and `headerYearLabel` always reflect the currently selected date (updating cleanly as the user taps days on either side of a month or year boundary).
+- **Rapid consecutive jumps & direction reversals in Day mode:** Frame-0 slot setup disables inherited caller animations (`Transaction.disablesAnimations = true`), each slot preserves its own pager identity and vertical scroll position while fading out, and completion cleanup checks the captured outgoing slot ID so interrupted transitions never clear a newer outgoing slot.
 - **Distant year jumps:** Jumping outside the ±24-month window recenters `anchorMonth` directly on the target month without broken scroll positions.
 - **Custom themes:** Header labels preserve `theme.resolvedDateTextColor(isCurrentMonth: true)` with no added button chrome.
 
 ## Verification
 
-- Unit tests in `KalendarTests/CalendarViewModelTests.swift` and `KalendarTests/CalendarHelperTests.swift` cover adjacent-month prefetching, `monthWindow` across year rollovers, `setDisplayedMonth`, `selectMonth`/`selectYear` with leap-year and end-of-month clamping, and header labels across Year, Month, and Day modes (including cross-month, cross-year, and Japanese locale formatting).
+- Unit tests in `KalendarTests/CalendarViewModelTests.swift` and `KalendarTests/CalendarHelperTests.swift` cover adjacent-month prefetching, `monthWindow` across year rollovers, `setDisplayedMonth`, `selectMonth`/`selectYear` with leap-year and end-of-month clamping, header labels across Year/Month/Day modes (including cross-month, cross-year, and Japanese locale formatting), `TimelineTransitionDirection` offsets/opacity/Reduce Motion clamping, and `TimelineLayoutEngine.initialScrollHour` (Today, midnight clamping, earliest timed event, overnight clamping, and 8 AM fallback).
