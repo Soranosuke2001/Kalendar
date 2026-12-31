@@ -6,7 +6,7 @@
 import Foundation
 import SwiftUI
 
-enum SupportConfiguration {
+nonisolated enum SupportConfiguration {
     /// Replace with your production support email address before release.
     nonisolated static let recipientEmail = "support@kalendar.app"
     nonisolated static let maxAttachments = 5
