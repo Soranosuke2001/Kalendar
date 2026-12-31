@@ -231,7 +231,7 @@ struct CalendarView: View {
 
             case .month:
                 VStack(spacing: 0) {
-                    navigationHeader
+                    navigationHeader(showsSelectedDay: false)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
 
@@ -247,7 +247,7 @@ struct CalendarView: View {
 
             case .week:
                 VStack(spacing: 0) {
-                    navigationHeader
+                    navigationHeader(showsSelectedDay: true)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
 
@@ -263,20 +263,39 @@ struct CalendarView: View {
         viewModel.settings.language.resolvedLanguage() == .japanese
     }
 
-    private var navigationHeader: some View {
+    private func navigationHeader(showsSelectedDay: Bool) -> some View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
+        let showDay = showsSelectedDay && !viewModel.headerDayLabel.isEmpty
 
         return HStack(spacing: 6) {
             if isJapaneseLocale {
                 yearPickerButton(color: headerColor)
                 monthPickerButton(color: headerColor)
+                if showDay {
+                    headerDayText(color: headerColor)
+                }
             } else {
                 monthPickerButton(color: headerColor)
+                if showDay {
+                    headerDayText(color: headerColor)
+                }
                 yearPickerButton(color: headerColor)
             }
 
             Spacer()
         }
+    }
+
+    private func headerDayText(color: Color) -> some View {
+        let displayDayLabel = isJapaneseLocale
+            ? "\(viewModel.headerDayLabel)日"
+            : "\(viewModel.headerDayLabel),"
+        return Text(verbatim: displayDayLabel)
+            .font(.title3.weight(.bold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .contentTransition(.numericText())
     }
 
     private func monthPickerButton(color: Color) -> some View {
@@ -308,15 +327,9 @@ struct CalendarView: View {
     }
 
     private func yearPickerButton(color: Color) -> some View {
-        let displayYearLabel: String
-        if isJapaneseLocale {
-            displayYearLabel = viewModel.headerYearLabel
-                .components(separatedBy: " – ")
-                .map { "\($0)年" }
-                .joined(separator: " – ")
-        } else {
-            displayYearLabel = viewModel.headerYearLabel
-        }
+        let displayYearLabel = isJapaneseLocale
+            ? "\(viewModel.headerYearLabel)年"
+            : viewModel.headerYearLabel
         return Button {
             isShowingYearPicker = true
         } label: {

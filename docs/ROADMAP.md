@@ -24,6 +24,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [x] **Year View & Vertical Scrolling** (PR #17, PR #21, spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertically scrolling 3×4 mini-month grid with tappable inline year headers, sliding year window, 3-year adjacent holiday pre-fetching, themed Today highlight, tap-to-open Month view, pure opacity crossfade across Year / Month / Day, and removal of redundant standalone Day view
 - [x] **MainActor Isolation & Test Fixes** (PR #23): Fixed `SupportConfiguration` actor isolation warnings and `CalendarViewModelTests` DST helper call
 - [x] **In-App Language Settings** (PR #20, spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
+- [x] **Day View Header & Interactive Horizontal Paging** (PR #25, spec: [docs/specs/vertical-scroll-and-date-pickers.md](./specs/vertical-scroll-and-date-pickers.md)): Display the selected date's full month, day, and year in Day view (`December 31, 2026` / `2026年 12月 31日`) while keeping Month and Year tappable, with touch-tracking horizontal paging on the week strip (by week) and day timeline (by day) backed by adjacent-week pre-fetching
 
 ## In Progress
 *(None currently)*

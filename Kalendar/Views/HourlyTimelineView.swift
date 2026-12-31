@@ -300,31 +300,6 @@ private struct TimelineEventBlock: View {
     }
 }
 
-extension View {
-    func onHorizontalSwipe(
-        onNext: @escaping () -> Void,
-        onPrevious: @escaping () -> Void
-    ) -> some View {
-        simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { value in
-                    let horizontal = value.translation.width
-                    let vertical = value.translation.height
-                    guard abs(horizontal) > 50, abs(horizontal) > abs(vertical) * 1.5 else {
-                        return
-                    }
-                    withAnimation(.snappy(duration: 0.25)) {
-                        if horizontal < 0 {
-                            onNext()
-                        } else {
-                            onPrevious()
-                        }
-                    }
-                }
-        )
-    }
-}
-
 #Preview {
     let vm = CalendarViewModel(previewEvents: CalendarEvent.mockEvents())
     return HourlyTimelineView(
