@@ -70,62 +70,108 @@ struct AllDayBannerView: View {
     }
 }
 
+private nonisolated struct TimelineScrollMetrics: Equatable, Sendable {
+    let offsetY: CGFloat
+    let isLaidOut: Bool
+}
+
 struct HourlyTimelineView: View {
+    static let defaultHourHeight: CGFloat = 60
+
     let date: Date
     let layouts: [TimelineEventLayout]
     let calendar: Calendar
     var timeFormat: TimeFormatOption = .system
     var theme: CalendarTheme = .default
     var currentTimeIndicatorColor: Color = .red
+    var syncedScrollOffsetY: Binding<CGFloat>? = nil
+    var isSyncSource: Bool = true
     var onSelectEvent: ((CalendarEvent) -> Void)? = nil
 
-    private let hourHeight: CGFloat = 60
+    private let hourHeight: CGFloat = HourlyTimelineView.defaultHourHeight
     private let gutterWidth: CGFloat = 56
     private let trailingPadding: CGFloat = 12
     private let columnSpacing: CGFloat = 4
     private let topInset: CGFloat = 12
     private let bottomInset: CGFloat = 24
 
-    @State private var scrollPosition: ScrollPosition
+    @State private var scrollPosition = ScrollPosition()
+    @State private var isUserScrolling = false
+    @State private var hasAppliedInitialScroll = false
+    @State private var lastObservedOffsetY: CGFloat = 0
 
-    init(
-        date: Date,
-        layouts: [TimelineEventLayout],
-        calendar: Calendar,
-        timeFormat: TimeFormatOption = .system,
-        theme: CalendarTheme = .default,
-        currentTimeIndicatorColor: Color = .red,
-        onSelectEvent: ((CalendarEvent) -> Void)? = nil
-    ) {
-        self.date = date
-        self.layouts = layouts
-        self.calendar = calendar
-        self.timeFormat = timeFormat
-        self.theme = theme
-        self.currentTimeIndicatorColor = currentTimeIndicatorColor
-        self.onSelectEvent = onSelectEvent
-
+    private var targetScrollOffsetY: CGFloat {
+        if let syncedScrollOffsetY {
+            return max(syncedScrollOffsetY.wrappedValue, 0)
+        }
         let targetHour = TimelineLayoutEngine.initialScrollHour(
             for: date,
             layouts: layouts,
             calendar: calendar
         )
-        _scrollPosition = State(initialValue: ScrollPosition(id: targetHour, anchor: .top))
+        return TimelineLayoutEngine.verticalOffset(
+            forHour: targetHour,
+            hourHeight: hourHeight
+        )
     }
 
     var body: some View {
         ScrollView(.vertical) {
-            hourGridBackground
-                .overlay(alignment: .topLeading) {
-                    eventsOverlay
+            ZStack(alignment: .topLeading) {
+                hourGridBackground
+                eventsOverlay
+
+                if calendar.isDateInToday(date) {
+                    currentTimeIndicator
                 }
-                .overlay(alignment: .topLeading) {
-                    if calendar.isDateInToday(date) {
-                        currentTimeIndicator
-                    }
-                }
+            }
+            .frame(height: 24 * hourHeight + topInset + bottomInset)
         }
-        .scrollPosition($scrollPosition, anchor: .top)
+        .scrollPosition($scrollPosition)
+        .onScrollPhaseChange { oldPhase, newPhase in
+            isUserScrolling = newPhase == .tracking || newPhase == .interacting || newPhase == .decelerating
+            if oldPhase == .animating && newPhase == .idle && isSyncSource, let syncedScrollOffsetY {
+                if abs(syncedScrollOffsetY.wrappedValue - lastObservedOffsetY) > 0.5 {
+                    syncedScrollOffsetY.wrappedValue = lastObservedOffsetY
+                }
+            }
+        }
+        .onScrollGeometryChange(for: TimelineScrollMetrics.self) { geometry in
+            TimelineScrollMetrics(
+                offsetY: max(geometry.contentOffset.y + geometry.contentInsets.top, 0),
+                isLaidOut: geometry.containerSize.height > 0 && geometry.contentSize.height > 0
+            )
+        } action: { _, newMetrics in
+            lastObservedOffsetY = newMetrics.offsetY
+
+            if newMetrics.isLaidOut && !hasAppliedInitialScroll {
+                hasAppliedInitialScroll = true
+                applyTargetOffset(targetScrollOffsetY)
+                return
+            }
+
+            if isSyncSource && isUserScrolling, let syncedScrollOffsetY {
+                if abs(syncedScrollOffsetY.wrappedValue - newMetrics.offsetY) > 0.5 {
+                    syncedScrollOffsetY.wrappedValue = newMetrics.offsetY
+                }
+            }
+        }
+        .onChange(of: syncedScrollOffsetY?.wrappedValue) { _, newOffsetY in
+            guard let newOffsetY, !isUserScrolling else { return }
+            let clamped = max(newOffsetY, 0)
+            if abs(lastObservedOffsetY - clamped) > 0.5 {
+                applyTargetOffset(clamped)
+            }
+        }
+    }
+
+    private func applyTargetOffset(_ offsetY: CGFloat) {
+        let clamped = max(offsetY, 0)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            scrollPosition.scrollTo(y: clamped)
+        }
     }
 
     // MARK: - Grid Background
@@ -148,14 +194,11 @@ struct HourlyTimelineView: View {
                         Spacer()
                     }
                 }
-                .padding(.trailing, trailingPadding)
                 .frame(height: hourHeight)
-                .id(hour)
             }
         }
-        .scrollTargetLayout()
         .padding(.top, topInset)
-        .padding(.bottom, bottomInset)
+        .padding(.trailing, trailingPadding)
     }
 
     // MARK: - Timed Events Layer

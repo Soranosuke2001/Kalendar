@@ -22,6 +22,7 @@ struct WeekTimelineView: View {
     @State private var nextSlotID = 1
     @State private var pendingTransitionDirection: TimelineTransitionDirection = .forward
     @State private var lastTimelineSwipedDate: Date?
+    @State private var sharedTimelineOffsetY: CGFloat
 
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
@@ -32,6 +33,17 @@ struct WeekTimelineView: View {
             initialValue: [
                 TimelinePagerSlot(id: 0, seedDate: viewModel.selectedDate, phase: .active)
             ]
+        )
+        let initialHour = TimelineLayoutEngine.initialScrollHour(
+            for: viewModel.selectedDate,
+            layouts: viewModel.timelineLayout(for: viewModel.selectedDate),
+            calendar: viewModel.calendar
+        )
+        _sharedTimelineOffsetY = State(
+            initialValue: TimelineLayoutEngine.verticalOffset(
+                forHour: initialHour,
+                hourHeight: HourlyTimelineView.defaultHourHeight
+            )
         )
     }
 
@@ -118,6 +130,7 @@ struct WeekTimelineView: View {
                 DayTimelinePagerView(
                     initialDay: slot.seedDate,
                     isActive: isActive,
+                    sharedTimelineOffsetY: $sharedTimelineOffsetY,
                     viewModel: viewModel
                 ) { swipedDay in
                     guard isActive else { return }
@@ -284,6 +297,7 @@ private struct DayTimelineSnapshot {
 
 private struct DayTimelinePagerView: View {
     let isActive: Bool
+    @Binding var sharedTimelineOffsetY: CGFloat
     let viewModel: CalendarViewModel
     let onSwipeToDay: (Date) -> Void
 
@@ -297,10 +311,12 @@ private struct DayTimelinePagerView: View {
     init(
         initialDay: Date,
         isActive: Bool,
+        sharedTimelineOffsetY: Binding<CGFloat>,
         viewModel: CalendarViewModel,
         onSwipeToDay: @escaping (Date) -> Void
     ) {
         self.isActive = isActive
+        self._sharedTimelineOffsetY = sharedTimelineOffsetY
         self.viewModel = viewModel
         self.onSwipeToDay = onSwipeToDay
         _anchorDay = State(initialValue: initialDay)
@@ -382,7 +398,9 @@ private struct DayTimelinePagerView: View {
                 calendar: viewModel.calendar,
                 timeFormat: viewModel.settings.timeFormat,
                 theme: theme,
-                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor
+                currentTimeIndicatorColor: theme.resolvedCurrentTimeIndicatorColor,
+                syncedScrollOffsetY: $sharedTimelineOffsetY,
+                isSyncSource: isActive && viewModel.isSelected(day)
             ) { event in
                 viewModel.activeSheet = .editEvent(event)
             }

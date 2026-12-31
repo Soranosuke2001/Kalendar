@@ -39,8 +39,8 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
   - Direct horizontal swipes on `DayTimelinePagerView` bypass the jump crossfade so 1:1 touch tracking remains uninterrupted while still syncing `weekStripPager` across week boundaries.
 - **`TimelineLayoutEngine` & `HourlyTimelineView`** (`Kalendar/Models/TimelineLayoutEngine.swift`, `Kalendar/Views/HourlyTimelineView.swift`)
   - `TimelineTransitionDirection` and `TimelineSlotPhase` encapsulate chronological direction detection, per-slot opacity, and Reduce Motion–aware slide offsets.
-  - `TimelineLayoutEngine.initialScrollHour(for:layouts:calendar:referenceNow:)` computes the initial vertical hour (current hour − 1 for Today, earliest timed event − 1 otherwise, or 8 AM fallback).
-  - `HourlyTimelineView` initializes `@State private var scrollPosition: ScrollPosition` synchronously with `ScrollPosition(id: targetHour, anchor: .top)` bound via `.scrollPosition($scrollPosition, anchor: .top)` so newly entering days render directly at their target hour with no post-appear 12 AM jump.
+  - `TimelineLayoutEngine.initialScrollHour(for:layouts:calendar:referenceNow:)` and `TimelineLayoutEngine.verticalOffset(forHour:hourHeight:)` compute the initial vertical timeline offset when entering Day view (current hour − 1 for Today, earliest timed event − 1 otherwise, or 8 AM fallback).
+  - `WeekTimelineView` owns `sharedTimelineOffsetY` and binds it to each `HourlyTimelineView` via `ScrollPosition`, `onScrollPhaseChange`, and `onScrollGeometryChange`, so scrolling vertically on the active day keeps every adjacent and newly entering day aligned to the exact same time of day without resetting to 12 AM.
 
 ## Edge Cases Handled
 
@@ -53,4 +53,4 @@ Replaces the `<` / `>` chevron buttons in `CalendarView` with touch-first naviga
 
 ## Verification
 
-- Unit tests in `KalendarTests/CalendarViewModelTests.swift` and `KalendarTests/CalendarHelperTests.swift` cover adjacent-month prefetching, `monthWindow` across year rollovers, `setDisplayedMonth`, `selectMonth`/`selectYear` with leap-year and end-of-month clamping, header labels across Year/Month/Day modes (including cross-month, cross-year, and Japanese locale formatting), `TimelineTransitionDirection` & `TimelineSlotPhase` offsets/opacity/Reduce Motion behavior, and `TimelineLayoutEngine.initialScrollHour` (Today, midnight clamping, earliest timed event, overnight clamping, and 8 AM fallback).
+- Unit tests in `KalendarTests/CalendarViewModelTests.swift` and `KalendarTests/CalendarHelperTests.swift` cover adjacent-month prefetching, `monthWindow` across year rollovers, `setDisplayedMonth`, `selectMonth`/`selectYear` with leap-year and end-of-month clamping, header labels across Year/Month/Day modes (including cross-month, cross-year, and Japanese locale formatting), `TimelineTransitionDirection` & `TimelineSlotPhase` offsets/opacity/Reduce Motion behavior, and `TimelineLayoutEngine.initialScrollHour` / `verticalOffset` (Today, midnight clamping, earliest timed event, overnight clamping, 8 AM fallback, and hour clamping).

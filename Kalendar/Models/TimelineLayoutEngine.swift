@@ -79,6 +79,14 @@ enum TimelineLayoutEngine {
         return 8
     }
 
+    static func verticalOffset(
+        forHour hour: Int,
+        hourHeight: CGFloat
+    ) -> CGFloat {
+        let clampedHour = min(max(hour, 0), 23)
+        return CGFloat(clampedHour) * hourHeight
+    }
+
     static func yOffset(
         for targetDate: Date,
         on day: Date,

@@ -414,5 +414,12 @@ struct CalendarHelperTests {
 
         // Empty non-today defaults to 8 AM.
         #expect(TimelineLayoutEngine.initialScrollHour(for: tomorrow, layouts: [], calendar: calendar, referenceNow: afternoonNow) == 8)
+
+        // Vertical offset maps hours directly to points and clamps to 0...23.
+        #expect(TimelineLayoutEngine.verticalOffset(forHour: -2, hourHeight: 60) == 0)
+        #expect(TimelineLayoutEngine.verticalOffset(forHour: 0, hourHeight: 60) == 0)
+        #expect(TimelineLayoutEngine.verticalOffset(forHour: 8, hourHeight: 60) == 480)
+        #expect(TimelineLayoutEngine.verticalOffset(forHour: 23, hourHeight: 60) == 1380)
+        #expect(TimelineLayoutEngine.verticalOffset(forHour: 30, hourHeight: 60) == 1380)
     }
 }
