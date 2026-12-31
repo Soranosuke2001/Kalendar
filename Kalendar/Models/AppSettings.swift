@@ -7,6 +7,16 @@ import Foundation
 import Observation
 import SwiftUI
 
+extension String {
+    /// Resolves a `LocalizedStringResource` using `locale` for both String Catalog translation
+    /// lookup and interpolated value formatting.
+    nonisolated init(localizedResource resource: LocalizedStringResource, locale: Locale) {
+        var resolved = resource
+        resolved.locale = locale
+        self.init(localized: resolved)
+    }
+}
+
 enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
     case system = "system"
     case english = "en"

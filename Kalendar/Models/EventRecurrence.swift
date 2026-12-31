@@ -24,20 +24,20 @@ enum RecurrenceFrequency: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .daily:
             return clamped == 1
-                ? String(localized: "Every day", locale: locale)
-                : String(localized: "Every \(clamped) days", locale: locale)
+                ? String(localizedResource: "Every day", locale: locale)
+                : String(localizedResource: "Every \(clamped) days", locale: locale)
         case .weekly:
             return clamped == 1
-                ? String(localized: "Every week", locale: locale)
-                : String(localized: "Every \(clamped) weeks", locale: locale)
+                ? String(localizedResource: "Every week", locale: locale)
+                : String(localizedResource: "Every \(clamped) weeks", locale: locale)
         case .monthly:
             return clamped == 1
-                ? String(localized: "Every month", locale: locale)
-                : String(localized: "Every \(clamped) months", locale: locale)
+                ? String(localizedResource: "Every month", locale: locale)
+                : String(localizedResource: "Every \(clamped) months", locale: locale)
         case .yearly:
             return clamped == 1
-                ? String(localized: "Every year", locale: locale)
-                : String(localized: "Every \(clamped) years", locale: locale)
+                ? String(localizedResource: "Every year", locale: locale)
+                : String(localizedResource: "Every \(clamped) years", locale: locale)
         }
     }
 
@@ -342,9 +342,12 @@ struct CustomRecurrenceRule: Hashable {
             let ordered = RecurrenceWeekday
                 .orderedWeekdays(startingWith: localizedCalendar.firstWeekday)
                 .filter { weekdays.contains($0) }
-            let separator = String(localized: "recurrence.weekdaySeparator", defaultValue: ", ", locale: locale)
+            let separator = String(
+                localizedResource: LocalizedStringResource("recurrence.weekdaySeparator", defaultValue: ", "),
+                locale: locale
+            )
             let dayList = ordered.map { $0.shortSymbol(calendar: localizedCalendar) }.joined(separator: separator)
-            result = String(localized: "\(result) on \(dayList)", locale: locale)
+            result = String(localizedResource: "\(result) on \(dayList)", locale: locale)
         }
 
         switch end {
@@ -360,13 +363,13 @@ struct CustomRecurrenceRule: Hashable {
                     timeZone: localizedCalendar.timeZone
                 )
             )
-            result = String(localized: "\(result), until \(formattedDate)", locale: locale)
+            result = String(localizedResource: "\(result), until \(formattedDate)", locale: locale)
         case .afterCount(let count):
             let clampedCount = max(1, count)
             if clampedCount == 1 {
-                result = String(localized: "\(result), \(clampedCount) time", locale: locale)
+                result = String(localizedResource: "\(result), \(clampedCount) time", locale: locale)
             } else {
-                result = String(localized: "\(result), \(clampedCount) times", locale: locale)
+                result = String(localizedResource: "\(result), \(clampedCount) times", locale: locale)
             }
         }
 
@@ -428,19 +431,19 @@ enum EventRecurrence: Hashable {
     func localizedDisplayTitle(calendar: Calendar = .current, locale: Locale) -> String {
         switch self {
         case .never:
-            return String(localized: "Never", locale: locale)
+            return String(localizedResource: "Never", locale: locale)
         case .daily:
-            return String(localized: "Daily", locale: locale)
+            return String(localizedResource: "Daily", locale: locale)
         case .weekly:
-            return String(localized: "Weekly", locale: locale)
+            return String(localizedResource: "Weekly", locale: locale)
         case .monthly:
-            return String(localized: "Monthly", locale: locale)
+            return String(localizedResource: "Monthly", locale: locale)
         case .yearly:
-            return String(localized: "Yearly", locale: locale)
+            return String(localizedResource: "Yearly", locale: locale)
         case .custom(let rule):
             return rule.localizedSummary(calendar: calendar, locale: locale)
         case .unsupportedExisting:
-            return String(localized: "Custom (Existing)", locale: locale)
+            return String(localizedResource: "Custom (Existing)", locale: locale)
         }
     }
 

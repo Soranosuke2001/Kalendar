@@ -123,7 +123,7 @@ struct EventSearchView: View {
             .year()
         let formatted = date.formatted(style)
         if viewModel.isToday(date) {
-            return String(localized: "Today · \(formatted)", locale: locale)
+            return String(localizedResource: "Today · \(formatted)", locale: locale)
         }
         return formatted
     }

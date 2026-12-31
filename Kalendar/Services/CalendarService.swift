@@ -21,11 +21,11 @@ enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
     func localizedTitle(locale: Locale) -> String {
         switch self {
         case .sixMonths:
-            return String(localized: "±6 Months", locale: locale)
+            return String(localizedResource: "±6 Months", locale: locale)
         case .oneYear:
-            return String(localized: "±1 Year", locale: locale)
+            return String(localizedResource: "±1 Year", locale: locale)
         case .twoYears:
-            return String(localized: "±2 Years", locale: locale)
+            return String(localizedResource: "±2 Years", locale: locale)
         }
     }
 
