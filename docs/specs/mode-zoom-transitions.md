@@ -24,18 +24,19 @@ Replaces the uniform `.opacity` crossfade between **Year**, **Month**, and **Day
 - **`CalendarDateHelper.monthWeekRow(for:in:calendar:)`** (`Kalendar/Models/CalendarDateHelper.swift`)
   - Returns the 0-based visible week row index (`0...5`) of a date within `daysInMonthGrid(for:calendar:)`, matching only `isCurrentMonth == true` cells (padding days outside the month return `nil`) and honoring `settings.weekStart`.
 - **`CalendarModeTransition`** (`Kalendar/Models/CalendarModeTransition.swift`)
-  - `CalendarModeCoordinateSpace`: Shared named coordinate space (`"calendarModeContainer"`) for measuring tapped mini-month frames, the selected month week row's circle center, and the Day view's week strip frame.
+  - `CalendarModeCoordinateSpace`: Shared named coordinate spaces — `name` (`"calendarModeContainer"`) for tapped mini-month frames, plus untransformed per-layer spaces `monthLayer` (`"calendarMonthLayer"`) and `dayLayer` (`"calendarDayLayer"`) so Month/Day geometry measurements stay invariant during mode transition transforms.
   - `CalendarZoomDirection` (`.zoomIn`, `.zoomOut`), `CalendarTransitionStyle` (`.yearGridZoom`, `.monthWeekSlide`), `CalendarLayerRole` (`.outgoing`, `.incoming`), `CalendarNormalizedRect`, and `CalendarLayerTransform` (including `clipTopInset` / `clipBottomInset`).
   - `CalendarModeTransitionSpec`: Pure, deterministic resolver computing direction, style, fixed-point Year grid anchor (`fixedPointAnchor(forCellCenter:miniScale:)` so the Month view stays locked to the expanding mini-month cell across the entire spring curve), `weekRowIndex`, live or fallback week-row/strip geometry, and symmetric start/end `CalendarLayerTransform` for both outgoing and incoming layers.
 - **`CalendarViewModel` mode-parameterized header helpers** (`Kalendar/ViewModels/CalendarViewModel.swift`)
   - `activeHeaderDate(for:)`, `displayedMonthNumber(for:)`, `displayedYear(for:)`, `headerMonthLabel(for:)`, `headerDayLabel(for:)`, and `headerYearLabel(for:)` keep outgoing Month/Day headers displaying their own mode's date text throughout the transition even after `viewModel.displayMode` has switched.
 - **`CalendarView`** (`Kalendar/Views/CalendarView.swift`)
   - Uses three stable conditional slots (`.year`, `.month`, `.week`) inside a `.clipped()` `GeometryReader` + `ZStack` so the outgoing view preserves its exact structural identity and scroll position during transitions instead of being recreated.
+  - Stores measured Month row-center and Day week-strip geometry in a non-`@Observable` `ModeTransitionGeometryCache` (never read during `body`) so `.onGeometryChange` updates never trigger SwiftUI view invalidations or layout cycles.
   - Applies `VerticalApertureShape` (`nonisolated Shape` with `AnimatablePair<CGFloat, CGFloat>`) before `.scaleEffect` and `.offset` so Day view crops cleanly to its week strip at the start of Month → Day (and end of Day → Month) while sliding smoothly into place.
   - Commits the start frame in a non-animated transaction, triggers `withAnimation(modeSwitchAnimation, completionCriteria: .removed)` on the next main run-loop turn, and cleans up the outgoing slot via a transition `UUID` guard so rapid mid-flight mode changes never leave stale layers.
 - **Geometry reporting & scroll-handler guards** (`YearCalendarView.swift`, `CalendarGridView.swift`, `WeekTimelineView.swift`)
   - Each mode view guards its `.onChange` and `.onScrollPhaseChange` handlers on `viewModel.displayMode == <own mode>` so outgoing layers stay frozen while animating out.
-  - `YearCalendarView` reports the tapped mini-month's `CGRect` on tap; `CalendarGridView` reports only the single selected day cell's circle center Y (`minY + 19`); `WeekTimelineView` reports `weekStripPager`'s `CGRect` in `CalendarModeCoordinateSpace.name`.
+  - `YearCalendarView` reports the tapped mini-month's `CGRect` in `CalendarModeCoordinateSpace.name` on tap; `CalendarGridView` reports the single selected day cell's rounded circle center Y in `monthLayer`; `WeekTimelineView` reports `weekStripPager`'s rounded `CGRect` in `dayLayer`.
 
 ## Edge Cases Handled
 

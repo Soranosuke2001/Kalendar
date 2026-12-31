@@ -116,12 +116,13 @@ struct CalendarGridView: View {
                     .background {
                         if isSelected {
                             Color.clear
-                                .onGeometryChange(for: CGFloat.self) { proxy in
+                                .onGeometryChange(for: Int.self) { proxy in
                                     // DayCellView has 2pt top padding + 17pt half of the 34pt day circle.
-                                    proxy.frame(in: .named(CalendarModeCoordinateSpace.name)).minY + 19
-                                } action: { circleCenterY in
-                                    guard viewModel.displayMode == .month else { return }
-                                    onSelectedRowCenterYChange?(day.date, circleCenterY)
+                                    let centerY = proxy.frame(in: .named(CalendarModeCoordinateSpace.monthLayer)).minY + 19
+                                    return centerY.isFinite ? Int(centerY.rounded()) : Int.min
+                                } action: { roundedCenterY in
+                                    guard viewModel.displayMode == .month, roundedCenterY != Int.min else { return }
+                                    onSelectedRowCenterYChange?(day.date, CGFloat(roundedCenterY))
                                 }
                         }
                     }

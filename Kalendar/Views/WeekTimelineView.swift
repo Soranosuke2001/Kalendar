@@ -72,9 +72,18 @@ struct WeekTimelineView: View {
         VStack(spacing: 0) {
             weekStripPager
                 .onGeometryChange(for: CGRect.self) { proxy in
-                    proxy.frame(in: .named(CalendarModeCoordinateSpace.name))
+                    let raw = proxy.frame(in: .named(CalendarModeCoordinateSpace.dayLayer))
+                    guard raw.minX.isFinite, raw.minY.isFinite, raw.width.isFinite, raw.height.isFinite else {
+                        return .zero
+                    }
+                    return CGRect(
+                        x: raw.minX.rounded(),
+                        y: raw.minY.rounded(),
+                        width: raw.width.rounded(),
+                        height: raw.height.rounded()
+                    )
                 } action: { frame in
-                    guard viewModel.displayMode == .week else { return }
+                    guard viewModel.displayMode == .week, frame.height > 0 else { return }
                     onWeekStripFrameChange?(frame)
                 }
 

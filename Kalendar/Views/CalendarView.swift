@@ -12,9 +12,9 @@ struct CalendarView: View {
         let spec: CalendarModeTransitionSpec
     }
 
-    private struct MeasuredMonthWeekCenter: Equatable {
-        let date: Date
-        let centerY: CGFloat
+    private final class ModeTransitionGeometryCache {
+        var monthWeekCenter: (date: Date, centerY: CGFloat)?
+        var dayWeekStripFrame: CGRect?
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,8 +23,7 @@ struct CalendarView: View {
     @State private var isShowingYearPicker = false
     @State private var activeTransition: ActiveModeTransition?
     @State private var isTransitionComplete = true
-    @State private var measuredMonthWeekCenter: MeasuredMonthWeekCenter?
-    @State private var measuredDayWeekStripFrame: CGRect?
+    @State private var geometryCache = ModeTransitionGeometryCache()
 
     @MainActor
     init(viewModel: CalendarViewModel? = nil) {
@@ -259,15 +258,11 @@ struct CalendarView: View {
                             .padding(.bottom, 10)
 
                         CalendarGridView(viewModel: viewModel) { measuredDate, rowCenterY in
-                            guard activeTransition == nil else { return }
                             if rowCenterY >= 40, rowCenterY <= 440 {
-                                measuredMonthWeekCenter = MeasuredMonthWeekCenter(
-                                    date: measuredDate,
-                                    centerY: rowCenterY
-                                )
-                            } else if let current = measuredMonthWeekCenter,
+                                geometryCache.monthWeekCenter = (date: measuredDate, centerY: rowCenterY)
+                            } else if let current = geometryCache.monthWeekCenter,
                                       viewModel.calendar.isDate(current.date, inSameDayAs: measuredDate) {
-                                measuredMonthWeekCenter = nil
+                                geometryCache.monthWeekCenter = nil
                             }
                         }
                         .padding(.horizontal, 12)
@@ -277,6 +272,7 @@ struct CalendarView: View {
 
                         AgendaListView(viewModel: viewModel)
                     }
+                    .coordinateSpace(.named(CalendarModeCoordinateSpace.monthLayer))
                     .modeTransitionTransform(
                         layerTransform(for: .month, containerHeight: containerSize.height)
                     )
@@ -291,12 +287,11 @@ struct CalendarView: View {
                             .padding(.bottom, 10)
 
                         WeekTimelineView(viewModel: viewModel) { stripFrame in
-                            guard activeTransition == nil,
-                                  stripFrame.height > 10,
-                                  stripFrame.minY >= 0 else { return }
-                            measuredDayWeekStripFrame = stripFrame
+                            guard stripFrame.height > 10, stripFrame.minY >= 0 else { return }
+                            geometryCache.dayWeekStripFrame = stripFrame
                         }
                     }
+                    .coordinateSpace(.named(CalendarModeCoordinateSpace.dayLayer))
                     .modeTransitionTransform(
                         layerTransform(for: .week, containerHeight: containerSize.height)
                     )
@@ -351,7 +346,7 @@ struct CalendarView: View {
 
         let anchorMonth = tappedMonthStart ?? viewModel.displayedMonth
         let matchingMeasuredRowCenterY: CGFloat?
-        if let measured = measuredMonthWeekCenter,
+        if let measured = geometryCache.monthWeekCenter,
            viewModel.calendar.isDate(measured.date, inSameDayAs: viewModel.selectedDate) {
             matchingMeasuredRowCenterY = measured.centerY
         } else {
@@ -366,7 +361,7 @@ struct CalendarView: View {
             calendar: viewModel.calendar,
             sourceMonthRect: sourceMonthRect,
             measuredMonthWeekCenterY: matchingMeasuredRowCenterY,
-            measuredDayWeekStripFrame: measuredDayWeekStripFrame
+            measuredDayWeekStripFrame: geometryCache.dayWeekStripFrame
         ) else {
             return
         }

@@ -9,6 +9,8 @@ import SwiftUI
 
 nonisolated enum CalendarModeCoordinateSpace {
     nonisolated static let name = "calendarModeContainer"
+    nonisolated static let monthLayer = "calendarMonthLayer"
+    nonisolated static let dayLayer = "calendarDayLayer"
 }
 
 enum CalendarZoomDirection: Equatable {
