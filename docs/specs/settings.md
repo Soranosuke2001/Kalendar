@@ -42,9 +42,9 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
   - **Contact Support**: Opens `SupportFormView`, showing a login-required gate with a disabled **Log In** button while logged out, or the full support ticket form (topic dropdown, details text box, up to 5 `PhotosPicker` image attachments, and `MessageUI` email composer with fallback alert) when logged in.
 
 ### Developer / Testing (`#if DEBUG`, Shipped, PR #3)
+- **Simulate Logged In** toggle (`AppSettings.simulateLoggedIn`) simulates an authenticated session so the logged-in Contact Support form can be tested locally before login is implemented.
 - **Use Sample Data** toggle (`AppSettings.useSampleData`) switches the active service to `MockCalendarService` with multi-month sandbox fixtures without touching live EventKit.
 - **Reset Sample Data** action restores the baseline sample fixtures and calendar visibility.
-- **Simulate Logged In** toggle (`AppSettings.simulateLoggedIn`) simulates an authenticated session so the logged-in Contact Support form can be tested locally before login is implemented.
 
 ### Persistence & Reset
 - Stored locally in `UserDefaults` via `@Observable final class AppSettings` (`Kalendar/Models/AppSettings.swift`).
