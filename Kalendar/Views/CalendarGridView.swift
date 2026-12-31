@@ -7,6 +7,7 @@ import SwiftUI
 
 struct CalendarGridView: View {
     let viewModel: CalendarViewModel
+    var onSelectedRowCenterYChange: ((Date, CGFloat) -> Void)?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
     private let viewportHeight: CGFloat = 316
@@ -17,8 +18,12 @@ struct CalendarGridView: View {
     @State private var scrolledMonth: Date?
     @State private var programmaticTargetMonth: Date?
 
-    init(viewModel: CalendarViewModel) {
+    init(
+        viewModel: CalendarViewModel,
+        onSelectedRowCenterYChange: ((Date, CGFloat) -> Void)? = nil
+    ) {
         self.viewModel = viewModel
+        self.onSelectedRowCenterYChange = onSelectedRowCenterYChange
         _anchorMonth = State(initialValue: viewModel.displayedMonth)
         _scrolledMonth = State(initialValue: viewModel.displayedMonth)
     }
@@ -45,12 +50,13 @@ struct CalendarGridView: View {
                 .scrollPosition(id: $scrolledMonth, anchor: .center)
                 .frame(height: viewportHeight)
                 .onScrollPhaseChange { _, newPhase in
+                    guard viewModel.displayMode == .month else { return }
                     if newPhase == .interacting {
                         programmaticTargetMonth = nil
                     }
                 }
                 .onChange(of: scrolledMonth) { _, newMonth in
-                    guard let newMonth else { return }
+                    guard viewModel.displayMode == .month, let newMonth else { return }
                     if let target = programmaticTargetMonth {
                         if newMonth == target {
                             programmaticTargetMonth = nil
@@ -62,9 +68,11 @@ struct CalendarGridView: View {
                     recenterWindowIfNeeded(for: newMonth)
                 }
                 .onChange(of: viewModel.scrollToDisplayedMonthTrigger) { _, _ in
+                    guard viewModel.displayMode == .month else { return }
                     scrollToMonth(viewModel.displayedMonth, using: proxy)
                 }
                 .onChange(of: viewModel.displayedMonth) { _, newMonth in
+                    guard viewModel.displayMode == .month else { return }
                     guard scrolledMonth != newMonth else { return }
                     scrollToMonth(newMonth, using: proxy)
                 }
@@ -92,16 +100,30 @@ struct CalendarGridView: View {
         LazyVGrid(columns: columns, spacing: 6) {
             ForEach(viewModel.daysInMonthGrid(for: month)) { day in
                 if day.isCurrentMonth {
+                    let isSelected = viewModel.isSelected(day.date)
                     DayCellView(
                         dayNumber: viewModel.dayNumber(for: day.date),
                         isToday: viewModel.isToday(day.date),
-                        isSelected: viewModel.isSelected(day.date),
+                        isSelected: isSelected,
                         isHoliday: viewModel.isHoliday(day.date),
                         eventColors: viewModel.eventColors(for: day.date),
                         theme: viewModel.settings.theme
                     ) {
                         withAnimation(.snappy(duration: 0.2)) {
                             viewModel.selectDate(day.date)
+                        }
+                    }
+                    .background {
+                        if isSelected {
+                            Color.clear
+                                .onGeometryChange(for: Int.self) { proxy in
+                                    // DayCellView has 2pt top padding + 17pt half of the 34pt day circle.
+                                    let centerY = proxy.frame(in: .named(CalendarModeCoordinateSpace.monthLayer)).minY + 19
+                                    return centerY.isFinite ? Int(centerY.rounded()) : Int.min
+                                } action: { roundedCenterY in
+                                    guard viewModel.displayMode == .month, roundedCenterY != Int.min else { return }
+                                    onSelectedRowCenterYChange?(day.date, CGFloat(roundedCenterY))
+                                }
                         }
                     }
                 } else {

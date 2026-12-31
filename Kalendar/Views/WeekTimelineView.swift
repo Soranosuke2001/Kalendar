@@ -8,6 +8,7 @@ import SwiftUI
 struct WeekTimelineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let viewModel: CalendarViewModel
+    var onWeekStripFrameChange: ((CGRect) -> Void)?
 
     private let weekWindowRadius = 12
     private let weekRecenterThreshold = 3
@@ -24,8 +25,12 @@ struct WeekTimelineView: View {
     @State private var lastTimelineSwipedDate: Date?
     @State private var sharedTimelineOffsetY: CGFloat
 
-    init(viewModel: CalendarViewModel) {
+    init(
+        viewModel: CalendarViewModel,
+        onWeekStripFrameChange: ((CGRect) -> Void)? = nil
+    ) {
         self.viewModel = viewModel
+        self.onWeekStripFrameChange = onWeekStripFrameChange
         let initialWeekStart = viewModel.weekStart(for: viewModel.selectedDate)
         _anchorWeekStart = State(initialValue: initialWeekStart)
         _scrolledWeekStart = State(initialValue: initialWeekStart)
@@ -66,12 +71,28 @@ struct WeekTimelineView: View {
     var body: some View {
         VStack(spacing: 0) {
             weekStripPager
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    let raw = proxy.frame(in: .named(CalendarModeCoordinateSpace.dayLayer))
+                    guard raw.minX.isFinite, raw.minY.isFinite, raw.width.isFinite, raw.height.isFinite else {
+                        return .zero
+                    }
+                    return CGRect(
+                        x: raw.minX.rounded(),
+                        y: raw.minY.rounded(),
+                        width: raw.width.rounded(),
+                        height: raw.height.rounded()
+                    )
+                } action: { frame in
+                    guard viewModel.displayMode == .week, frame.height > 0 else { return }
+                    onWeekStripFrameChange?(frame)
+                }
 
             Divider()
 
             timelineTransitionDeck
         }
         .onChange(of: viewModel.selectedDate) { oldDate, newDate in
+            guard viewModel.displayMode == .week else { return }
             syncWeekPager(to: newDate)
             handleSelectedDateChange(from: oldDate, to: newDate)
         }
@@ -100,6 +121,7 @@ struct WeekTimelineView: View {
         .scrollPosition(id: $scrolledWeekStart)
         .fixedSize(horizontal: false, vertical: true)
         .onScrollPhaseChange { _, newPhase in
+            guard viewModel.displayMode == .week else { return }
             if newPhase == .interacting {
                 programmaticWeekTarget = nil
             } else if newPhase == .idle {
@@ -110,7 +132,7 @@ struct WeekTimelineView: View {
             }
         }
         .onChange(of: scrolledWeekStart) { _, newWeekStart in
-            guard let newWeekStart else { return }
+            guard viewModel.displayMode == .week, let newWeekStart else { return }
             if let target = programmaticWeekTarget {
                 if newWeekStart == target {
                     programmaticWeekTarget = nil
@@ -126,7 +148,7 @@ struct WeekTimelineView: View {
     private var timelineTransitionDeck: some View {
         ZStack {
             ForEach(slots) { slot in
-                let isActive = slot.id == activeSlotID
+                let isActive = slot.id == activeSlotID && viewModel.displayMode == .week
                 DayTimelinePagerView(
                     initialDay: slot.seedDate,
                     isActive: isActive,
@@ -352,12 +374,13 @@ private struct DayTimelinePagerView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $scrolledDay)
         .onScrollPhaseChange { _, newPhase in
+            guard isActive else { return }
             if newPhase == .idle, let currentDay = scrolledDay {
                 recenterDayWindowIfNeeded(for: currentDay)
             }
         }
         .onChange(of: scrolledDay) { _, newDay in
-            guard let newDay else { return }
+            guard isActive, let newDay else { return }
             refreshSnapshotIfActive(requireSelectedMatch: false)
             if !viewModel.isSelected(newDay) {
                 onSwipeToDay(newDay)

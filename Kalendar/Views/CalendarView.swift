@@ -7,10 +7,23 @@ import SwiftUI
 import UIKit
 
 struct CalendarView: View {
+    private struct ActiveModeTransition: Equatable {
+        let id: UUID
+        let spec: CalendarModeTransitionSpec
+    }
+
+    private final class ModeTransitionGeometryCache {
+        var monthWeekCenter: (date: Date, centerY: CGFloat)?
+        var dayWeekStripFrame: CGRect?
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: CalendarViewModel
     @State private var isShowingYearPicker = false
+    @State private var activeTransition: ActiveModeTransition?
+    @State private var isTransitionComplete = true
+    @State private var geometryCache = ModeTransitionGeometryCache()
 
     @MainActor
     init(viewModel: CalendarViewModel? = nil) {
@@ -18,16 +31,16 @@ struct CalendarView: View {
     }
 
     private var modeSwitchAnimation: Animation {
-        .easeInOut(duration: reduceMotion ? 0.14 : 0.2)
+        reduceMotion
+            ? .easeInOut(duration: 0.14)
+            : .spring(duration: 0.35, bounce: 0.0)
     }
 
     private var displayModeSelection: Binding<CalendarDisplayMode> {
         Binding(
             get: { viewModel.displayMode },
             set: { newMode in
-                withAnimation(modeSwitchAnimation) {
-                    viewModel.displayMode = newMode
-                }
+                transitionMode(to: newMode)
             }
         )
     }
@@ -217,79 +230,207 @@ struct CalendarView: View {
     }
 
     private var activeModeContent: some View {
-        ZStack {
-            switch viewModel.displayMode {
-            case .year:
-                YearCalendarView(viewModel: viewModel) { monthStart in
-                    guard viewModel.displayMode == .year else { return }
-                    withAnimation(modeSwitchAnimation) {
-                        viewModel.openMonthFromYear(monthStart)
+        GeometryReader { geometry in
+            let containerSize = geometry.size
+
+            ZStack {
+                if shouldRenderMode(.year) {
+                    YearCalendarView(viewModel: viewModel) { monthStart, cellFrame in
+                        guard viewModel.displayMode == .year else { return }
+                        let normalizedRect = CalendarNormalizedRect(frame: cellFrame, in: containerSize)
+                        transitionMode(
+                            to: .month,
+                            tappedMonthStart: monthStart,
+                            sourceMonthRect: normalizedRect
+                        )
                     }
+                    .modeTransitionTransform(
+                        layerTransform(for: .year, containerHeight: containerSize.height)
+                    )
+                    .zIndex(Double(CalendarDisplayMode.year.hierarchyDepth))
+                    .allowsHitTesting(viewModel.displayMode == .year)
                 }
-                .allowsHitTesting(viewModel.displayMode == .year)
-                .transition(.opacity)
 
-            case .month:
-                VStack(spacing: 0) {
-                    navigationHeader(showsSelectedDay: false)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                if shouldRenderMode(.month) {
+                    VStack(spacing: 0) {
+                        navigationHeader(for: .month)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
 
-                    CalendarGridView(viewModel: viewModel)
+                        CalendarGridView(viewModel: viewModel) { measuredDate, rowCenterY in
+                            if rowCenterY >= 40, rowCenterY <= 440 {
+                                geometryCache.monthWeekCenter = (date: measuredDate, centerY: rowCenterY)
+                            } else if let current = geometryCache.monthWeekCenter,
+                                      viewModel.calendar.isDate(current.date, inSameDayAs: measuredDate) {
+                                geometryCache.monthWeekCenter = nil
+                            }
+                        }
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
 
-                    Divider()
+                        Divider()
 
-                    AgendaListView(viewModel: viewModel)
+                        AgendaListView(viewModel: viewModel)
+                    }
+                    .coordinateSpace(.named(CalendarModeCoordinateSpace.monthLayer))
+                    .modeTransitionTransform(
+                        layerTransform(for: .month, containerHeight: containerSize.height)
+                    )
+                    .zIndex(Double(CalendarDisplayMode.month.hierarchyDepth))
+                    .allowsHitTesting(viewModel.displayMode == .month)
                 }
-                .transition(.opacity)
 
-            case .week:
-                VStack(spacing: 0) {
-                    navigationHeader(showsSelectedDay: true)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
+                if shouldRenderMode(.week) {
+                    VStack(spacing: 0) {
+                        navigationHeader(for: .week)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
 
-                    WeekTimelineView(viewModel: viewModel)
+                        WeekTimelineView(viewModel: viewModel) { stripFrame in
+                            guard stripFrame.height > 10, stripFrame.minY >= 0 else { return }
+                            geometryCache.dayWeekStripFrame = stripFrame
+                        }
+                    }
+                    .coordinateSpace(.named(CalendarModeCoordinateSpace.dayLayer))
+                    .modeTransitionTransform(
+                        layerTransform(for: .week, containerHeight: containerSize.height)
+                    )
+                    .zIndex(Double(CalendarDisplayMode.week.hierarchyDepth))
+                    .allowsHitTesting(viewModel.displayMode == .week)
                 }
-                .transition(.opacity)
             }
+            .frame(width: containerSize.width, height: containerSize.height)
+            .coordinateSpace(.named(CalendarModeCoordinateSpace.name))
+            .clipped()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func shouldRenderMode(_ mode: CalendarDisplayMode) -> Bool {
+        mode == viewModel.displayMode || mode == activeTransition?.spec.from
+    }
+
+    private func layerTransform(
+        for mode: CalendarDisplayMode,
+        containerHeight: CGFloat
+    ) -> CalendarLayerTransform {
+        guard let spec = activeTransition?.spec else {
+            return .identity
+        }
+        if mode == spec.from {
+            return spec.transform(
+                for: .outgoing,
+                isComplete: isTransitionComplete,
+                containerHeight: containerHeight,
+                reduceMotion: reduceMotion
+            )
+        }
+        if mode == spec.to {
+            return spec.transform(
+                for: .incoming,
+                isComplete: isTransitionComplete,
+                containerHeight: containerHeight,
+                reduceMotion: reduceMotion
+            )
+        }
+        return .identity
+    }
+
+    private func transitionMode(
+        to newMode: CalendarDisplayMode,
+        tappedMonthStart: Date? = nil,
+        sourceMonthRect: CalendarNormalizedRect? = nil
+    ) {
+        let currentMode = viewModel.displayMode
+        guard currentMode != newMode else { return }
+
+        let anchorMonth = tappedMonthStart ?? viewModel.displayedMonth
+        let matchingMeasuredRowCenterY: CGFloat?
+        if let measured = geometryCache.monthWeekCenter,
+           viewModel.calendar.isDate(measured.date, inSameDayAs: viewModel.selectedDate) {
+            matchingMeasuredRowCenterY = measured.centerY
+        } else {
+            matchingMeasuredRowCenterY = nil
+        }
+
+        guard let spec = CalendarModeTransitionSpec.resolve(
+            from: currentMode,
+            to: newMode,
+            displayedMonth: anchorMonth,
+            selectedDate: viewModel.selectedDate,
+            calendar: viewModel.calendar,
+            sourceMonthRect: sourceMonthRect,
+            measuredMonthWeekCenterY: matchingMeasuredRowCenterY,
+            measuredDayWeekStripFrame: geometryCache.dayWeekStripFrame
+        ) else {
+            return
+        }
+
+        isShowingYearPicker = false
+        let transitionID = UUID()
+
+        // Commit the start frame without animation so the outgoing layer keeps its structural
+        // identity at rest while the incoming layer mounts at its initial transition transform.
+        var initialTransaction = Transaction()
+        initialTransaction.disablesAnimations = true
+        withTransaction(initialTransaction) {
+            activeTransition = ActiveModeTransition(id: transitionID, spec: spec)
+            isTransitionComplete = false
+            if let tappedMonthStart {
+                viewModel.openMonthFromYear(tappedMonthStart)
+            } else {
+                viewModel.displayMode = newMode
+            }
+        }
+
+        // Start the animated transition on the next run-loop turn after SwiftUI commits the start frame.
+        DispatchQueue.main.async {
+            guard activeTransition?.id == transitionID else { return }
+            withAnimation(modeSwitchAnimation, completionCriteria: .removed) {
+                isTransitionComplete = true
+            } completion: {
+                guard activeTransition?.id == transitionID else { return }
+                var cleanupTransaction = Transaction()
+                cleanupTransaction.disablesAnimations = true
+                withTransaction(cleanupTransaction) {
+                    activeTransition = nil
+                }
+            }
+        }
     }
 
     private var isJapaneseLocale: Bool {
         viewModel.settings.language.resolvedLanguage() == .japanese
     }
 
-    private func navigationHeader(showsSelectedDay: Bool) -> some View {
+    private func navigationHeader(for mode: CalendarDisplayMode) -> some View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
-        let showDay = showsSelectedDay && !viewModel.headerDayLabel.isEmpty
+        let dayLabel = viewModel.headerDayLabel(for: mode)
+        let showDay = mode == .week && !dayLabel.isEmpty
 
         return HStack(spacing: 6) {
             if isJapaneseLocale {
-                yearPickerButton(color: headerColor)
-                monthPickerButton(color: headerColor)
+                yearPickerButton(for: mode, color: headerColor)
+                monthPickerButton(for: mode, color: headerColor)
                 if showDay {
-                    headerDayText(color: headerColor)
+                    headerDayText(dayLabel: dayLabel, color: headerColor)
                 }
             } else {
-                monthPickerButton(color: headerColor)
+                monthPickerButton(for: mode, color: headerColor)
                 if showDay {
-                    headerDayText(color: headerColor)
+                    headerDayText(dayLabel: dayLabel, color: headerColor)
                 }
-                yearPickerButton(color: headerColor)
+                yearPickerButton(for: mode, color: headerColor)
             }
 
             Spacer()
         }
     }
 
-    private func headerDayText(color: Color) -> some View {
+    private func headerDayText(dayLabel: String, color: Color) -> some View {
         let displayDayLabel = isJapaneseLocale
-            ? "\(viewModel.headerDayLabel)日"
-            : "\(viewModel.headerDayLabel),"
+            ? "\(dayLabel)日"
+            : "\(dayLabel),"
         return Text(verbatim: displayDayLabel)
             .font(.title3.weight(.bold))
             .foregroundStyle(color)
@@ -298,8 +439,11 @@ struct CalendarView: View {
             .contentTransition(.numericText())
     }
 
-    private func monthPickerButton(color: Color) -> some View {
-        Menu {
+    private func monthPickerButton(for mode: CalendarDisplayMode, color: Color) -> some View {
+        let monthLabel = viewModel.headerMonthLabel(for: mode)
+        let currentMonthNumber = viewModel.displayedMonthNumber(for: mode)
+
+        return Menu {
             ForEach(Array(viewModel.monthNames.enumerated()), id: \.offset) { index, name in
                 let monthNumber = index + 1
                 Button {
@@ -307,7 +451,7 @@ struct CalendarView: View {
                         viewModel.selectMonth(monthNumber)
                     }
                 } label: {
-                    if monthNumber == viewModel.displayedMonthNumber {
+                    if monthNumber == currentMonthNumber {
                         Label(name, systemImage: "checkmark")
                     } else {
                         Text(name)
@@ -315,7 +459,7 @@ struct CalendarView: View {
                 }
             }
         } label: {
-            Text(viewModel.headerMonthLabel)
+            Text(monthLabel)
                 .font(.title3.weight(.bold))
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -323,13 +467,16 @@ struct CalendarView: View {
                 .contentTransition(.numericText())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Select month, currently \(viewModel.headerMonthLabel)")
+        .accessibilityLabel("Select month, currently \(monthLabel)")
     }
 
-    private func yearPickerButton(color: Color) -> some View {
+    private func yearPickerButton(for mode: CalendarDisplayMode, color: Color) -> some View {
+        let yearLabel = viewModel.headerYearLabel(for: mode)
+        let currentYear = viewModel.displayedYear(for: mode)
         let displayYearLabel = isJapaneseLocale
-            ? "\(viewModel.headerYearLabel)年"
-            : viewModel.headerYearLabel
+            ? "\(yearLabel)年"
+            : yearLabel
+
         return Button {
             isShowingYearPicker = true
         } label: {
@@ -341,11 +488,21 @@ struct CalendarView: View {
                 .contentTransition(.numericText())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Select year, currently \(viewModel.headerYearLabel)")
-        .popover(isPresented: $isShowingYearPicker, arrowEdge: .top) {
+        .accessibilityLabel("Select year, currently \(yearLabel)")
+        .popover(
+            isPresented: Binding(
+                get: { isShowingYearPicker && viewModel.displayMode == mode },
+                set: { isPresented in
+                    if !isPresented && viewModel.displayMode == mode {
+                        isShowingYearPicker = false
+                    }
+                }
+            ),
+            arrowEdge: .top
+        ) {
             YearPickerPopoverView(
                 years: viewModel.selectableYears(),
-                selectedYear: viewModel.displayedYear,
+                selectedYear: currentYear,
                 isJapaneseLocale: isJapaneseLocale
             ) { year in
                 isShowingYearPicker = false
@@ -425,6 +582,40 @@ struct YearPickerPopoverView: View {
                 }
             }
         }
+    }
+}
+
+private nonisolated struct VerticalApertureShape: Shape {
+    var topInset: CGFloat
+    var bottomInset: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(topInset, bottomInset) }
+        set {
+            topInset = newValue.first
+            bottomInset = newValue.second
+        }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let minY = min(max(topInset, 0), rect.height)
+        let maxY = max(minY, rect.height - max(bottomInset, 0))
+        return Path(CGRect(x: 0, y: minY, width: rect.width, height: maxY - minY))
+    }
+}
+
+private extension View {
+    func modeTransitionTransform(_ transform: CalendarLayerTransform) -> some View {
+        self
+            .clipShape(
+                VerticalApertureShape(
+                    topInset: transform.clipTopInset,
+                    bottomInset: transform.clipBottomInset
+                )
+            )
+            .scaleEffect(transform.scale, anchor: transform.anchor)
+            .offset(y: transform.offsetY)
+            .opacity(transform.opacity)
     }
 }
 

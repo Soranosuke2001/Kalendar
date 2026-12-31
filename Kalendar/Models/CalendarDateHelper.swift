@@ -50,6 +50,20 @@ enum CalendarDateHelper {
         return days
     }
 
+    static func monthWeekRow(
+        for date: Date,
+        in month: Date,
+        calendar: Calendar
+    ) -> Int? {
+        let days = daysInMonthGrid(for: month, calendar: calendar)
+        guard let index = days.firstIndex(where: {
+            $0.isCurrentMonth && calendar.isDate($0.date, inSameDayAs: date)
+        }) else {
+            return nil
+        }
+        return index / 7
+    }
+
     static func monthWindow(
         centeredOn anchor: Date,
         radius: Int = 24,
