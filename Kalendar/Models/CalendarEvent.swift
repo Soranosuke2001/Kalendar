@@ -23,6 +23,10 @@ enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
             return "Day"
         }
     }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(displayName)
+    }
 }
 
 enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {
@@ -34,6 +38,10 @@ enum EventReminderOption: String, CaseIterable, Identifiable, Hashable {
     case oneDayBefore = "1 day before"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 }
 
 struct CalendarEvent: Identifiable, Hashable {

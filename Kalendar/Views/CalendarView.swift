@@ -35,7 +35,7 @@ struct CalendarView: View {
             VStack(spacing: 0) {
                 Picker("Calendar View", selection: displayModeSelection) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
+                        Text(mode.localizedTitle).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -98,6 +98,7 @@ struct CalendarView: View {
             ) { sheet in
                 sheetContent(for: sheet)
                     .preferredColorScheme(viewModel.settings.appearance.colorScheme)
+                    .environment(\.locale, viewModel.settings.language.locale)
             }
             .alert(
                 "Calendar Error",
@@ -110,7 +111,7 @@ struct CalendarView: View {
                     viewModel.errorMessage = nil
                 }
             } message: {
-                Text(viewModel.errorMessage ?? "")
+                Text(LocalizedStringKey(viewModel.errorMessage ?? ""))
             }
             .onChange(of: viewModel.settings.weekStart) { _, _ in
                 viewModel.loadEventsForVisibleRange()
@@ -123,6 +124,7 @@ struct CalendarView: View {
             }
         }
         .preferredColorScheme(viewModel.settings.appearance.colorScheme)
+        .environment(\.locale, viewModel.settings.language.locale)
     }
 
     @ViewBuilder
@@ -245,13 +247,21 @@ struct CalendarView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private var isJapaneseLocale: Bool {
+        viewModel.settings.language.resolvedLanguage() == .japanese
+    }
+
     private var navigationHeader: some View {
         let headerColor = viewModel.settings.theme.resolvedDateTextColor(isCurrentMonth: true)
 
         return HStack(spacing: 6) {
-            monthPickerButton(color: headerColor)
-
-            yearPickerButton(color: headerColor)
+            if isJapaneseLocale {
+                yearPickerButton(color: headerColor)
+                monthPickerButton(color: headerColor)
+            } else {
+                monthPickerButton(color: headerColor)
+                yearPickerButton(color: headerColor)
+            }
 
             Spacer()
         }
@@ -286,10 +296,19 @@ struct CalendarView: View {
     }
 
     private func yearPickerButton(color: Color) -> some View {
-        Button {
+        let displayYearLabel: String
+        if isJapaneseLocale {
+            displayYearLabel = viewModel.headerYearLabel
+                .components(separatedBy: " – ")
+                .map { "\($0)年" }
+                .joined(separator: " – ")
+        } else {
+            displayYearLabel = viewModel.headerYearLabel
+        }
+        return Button {
             isShowingYearPicker = true
         } label: {
-            Text(viewModel.headerYearLabel)
+            Text(verbatim: displayYearLabel)
                 .font(.title3.weight(.bold))
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -301,13 +320,15 @@ struct CalendarView: View {
         .popover(isPresented: $isShowingYearPicker, arrowEdge: .top) {
             YearPickerPopoverView(
                 years: viewModel.selectableYears(),
-                selectedYear: viewModel.displayedYear
+                selectedYear: viewModel.displayedYear,
+                isJapaneseLocale: isJapaneseLocale
             ) { year in
                 isShowingYearPicker = false
                 withAnimation(.snappy(duration: 0.25)) {
                     viewModel.selectYear(year)
                 }
             }
+            .environment(\.locale, viewModel.settings.language.locale)
             .presentationCompactAdaptation(.popover)
         }
     }
@@ -337,6 +358,7 @@ struct CalendarView: View {
 struct YearPickerPopoverView: View {
     let years: [Int]
     let selectedYear: Int
+    var isJapaneseLocale: Bool = false
     let onSelect: (Int) -> Void
 
     var body: some View {
@@ -349,7 +371,7 @@ struct YearPickerPopoverView: View {
                             onSelect(year)
                         } label: {
                             HStack {
-                                Text(String(year))
+                                Text(verbatim: isJapaneseLocale ? "\(year)年" : String(year))
                                     .font(.body.weight(isSelected ? .semibold : .regular))
                                     .monospacedDigit()
                                 Spacer()

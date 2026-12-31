@@ -25,6 +25,7 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 
 ## In Progress
 - [ ] **Year View Vertical Scrolling** (spec: [docs/specs/year-view.md](./specs/year-view.md)): Continuous vertical touch scrolling across years with tappable inline year headers, sliding year window, smooth Today/picker jumps, and 3-year adjacent holiday pre-fetching
+- [ ] **In-App Language Settings** (spec: [docs/specs/app-language.md](./specs/app-language.md)): In-app language switcher (`System`, `English`, `日本語`) in `SettingsView` backed by `Localizable.xcstrings`, live SwiftUI `.locale` environment switching, and localized calendar/date formatting across all user-facing screens
 
 ## Future Backlog (Unordered)
 
@@ -45,5 +46,4 @@ Personal daily-driver iOS calendar app built with SwiftUI and EventKit. Keep thi
 - [ ] Siri integration (App Intents / Shortcuts)
 
 ### Settings, Localization & Account
-- [ ] Change default app language in Settings
 - [ ] Social login and cloud backup option

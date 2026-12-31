@@ -111,7 +111,7 @@ struct AddEventView: View {
         editingEvent != nil
     }
 
-    private var navigationTitleText: String {
+    private var navigationTitleText: LocalizedStringKey {
         if isReadOnly {
             return "Event Details"
         }
@@ -139,7 +139,7 @@ struct AddEventView: View {
                 .disabled(isReadOnly)
 
                 Section {
-                    Toggle("All-day", isOn: $isAllDay)
+                    Toggle("event.allDay", isOn: $isAllDay)
 
                     DatePicker(
                         "Starts",
@@ -154,7 +154,7 @@ struct AddEventView: View {
                         displayedComponents: isAllDay ? [.date] : [.date, .hourAndMinute]
                     )
                 }
-                .environment(\.locale, timeFormat.overrideLocale ?? locale)
+                .environment(\.locale, isAllDay ? locale : (timeFormat.overrideLocale ?? locale))
                 .disabled(isReadOnly)
 
                 Section {
@@ -168,7 +168,7 @@ struct AddEventView: View {
                         HStack {
                             Text("Repeat")
                             Spacer()
-                            Text(recurrence.displayTitle(calendar: calendar))
+                            Text(recurrence.localizedDisplayTitle(calendar: calendar, locale: locale))
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.trailing)
                         }
@@ -180,7 +180,7 @@ struct AddEventView: View {
                         HStack {
                             Text("Reminder")
                             Spacer()
-                            Text(reminder.displayTitle)
+                            Text(reminder.localizedDisplayTitle(locale: locale))
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.trailing)
                         }

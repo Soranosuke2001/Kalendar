@@ -14,6 +14,21 @@ enum EventSearchWindow: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
+
+    func localizedTitle(locale: Locale) -> String {
+        switch self {
+        case .sixMonths:
+            return String(localizedResource: "±6 Months", locale: locale)
+        case .oneYear:
+            return String(localizedResource: "±1 Year", locale: locale)
+        case .twoYears:
+            return String(localizedResource: "±2 Years", locale: locale)
+        }
+    }
+
     func dateRange(around referenceDate: Date = .now, calendar: Calendar = .current) -> (start: Date, end: Date) {
         let monthsOffset: Int
         switch self {

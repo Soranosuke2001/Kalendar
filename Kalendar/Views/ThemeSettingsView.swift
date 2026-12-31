@@ -104,7 +104,7 @@ struct ThemeSettingsView: View {
 private struct PresetSwatchStrip: View {
     let presets: [ThemeColorPreset]
     let selectedColor: ThemeColor?
-    var automaticLabel: String = "Auto"
+    var automaticLabel: LocalizedStringKey = "Auto"
     var automaticSwatchColor: Color? = nil
     let onSelect: (ThemeColor?) -> Void
 
@@ -147,7 +147,7 @@ private struct PresetSwatchStrip: View {
                     .frame(minWidth: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(automaticLabel) color")
+                .accessibilityLabel(Text(automaticLabel))
 
                 ForEach(presets) { preset in
                     let isSelected = selectedColor == preset.color
@@ -174,7 +174,7 @@ private struct PresetSwatchStrip: View {
                                 }
                             }
 
-                            Text(preset.name)
+                            Text(LocalizedStringKey(preset.name))
                                 .font(.caption2)
                                 .foregroundStyle(isSelected ? .primary : .secondary)
                                 .lineLimit(1)
@@ -182,7 +182,7 @@ private struct PresetSwatchStrip: View {
                         .frame(minWidth: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(preset.name)
+                    .accessibilityLabel(Text(LocalizedStringKey(preset.name)))
                 }
             }
             .padding(.vertical, 4)
@@ -192,7 +192,7 @@ private struct PresetSwatchStrip: View {
 
 private struct ThemePreviewCard: View {
     private struct PreviewDay: Identifiable {
-        let weekday: String
+        let weekdayIndex: Int
         let number: String
         let isToday: Bool
         let isSelected: Bool
@@ -202,22 +202,40 @@ private struct ThemePreviewCard: View {
         var id: String { number }
     }
 
+    @Environment(\.locale) private var locale
     let theme: CalendarTheme
 
     private let sampleDays: [PreviewDay] = [
-        PreviewDay(weekday: "SUN", number: "30", isToday: false, isSelected: false, isCurrentMonth: false, isHoliday: false),
-        PreviewDay(weekday: "MON", number: "1", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
-        PreviewDay(weekday: "TUE", number: "2", isToday: true, isSelected: false, isCurrentMonth: true, isHoliday: false),
-        PreviewDay(weekday: "WED", number: "3", isToday: false, isSelected: true, isCurrentMonth: true, isHoliday: false),
-        PreviewDay(weekday: "THU", number: "4", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
-        PreviewDay(weekday: "FRI", number: "5", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: true),
-        PreviewDay(weekday: "SAT", number: "6", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false)
+        PreviewDay(weekdayIndex: 0, number: "30", isToday: false, isSelected: false, isCurrentMonth: false, isHoliday: false),
+        PreviewDay(weekdayIndex: 1, number: "1", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekdayIndex: 2, number: "2", isToday: true, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekdayIndex: 3, number: "3", isToday: false, isSelected: true, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekdayIndex: 4, number: "4", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false),
+        PreviewDay(weekdayIndex: 5, number: "5", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: true),
+        PreviewDay(weekdayIndex: 6, number: "6", isToday: false, isSelected: false, isCurrentMonth: true, isHoliday: false)
     ]
+
+    private var previewCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        return calendar
+    }
+
+    private var previewMonthTitle: String {
+        let sampleDate = previewCalendar.date(from: DateComponents(year: 2026, month: 12, day: 1)) ?? .now
+        return sampleDate.formatted(
+            Date.FormatStyle(locale: locale, calendar: previewCalendar).year().month(.wide)
+        )
+    }
+
+    private var weekdaySymbols: [String] {
+        previewCalendar.shortWeekdaySymbols
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("December 2026")
+                Text(previewMonthTitle)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(theme.resolvedDateTextColor(isCurrentMonth: true))
                 Spacer()
@@ -231,8 +249,11 @@ private struct ThemePreviewCard: View {
 
             HStack(spacing: 0) {
                 ForEach(sampleDays) { day in
+                    let symbol = weekdaySymbols.indices.contains(day.weekdayIndex)
+                        ? weekdaySymbols[day.weekdayIndex].uppercased()
+                        : ""
                     VStack(spacing: 4) {
-                        Text(day.weekday)
+                        Text(symbol)
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(day.isToday ? theme.resolvedTodayHighlightColor : .secondary)
 

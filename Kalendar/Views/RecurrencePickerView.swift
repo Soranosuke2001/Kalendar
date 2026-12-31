@@ -7,6 +7,7 @@ import SwiftUI
 
 struct RecurrencePickerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Binding var recurrence: EventRecurrence
 
     let eventStartDate: Date
@@ -17,7 +18,7 @@ struct RecurrencePickerView: View {
             if recurrence.isUnsupportedExisting {
                 Section {
                     HStack {
-                        Text(recurrence.displayTitle(calendar: calendar))
+                        Text(recurrence.localizedDisplayTitle(calendar: calendar, locale: locale))
                             .foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "checkmark")
@@ -36,7 +37,7 @@ struct RecurrencePickerView: View {
                         dismiss()
                     } label: {
                         HStack {
-                            Text(preset.displayTitle(calendar: calendar))
+                            Text(preset.localizedDisplayTitle(calendar: calendar, locale: locale))
                                 .foregroundStyle(.primary)
                             Spacer()
                             if recurrence == preset {
@@ -62,7 +63,7 @@ struct RecurrencePickerView: View {
                             Text("Custom")
                                 .foregroundStyle(.primary)
                             if recurrence.isCustom {
-                                Text(recurrence.displayTitle(calendar: calendar))
+                                Text(recurrence.localizedDisplayTitle(calendar: calendar, locale: locale))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -89,8 +90,13 @@ struct CustomRecurrenceView: View {
         case afterCount = "After Count"
 
         var id: String { rawValue }
+
+        var localizedTitle: LocalizedStringKey {
+            LocalizedStringKey(rawValue)
+        }
     }
 
+    @Environment(\.locale) private var locale
     @Binding var recurrence: EventRecurrence
     let eventStartDate: Date
     let calendar: Calendar
@@ -176,24 +182,26 @@ struct CustomRecurrenceView: View {
         )
     }
 
+    private var localizedCalendar: Calendar {
+        var copy = calendar
+        copy.locale = locale
+        return copy
+    }
+
     var body: some View {
         Form {
             Section {
                 Picker("Frequency", selection: $frequency) {
                     ForEach(RecurrenceFrequency.allCases) { option in
-                        Text(option.rawValue).tag(option)
+                        Text(option.localizedTitle).tag(option)
                     }
                 }
 
                 Stepper(value: $interval, in: 1...999) {
-                    if interval == 1 {
-                        Text("Every \(frequency.singularUnit)")
-                    } else {
-                        Text("Every \(interval) \(frequency.pluralUnit)")
-                    }
+                    Text(frequency.localizedIntervalText(interval: interval, locale: locale))
                 }
             } footer: {
-                Text(currentRule.summary(calendar: calendar))
+                Text(currentRule.localizedSummary(calendar: calendar, locale: locale))
             }
 
             if frequency == .weekly {
@@ -203,7 +211,7 @@ struct CustomRecurrenceView: View {
                             toggleWeekday(day)
                         } label: {
                             HStack {
-                                Text(day.fullName)
+                                Text(day.fullName(calendar: localizedCalendar))
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 if weekdays.contains(day) {
@@ -220,7 +228,7 @@ struct CustomRecurrenceView: View {
             Section("End Repeat") {
                 Picker("Ends", selection: $endMode) {
                     ForEach(EndMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(mode.localizedTitle).tag(mode)
                     }
                 }
 
@@ -236,7 +244,11 @@ struct CustomRecurrenceView: View {
                     )
                 case .afterCount:
                     Stepper(value: $occurrenceCount, in: 1...999) {
-                        Text("\(occurrenceCount) \(occurrenceCount == 1 ? "occurrence" : "occurrences")")
+                        if occurrenceCount == 1 {
+                            Text("\(occurrenceCount) occurrence")
+                        } else {
+                            Text("\(occurrenceCount) occurrences")
+                        }
                     }
                 }
             }

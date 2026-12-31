@@ -110,6 +110,10 @@ struct YearCalendarView: View {
         }
     }
 
+    private var isJapaneseLocale: Bool {
+        viewModel.settings.language.resolvedLanguage() == .japanese
+    }
+
     private func yearSection(for year: Int) -> some View {
         let theme = viewModel.settings.theme
         let months = viewModel.monthsInYear(year)
@@ -120,7 +124,7 @@ struct YearCalendarView: View {
                 Button {
                     yearPickerAnchorYear = year
                 } label: {
-                    Text(String(year))
+                    Text(verbatim: isJapaneseLocale ? "\(year)年" : String(year))
                         .font(.title2.weight(.bold))
                         .monospacedDigit()
                         .foregroundStyle(
@@ -131,7 +135,7 @@ struct YearCalendarView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityLabel("Select year, currently \(year)")
+                .accessibilityLabel("Select year, currently \(String(year))")
                 .popover(
                     isPresented: Binding(
                         get: { yearPickerAnchorYear == year },
@@ -145,11 +149,13 @@ struct YearCalendarView: View {
                 ) {
                     YearPickerPopoverView(
                         years: viewModel.selectableYears(),
-                        selectedYear: viewModel.displayedYear
+                        selectedYear: viewModel.displayedYear,
+                        isJapaneseLocale: isJapaneseLocale
                     ) { selectedYear in
                         yearPickerAnchorYear = nil
                         viewModel.selectYear(selectedYear)
                     }
+                    .environment(\.locale, viewModel.settings.language.locale)
                     .presentationCompactAdaptation(.popover)
                 }
 
@@ -163,9 +169,13 @@ struct YearCalendarView: View {
                             let monthIndex = row * 3 + col
                             if monthIndex < months.count {
                                 let monthStart = months[monthIndex]
+                                let wideMonth = viewModel.wideMonthLabel(for: monthStart)
+                                let accessibilityMonth = isJapaneseLocale
+                                    ? "\(year)年\(wideMonth)"
+                                    : "\(wideMonth) \(year)"
                                 MiniMonthView(
                                     monthLabel: viewModel.shortMonthLabel(for: monthStart),
-                                    accessibilityMonthLabel: "\(viewModel.wideMonthLabel(for: monthStart)) \(year)",
+                                    accessibilityMonthLabel: accessibilityMonth,
                                     isCurrentMonth: viewModel.isCurrentMonth(monthStart),
                                     days: miniDayItems(for: monthStart),
                                     theme: theme

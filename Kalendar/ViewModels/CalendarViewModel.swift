@@ -69,7 +69,7 @@ final class CalendarViewModel {
     let settings: AppSettings
 
     var calendar: Calendar {
-        settings.weekStart.configuredCalendar(from: baseCalendar)
+        settings.configuredCalendar(from: baseCalendar)
     }
 
     @ObservationIgnored private let isPreviewMode: Bool
@@ -137,7 +137,7 @@ final class CalendarViewModel {
         self.isPreviewMode = isPreview
         self.displayMode = resolvedSettings.defaultLaunchView
 
-        let effectiveCalendar = resolvedSettings.weekStart.configuredCalendar(from: calendar)
+        let effectiveCalendar = resolvedSettings.configuredCalendar(from: calendar)
         let today = effectiveCalendar.startOfDay(for: referenceDate)
         self.selectedDate = today
         self.displayedMonth = effectiveCalendar.dateInterval(of: .month, for: today)?.start ?? today

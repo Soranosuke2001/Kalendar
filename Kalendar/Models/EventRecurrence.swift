@@ -5,6 +5,7 @@
 
 import EventKit
 import Foundation
+import SwiftUI
 
 enum RecurrenceFrequency: String, CaseIterable, Identifiable, Hashable {
     case daily = "Daily"
@@ -13,6 +14,32 @@ enum RecurrenceFrequency: String, CaseIterable, Identifiable, Hashable {
     case yearly = "Yearly"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
+
+    func localizedIntervalText(interval: Int, locale: Locale) -> String {
+        let clamped = max(1, interval)
+        switch self {
+        case .daily:
+            return clamped == 1
+                ? String(localizedResource: "Every day", locale: locale)
+                : String(localizedResource: "Every \(clamped) days", locale: locale)
+        case .weekly:
+            return clamped == 1
+                ? String(localizedResource: "Every week", locale: locale)
+                : String(localizedResource: "Every \(clamped) weeks", locale: locale)
+        case .monthly:
+            return clamped == 1
+                ? String(localizedResource: "Every month", locale: locale)
+                : String(localizedResource: "Every \(clamped) months", locale: locale)
+        case .yearly:
+            return clamped == 1
+                ? String(localizedResource: "Every year", locale: locale)
+                : String(localizedResource: "Every \(clamped) years", locale: locale)
+        }
+    }
 
     var ekFrequency: EKRecurrenceFrequency {
         switch self {
@@ -173,6 +200,20 @@ enum RecurrenceWeekday: Int, CaseIterable, Identifiable, Hashable, Comparable {
             return "Saturday"
         }
     }
+
+    func shortSymbol(calendar: Calendar) -> String {
+        let symbols = calendar.shortWeekdaySymbols
+        let index = rawValue - 1
+        guard symbols.indices.contains(index) else { return shortSymbol }
+        return symbols[index]
+    }
+
+    func fullName(calendar: Calendar) -> String {
+        let symbols = calendar.weekdaySymbols
+        let index = rawValue - 1
+        guard symbols.indices.contains(index) else { return fullName }
+        return symbols[index]
+    }
 }
 
 enum RecurrenceEnd: Hashable {
@@ -289,6 +330,51 @@ struct CustomRecurrenceRule: Hashable {
 
         return result
     }
+
+    func localizedSummary(calendar: Calendar = .current, locale: Locale) -> String {
+        var localizedCalendar = calendar
+        localizedCalendar.locale = locale
+
+        let clampedInterval = max(1, interval)
+        var result = frequency.localizedIntervalText(interval: clampedInterval, locale: locale)
+
+        if frequency == .weekly && !weekdays.isEmpty {
+            let ordered = RecurrenceWeekday
+                .orderedWeekdays(startingWith: localizedCalendar.firstWeekday)
+                .filter { weekdays.contains($0) }
+            let separator = String(
+                localizedResource: LocalizedStringResource("recurrence.weekdaySeparator", defaultValue: ", "),
+                locale: locale
+            )
+            let dayList = ordered.map { $0.shortSymbol(calendar: localizedCalendar) }.joined(separator: separator)
+            result = String(localizedResource: "\(result) on \(dayList)", locale: locale)
+        }
+
+        switch end {
+        case .never:
+            break
+        case .onDate(let date):
+            let formattedDate = date.formatted(
+                Date.FormatStyle(
+                    date: .abbreviated,
+                    time: .omitted,
+                    locale: locale,
+                    calendar: localizedCalendar,
+                    timeZone: localizedCalendar.timeZone
+                )
+            )
+            result = String(localizedResource: "\(result), until \(formattedDate)", locale: locale)
+        case .afterCount(let count):
+            let clampedCount = max(1, count)
+            if clampedCount == 1 {
+                result = String(localizedResource: "\(result), \(clampedCount) time", locale: locale)
+            } else {
+                result = String(localizedResource: "\(result), \(clampedCount) times", locale: locale)
+            }
+        }
+
+        return result
+    }
 }
 
 enum EventRecurrence: Hashable {
@@ -339,6 +425,25 @@ enum EventRecurrence: Hashable {
             return rule.summary(calendar: calendar)
         case .unsupportedExisting:
             return "Custom (Existing)"
+        }
+    }
+
+    func localizedDisplayTitle(calendar: Calendar = .current, locale: Locale) -> String {
+        switch self {
+        case .never:
+            return String(localizedResource: "Never", locale: locale)
+        case .daily:
+            return String(localizedResource: "Daily", locale: locale)
+        case .weekly:
+            return String(localizedResource: "Weekly", locale: locale)
+        case .monthly:
+            return String(localizedResource: "Monthly", locale: locale)
+        case .yearly:
+            return String(localizedResource: "Yearly", locale: locale)
+        case .custom(let rule):
+            return rule.localizedSummary(calendar: calendar, locale: locale)
+        case .unsupportedExisting:
+            return String(localizedResource: "Custom (Existing)", locale: locale)
         }
     }
 

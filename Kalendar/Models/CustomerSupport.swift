@@ -4,11 +4,12 @@
 //
 
 import Foundation
+import SwiftUI
 
 nonisolated enum SupportConfiguration {
     /// Replace with your production support email address before release.
-    static let recipientEmail = "support@kalendar.app"
-    static let maxAttachments = 5
+    nonisolated static let recipientEmail = "support@kalendar.app"
+    nonisolated static let maxAttachments = 5
 }
 
 struct FAQItem: Identifiable, Hashable {
@@ -54,6 +55,10 @@ enum SupportTopic: String, CaseIterable, Identifiable, Hashable {
     case generalQuestion = "General Question"
 
     var id: String { rawValue }
+
+    var localizedTitle: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
 }
 
 struct SupportAttachment: Identifiable, Equatable {
