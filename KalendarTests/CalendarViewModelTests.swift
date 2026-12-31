@@ -268,7 +268,7 @@ struct CalendarViewModelTests {
         #expect(viewModel.displayedMonth == TestFixtures.date(2027, 2, 1, calendar: calendar))
     }
 
-    @Test func headerMonthAndYearLabelsCoverYearMonthAndWeekModes() {
+    @Test func headerMonthDayAndYearLabelsCoverYearMonthAndDayModes() {
         let calendar = TestFixtures.calendar(firstWeekday: 1)
         let june15 = TestFixtures.date(2026, 6, 15, calendar: calendar)
         let viewModel = TestFixtures.viewModel(referenceDate: june15, calendar: calendar)
@@ -277,28 +277,38 @@ struct CalendarViewModelTests {
         #expect(viewModel.selectableYears(radius: 50).count == 101)
         #expect(viewModel.displayedMonthNumber == 6)
         #expect(viewModel.displayedYear == 2026)
-        #expect(!viewModel.headerMonthLabel.isEmpty)
+        #expect(viewModel.headerMonthLabel == "June")
+        #expect(viewModel.headerDayLabel.isEmpty)
         #expect(viewModel.headerYearLabel == "2026")
 
-        // Same-month week: no dash in month or year label.
+        // Day (.week) mode shows the selected date's full month, day, and year.
         viewModel.displayMode = .week
-        #expect(!viewModel.headerMonthLabel.contains("–"))
+        #expect(viewModel.headerMonthLabel == "June")
+        #expect(viewModel.headerDayLabel == "15")
         #expect(viewModel.headerYearLabel == "2026")
 
-        // Cross-month same-year week (Jun 28 – Jul 4): dash in month label, single year.
+        // Cross-month same-year week (Jun 28 – Jul 4): shows selected date (July 1, 2026).
         viewModel.selectDate(TestFixtures.date(2026, 7, 1, calendar: calendar))
-        #expect(viewModel.headerMonthLabel.contains("–"))
+        #expect(viewModel.headerMonthLabel == "July")
+        #expect(viewModel.headerDayLabel == "1")
         #expect(viewModel.headerYearLabel == "2026")
 
-        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): dash in both month and year labels.
+        // Cross-year week (Dec 27, 2026 – Jan 2, 2027): updates to selected date on each side.
         viewModel.selectDate(TestFixtures.date(2026, 12, 30, calendar: calendar))
-        #expect(viewModel.headerMonthLabel.contains("–"))
-        #expect(viewModel.headerYearLabel == "2026 – 2027")
+        #expect(viewModel.headerMonthLabel == "December")
+        #expect(viewModel.headerDayLabel == "30")
+        #expect(viewModel.headerYearLabel == "2026")
 
-        // Year mode: empty month label and single year.
+        viewModel.selectDate(TestFixtures.date(2027, 1, 1, calendar: calendar))
+        #expect(viewModel.headerMonthLabel == "January")
+        #expect(viewModel.headerDayLabel == "1")
+        #expect(viewModel.headerYearLabel == "2027")
+
+        // Year mode: empty month and day labels, single year.
         viewModel.displayMode = .year
         #expect(viewModel.headerMonthLabel.isEmpty)
-        #expect(viewModel.headerYearLabel == "2026")
+        #expect(viewModel.headerDayLabel.isEmpty)
+        #expect(viewModel.headerYearLabel == "2027")
     }
 
     // MARK: - Navigation & Formatting

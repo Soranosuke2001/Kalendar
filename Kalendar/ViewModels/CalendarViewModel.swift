@@ -265,7 +265,14 @@ final class CalendarViewModel {
             displayMode: displayMode,
             displayedMonth: displayedMonth,
             selectedDate: selectedDate,
-            weekDays: daysInSelectedWeek,
+            calendar: calendar
+        )
+    }
+
+    var headerDayLabel: String {
+        CalendarDateHelper.headerDayLabel(
+            displayMode: displayMode,
+            selectedDate: selectedDate,
             calendar: calendar
         )
     }
@@ -274,7 +281,7 @@ final class CalendarViewModel {
         CalendarDateHelper.headerYearLabel(
             displayMode: displayMode,
             displayedYear: displayedYear,
-            weekDays: daysInSelectedWeek,
+            selectedDate: selectedDate,
             calendar: calendar
         )
     }

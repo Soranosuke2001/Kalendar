@@ -109,7 +109,6 @@ enum CalendarDateHelper {
         displayMode: CalendarDisplayMode,
         displayedMonth: Date,
         selectedDate: Date,
-        weekDays: [Date],
         calendar: Calendar
     ) -> String {
         let style = formatStyle(for: calendar)
@@ -119,37 +118,34 @@ enum CalendarDateHelper {
         case .month:
             return displayedMonth.formatted(style.month(.wide))
         case .week:
-            guard let first = weekDays.first, let last = weekDays.last else {
-                return selectedDate.formatted(style.month(.wide))
-            }
-            if calendar.isDate(first, equalTo: last, toGranularity: .month) {
-                return first.formatted(style.month(.wide))
-            }
-            let startMonth = first.formatted(style.month(.abbreviated))
-            let endMonth = last.formatted(style.month(.abbreviated))
-            return "\(startMonth) – \(endMonth)"
+            return selectedDate.formatted(style.month(.wide))
+        }
+    }
+
+    static func headerDayLabel(
+        displayMode: CalendarDisplayMode,
+        selectedDate: Date,
+        calendar: Calendar
+    ) -> String {
+        switch displayMode {
+        case .year, .month:
+            return ""
+        case .week:
+            return String(calendar.component(.day, from: selectedDate))
         }
     }
 
     static func headerYearLabel(
         displayMode: CalendarDisplayMode,
         displayedYear: Int,
-        weekDays: [Date],
+        selectedDate: Date,
         calendar: Calendar
     ) -> String {
         switch displayMode {
         case .year, .month:
             return String(displayedYear)
         case .week:
-            guard let first = weekDays.first, let last = weekDays.last else {
-                return String(displayedYear)
-            }
-            if calendar.isDate(first, equalTo: last, toGranularity: .year) {
-                return String(calendar.component(.year, from: first))
-            }
-            let startYear = calendar.component(.year, from: first)
-            let endYear = calendar.component(.year, from: last)
-            return "\(startYear) – \(endYear)"
+            return String(calendar.component(.year, from: selectedDate))
         }
     }
 }
