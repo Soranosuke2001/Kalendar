@@ -16,7 +16,77 @@ struct TimelineEventLayout: Identifiable, Hashable {
     var id: String { event.id }
 }
 
+enum TimelineTransitionDirection: Equatable, Sendable {
+    case forward
+    case backward
+
+    static func between(
+        from oldDate: Date,
+        to newDate: Date,
+        calendar: Calendar
+    ) -> TimelineTransitionDirection? {
+        let oldDay = calendar.startOfDay(for: oldDate)
+        let newDay = calendar.startOfDay(for: newDate)
+        if newDay > oldDay {
+            return .forward
+        } else if newDay < oldDay {
+            return .backward
+        }
+        return nil
+    }
+}
+
+enum TimelineSlotPhase: Equatable, Sendable {
+    case entering(TimelineTransitionDirection)
+    case active
+    case exiting(TimelineTransitionDirection)
+
+    var opacity: Double {
+        switch self {
+        case .entering, .exiting:
+            return 0
+        case .active:
+            return 1
+        }
+    }
+
+    func horizontalOffset(slideDistance: CGFloat, reduceMotion: Bool) -> CGFloat {
+        guard !reduceMotion else { return 0 }
+        switch self {
+        case .entering(let direction):
+            return direction == .forward ? slideDistance : -slideDistance
+        case .active:
+            return 0
+        case .exiting(let direction):
+            return direction == .forward ? -slideDistance : slideDistance
+        }
+    }
+}
+
 enum TimelineLayoutEngine {
+    static func initialScrollHour(
+        for date: Date,
+        layouts: [TimelineEventLayout],
+        calendar: Calendar,
+        referenceNow: Date = .now
+    ) -> Int {
+        if calendar.isDate(date, inSameDayAs: referenceNow) {
+            return max(calendar.component(.hour, from: referenceNow) - 1, 0)
+        }
+        if let earliest = layouts.map(\.clampedStartDate).min() {
+            return max(calendar.component(.hour, from: earliest) - 1, 0)
+        }
+        return 8
+    }
+
+    static func verticalOffset(
+        forHour hour: Int,
+        hourHeight: CGFloat
+    ) -> CGFloat {
+        let clampedHour = min(max(hour, 0), 23)
+        return CGFloat(clampedHour) * hourHeight
+    }
+
     static func yOffset(
         for targetDate: Date,
         on day: Date,
