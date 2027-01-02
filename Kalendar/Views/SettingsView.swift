@@ -138,10 +138,6 @@ struct SettingsView: View {
 
                 #if DEBUG
                 Section {
-                    Toggle(isOn: $settings.simulateLoggedIn) {
-                        Text(verbatim: "Simulate Logged In")
-                    }
-
                     Toggle(isOn: $settings.useSampleData) {
                         Text(verbatim: "Use Sample Data")
                     }
@@ -156,7 +152,7 @@ struct SettingsView: View {
                 } header: {
                     Text(verbatim: "Developer")
                 } footer: {
-                    Text(verbatim: "Simulate Logged In unlocks the Contact Support form for local testing. Sample Data uses an in-memory sandbox that never touches your real Apple Calendar.")
+                    Text(verbatim: "Sample Data uses an in-memory sandbox that never touches your real Apple Calendar.")
                 }
                 #endif
 
@@ -184,11 +180,8 @@ struct SettingsView: View {
                         .preferredColorScheme(settings.appearance.colorScheme)
                         .environment(\.locale, settings.language.locale)
                 case .contactSupport:
-                    SupportFormView(
-                        isLoggedIn: settings.isUserLoggedIn,
-                        appearance: settings.appearance
-                    )
-                    .environment(\.locale, settings.language.locale)
+                    SupportFormView(appearance: settings.appearance)
+                        .environment(\.locale, settings.language.locale)
                 }
             }
             .confirmationDialog(

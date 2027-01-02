@@ -32,7 +32,7 @@ Bilingual (English & Japanese) iOS calendar app built with SwiftUI and EventKit�
 - [x] **Mode Zoom Transitions** (PR #27, spec: [docs/specs/mode-zoom-transitions.md](./specs/mode-zoom-transitions.md)): Directional, reversible focal zoom transitions across Year ↔ Month and Year ↔ Day, and 1:1 vertical week-slide for Month ↔ Day, with Reduce Motion opacity fallback
 
 ## In Progress
-*(None yet — pick the first item from Phase 1 when ready.)*
+- [ ] **Remove login gate from Contact Support** (spec: [docs/specs/customer-support.md](./specs/customer-support.md)): Open `SupportFormView` directly without requiring sign-in and remove `AppSettings.isUserLoggedIn` and the `DEBUG` "Simulate Logged In" toggle
 
 ## Phase 1: Kalendar 1.0 Release Blockers & Core Differentiators
 
@@ -40,7 +40,7 @@ Bilingual (English & Japanese) iOS calendar app built with SwiftUI and EventKit�
 - [ ] **Fix Bundle Identifier before App Store Connect**: Replace `pprogect.Kalendar` in `project.pbxproj` with a permanent reverse-DNS bundle ID before registering the app in App Store Connect
 - [ ] **Decide iPhone-only vs. iPad for 1.0**: `TARGETED_DEVICE_FAMILY` is currently `"1,2"` (iPhone + iPad)—either verify iPad layout and screenshots or switch to `"1"` (iPhone-only) for 1.0
 - [ ] **Lower iOS deployment target**: Drop `IPHONEOS_DEPLOYMENT_TARGET` from `26.5` (e.g., to iOS 17/18) and guard iOS 26-only modifiers (`.sharedBackgroundVisibility(.hidden)`) with `#available`
-- [ ] **Remove login gate from Contact Support**: Allow users to submit support emails without signing in (`SupportFormView` / `AppSettings.isUserLoggedIn`), clean up `DEBUG` "Simulate Logged In" toggle, and replace the placeholder support email in `SupportConfiguration` with a dedicated production alias
+- [ ] **Replace placeholder support email**: Replace `"support@kalendar.app"` in `SupportConfiguration.recipientEmail` with a dedicated production support alias before App Store submission
 - [ ] **Localize calendar permission prompt (`ja`)**: Add `InfoPlist.xcstrings` to localize `NSCalendarsFullAccessUsageDescription` for Japanese users
 - [ ] **Privacy Policy & Support URLs**: Publish simple Privacy Policy (zero data collection, EventKit-only) and Support pages (e.g., on GitHub Pages) required by App Store Connect
 

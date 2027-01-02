@@ -17,7 +17,6 @@ struct SupportFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    let isLoggedIn: Bool
     var appearance: AppAppearance = .system
 
     @State private var viewModel = SupportFormViewModel()
@@ -47,13 +46,7 @@ struct SupportFormView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if isLoggedIn {
-                    supportFormContent
-                } else {
-                    loginRequiredContent
-                }
-            }
+            supportFormContent
             .navigationTitle("Contact Support")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -143,49 +136,6 @@ struct SupportFormView: View {
             }
         }
         .preferredColorScheme(appearance.colorScheme)
-    }
-
-    private var loginRequiredContent: some View {
-        VStack(spacing: 20) {
-            Spacer()
-
-            Image(systemName: "person.crop.circle.badge.exclamationmark")
-                .font(.system(size: 56))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-            VStack(spacing: 8) {
-                Text("Log In Required")
-                    .font(.title3.weight(.semibold))
-
-                Text("Please log in to your account to submit a support request.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-            }
-
-            VStack(spacing: 8) {
-                Button {
-                    // Login flow is not yet implemented.
-                } label: {
-                    Text("Log In")
-                        .frame(maxWidth: 220)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue)
-                .controlSize(.large)
-                .disabled(true)
-
-                Text("Login is coming soon.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
     }
 
     private var supportFormContent: some View {
@@ -451,10 +401,6 @@ private nonisolated enum SupportImageProcessor {
     }
 }
 
-#Preview("Logged Out") {
-    SupportFormView(isLoggedIn: false)
-}
-
-#Preview("Logged In") {
-    SupportFormView(isLoggedIn: true)
+#Preview {
+    SupportFormView()
 }
