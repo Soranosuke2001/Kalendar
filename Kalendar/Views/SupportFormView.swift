@@ -47,93 +47,93 @@ struct SupportFormView: View {
     var body: some View {
         NavigationStack {
             supportFormContent
-            .navigationTitle("Contact Support")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        dismiss()
+                .navigationTitle("Contact Support")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") {
+                            dismiss()
+                        }
                     }
                 }
-            }
-            .sheet(
-                item: $mailComposerSheet,
-                onDismiss: {
-                    if let result = pendingMailResult {
-                        pendingMailResult = nil
-                        handleMailResult(result)
+                .sheet(
+                    item: $mailComposerSheet,
+                    onDismiss: {
+                        if let result = pendingMailResult {
+                            pendingMailResult = nil
+                            handleMailResult(result)
+                        }
                     }
+                ) { item in
+                    MailComposerView(
+                        submission: item.submission,
+                        appVersion: appVersionString,
+                        osVersion: osVersionString
+                    ) { result in
+                        pendingMailResult = result
+                        mailComposerSheet = nil
+                    }
+                    .preferredColorScheme(appearance.colorScheme)
                 }
-            ) { item in
-                MailComposerView(
-                    submission: item.submission,
-                    appVersion: appVersionString,
-                    osVersion: osVersionString
-                ) { result in
-                    pendingMailResult = result
-                    mailComposerSheet = nil
-                }
-                .preferredColorScheme(appearance.colorScheme)
-            }
-            .alert(
-                "Mail Not Configured",
-                isPresented: Binding(
-                    get: { fallbackSubmission != nil },
-                    set: { isPresented in
-                        if !isPresented {
+                .alert(
+                    "Mail Not Configured",
+                    isPresented: Binding(
+                        get: { fallbackSubmission != nil },
+                        set: { isPresented in
+                            if !isPresented {
+                                fallbackSubmission = nil
+                            }
+                        }
+                    ),
+                    presenting: fallbackSubmission
+                ) { submission in
+                    if let url = submission.mailtoURL(
+                        appVersion: appVersionString,
+                        osVersion: osVersionString
+                    ) {
+                        Button("Open Mail App") {
+                            openURL(url)
                             fallbackSubmission = nil
                         }
                     }
-                ),
-                presenting: fallbackSubmission
-            ) { submission in
-                if let url = submission.mailtoURL(
-                    appVersion: appVersionString,
-                    osVersion: osVersionString
-                ) {
-                    Button("Open Mail App") {
-                        openURL(url)
+                    Button("Copy Support Email") {
+                        UIPasteboard.general.string = submission.recipientEmail
                         fallbackSubmission = nil
                     }
-                }
-                Button("Copy Support Email") {
-                    UIPasteboard.general.string = submission.recipientEmail
-                    fallbackSubmission = nil
-                }
-                Button("Cancel", role: .cancel) {
-                    fallbackSubmission = nil
-                }
-            } message: { submission in
-                if submission.attachments.isEmpty {
-                    Text("Apple Mail is not set up on this device. You can open your default mail app or send an email directly to \(submission.recipientEmail).")
-                } else {
-                    Text("Apple Mail is not set up on this device. You can open your default mail app or email \(submission.recipientEmail) directly. Note: image attachments will need to be re-attached in your mail app.")
-                }
-            }
-            .alert("Support Request Sent", isPresented: $isShowingSentConfirmation) {
-                Button("Done") {
-                    dismiss()
-                }
-            } message: {
-                Text("Thanks for reaching out. We'll get back to you as soon as possible.")
-            }
-            .alert(
-                "Unable to Send Email",
-                isPresented: Binding(
-                    get: { mailErrorMessage != nil },
-                    set: { isPresented in
-                        if !isPresented {
-                            mailErrorMessage = nil
-                        }
+                    Button("Cancel", role: .cancel) {
+                        fallbackSubmission = nil
                     }
-                )
-            ) {
-                Button("OK", role: .cancel) {
-                    mailErrorMessage = nil
+                } message: { submission in
+                    if submission.attachments.isEmpty {
+                        Text("Apple Mail is not set up on this device. You can open your default mail app or send an email directly to \(submission.recipientEmail).")
+                    } else {
+                        Text("Apple Mail is not set up on this device. You can open your default mail app or email \(submission.recipientEmail) directly. Note: image attachments will need to be re-attached in your mail app.")
+                    }
                 }
-            } message: {
-                Text(LocalizedStringKey(mailErrorMessage ?? "An unknown error occurred while sending your request."))
-            }
+                .alert("Support Request Sent", isPresented: $isShowingSentConfirmation) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                } message: {
+                    Text("Thanks for reaching out. We'll get back to you as soon as possible.")
+                }
+                .alert(
+                    "Unable to Send Email",
+                    isPresented: Binding(
+                        get: { mailErrorMessage != nil },
+                        set: { isPresented in
+                            if !isPresented {
+                                mailErrorMessage = nil
+                            }
+                        }
+                    )
+                ) {
+                    Button("OK", role: .cancel) {
+                        mailErrorMessage = nil
+                    }
+                } message: {
+                    Text(LocalizedStringKey(mailErrorMessage ?? "An unknown error occurred while sending your request."))
+                }
         }
         .preferredColorScheme(appearance.colorScheme)
     }
