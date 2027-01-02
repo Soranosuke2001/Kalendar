@@ -246,7 +246,6 @@ final class AppSettings {
         static let todayHighlightColor = "settings.theme.todayHighlightColor"
         #if DEBUG
         static let useSampleData = "settings.debug.useSampleData"
-        static let simulateLoggedIn = "settings.debug.simulateLoggedIn"
         #endif
     }
 
@@ -318,21 +317,7 @@ final class AppSettings {
     var useSampleData: Bool {
         didSet { persist(useSampleData, forKey: Keys.useSampleData) }
     }
-
-    var simulateLoggedIn: Bool {
-        didSet { persist(simulateLoggedIn, forKey: Keys.simulateLoggedIn) }
-    }
     #endif
-
-    /// Whether the user currently has an active account session.
-    /// Login is not yet implemented, so production builds always return `false`.
-    var isUserLoggedIn: Bool {
-        #if DEBUG
-        return simulateLoggedIn
-        #else
-        return false
-        #endif
-    }
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -355,7 +340,6 @@ final class AppSettings {
             self.todayHighlightColor = nil
             #if DEBUG
             self.useSampleData = false
-            self.simulateLoggedIn = false
             #endif
         } else {
             self.appearance = userDefaults.string(forKey: Keys.appearance)
@@ -381,7 +365,6 @@ final class AppSettings {
 
             #if DEBUG
             self.useSampleData = userDefaults.bool(forKey: Keys.useSampleData)
-            self.simulateLoggedIn = userDefaults.bool(forKey: Keys.simulateLoggedIn)
             #endif
         }
     }
@@ -405,7 +388,6 @@ final class AppSettings {
         resetThemeToDefaults()
         #if DEBUG
         useSampleData = false
-        simulateLoggedIn = false
         #endif
     }
 

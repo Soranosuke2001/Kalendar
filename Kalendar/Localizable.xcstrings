@@ -2279,57 +2279,6 @@
         }
       }
     },
-    "Log In": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log In"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ログイン"
-          }
-        }
-      }
-    },
-    "Log In Required": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log In Required"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ログインが必要です"
-          }
-        }
-      }
-    },
-    "Login is coming soon.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Login is coming soon."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ログイン機能は近日公開予定です。"
-          }
-        }
-      }
-    },
     "Mail Not Configured": {
       "extractionState": "manual",
       "localizations": {
@@ -2683,23 +2632,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "月表示を開く"
-          }
-        }
-      }
-    },
-    "Please log in to your account to submit a support request.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Please log in to your account to submit a support request."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サポートへのお問い合わせを送信するには、アカウントにログインしてください。"
           }
         }
       }

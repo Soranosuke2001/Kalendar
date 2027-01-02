@@ -19,13 +19,7 @@ Living spec for Kalendar's Customer Support section in Settings.
 - Tapping any question expands or collapses its answer independently.
 
 ## Contact Support Modal (`SupportFormView` + `SupportFormViewModel`)
-
-### Logged-Out State (Default)
-- When `AppSettings.isUserLoggedIn` is `false`, `SupportFormView` displays a login gate explaining that users must log in to submit a support request.
-- Includes a prominent **Log In** button that is **disabled** (`.disabled(true)`) with a `"Login is coming soon."` caption until authentication is implemented.
-
-### Logged-In State
-- Available when `AppSettings.isUserLoggedIn` is `true` (controlled in `DEBUG` builds via **Settings → Developer → Simulate Logged In**, persisted in `UserDefaults` and cleared by **Reset to Defaults**).
+- Opens directly to the support request form without requiring an account or sign-in.
 - **Topic dropdown (`SupportTopic`):**
   - Bug Report
   - Feature Request
@@ -46,7 +40,6 @@ Living spec for Kalendar's Customer Support section in Settings.
 - `Kalendar/Models/CustomerSupport.swift`: `SupportConfiguration`, `FAQItem`, `SupportTopic`, `SupportAttachment`, `SupportSubmission`
 - `Kalendar/ViewModels/SupportFormViewModel.swift`: `@MainActor @Observable` form state, validation, attachment slot enforcement, and submission construction
 - `Kalendar/Views/SupportFAQView.swift`: FAQ modal sheet
-- `Kalendar/Views/SupportFormView.swift`: Login gate + logged-in support form modal
+- `Kalendar/Views/SupportFormView.swift`: Support form modal
 - `Kalendar/Views/MailComposerView.swift`: `UIViewControllerRepresentable` wrapper for `MFMailComposeViewController`
-- `Kalendar/Models/AppSettings.swift`: `#if DEBUG` `simulateLoggedIn` toggle + `isUserLoggedIn`
 - `KalendarTests/CustomerSupportTests.swift`: Unit tests for FAQ defaults, topics, submission formatting, `mailto:` URL encoding, and `SupportFormViewModel`

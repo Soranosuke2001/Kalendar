@@ -39,17 +39,16 @@ Living spec for Kalendar's Settings page. Update this file whenever new settings
 ### Customer Support (Shipped, PR #19, spec: [docs/specs/customer-support.md](./customer-support.md))
 - Dedicated **Customer Support** section in `SettingsView` with two modal entries:
   - **FAQ**: Opens `SupportFAQView` with 5 expandable `DisclosureGroup` questions and answers.
-  - **Contact Support**: Opens `SupportFormView`, showing a login-required gate with a disabled **Log In** button while logged out, or the full support ticket form (topic dropdown, details text box, up to 5 `PhotosPicker` image attachments, and `MessageUI` email composer with fallback alert) when logged in.
+  - **Contact Support**: Opens `SupportFormView` directly with the full support ticket form (topic dropdown, details text box, up to 5 `PhotosPicker` image attachments, and `MessageUI` email composer with fallback alert).
 
 ### Developer / Testing (`#if DEBUG`, Shipped, PR #3)
-- **Simulate Logged In** toggle (`AppSettings.simulateLoggedIn`) simulates an authenticated session so the logged-in Contact Support form can be tested locally before login is implemented.
 - **Use Sample Data** toggle (`AppSettings.useSampleData`) switches the active service to `MockCalendarService` with multi-month sandbox fixtures without touching live EventKit.
 - **Reset Sample Data** action restores the baseline sample fixtures and calendar visibility.
 
 ### Persistence & Reset
 - Stored locally in `UserDefaults` via `@Observable final class AppSettings` (`Kalendar/Models/AppSettings.swift`).
 - Uses `AppSettings(inMemory: true)` in SwiftUI `#Preview` blocks and unit tests so they never mutate `UserDefaults.standard`.
-- Includes a destructive **Reset to Defaults** button with a confirmation dialog that resets all `AppSettings` preferences, clears calendar theme customizations, and resets `useSampleData` and `simulateLoggedIn` in `DEBUG`. Calendar visibility (`CalendarService.disabledCalendarIdentifiers`) is intentionally left untouched on reset.
+- Includes a destructive **Reset to Defaults** button with a confirmation dialog that resets all `AppSettings` preferences, clears calendar theme customizations, and resets `useSampleData` in `DEBUG`. Calendar visibility (`CalendarService.disabledCalendarIdentifiers`) is intentionally left untouched on reset.
 
 ## Planned / Later for Settings
 - **Theming & Visual Customization** *(date text color, holiday date color, and current-day highlight color; see [docs/specs/theming.md](./theming.md))*:
